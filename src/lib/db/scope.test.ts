@@ -316,3 +316,49 @@ describe("two-user leakage", () => {
     expect(transactions).toHaveLength(1);
   });
 });
+
+describe("database owner keys", () => {
+  beforeAll(async () => {
+    await forUser(B).insert(schema.sheet_imports, {
+      id: "LEAK_B-import",
+      source: "wise",
+      file_name: "leak.csv",
+    });
+  });
+
+  it("rejects an external id pointing at another user's transaction", async () => {
+    await expect(
+      forUser(A).insert(schema.ledger_external_ids, {
+        transaction_id: "LEAK_B-tx",
+        origin: "wise",
+        external_id: "MARK_A-cross",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a sheet import row pointing at another user's import", async () => {
+    await expect(
+      forUser(A).insert(schema.sheet_import_rows, {
+        import_id: "LEAK_B-import",
+        sheet: "Sheet1",
+        row: 1,
+        status: "imported",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("accepts a sheet import row under the owner's own import", async () => {
+    const scope = forUser(B);
+    await scope.insert(schema.sheet_import_rows, {
+      import_id: "LEAK_B-import",
+      sheet: "Sheet1",
+      row: 1,
+      status: "imported",
+    });
+    const rows = await scope.selectFrom(
+      schema.sheet_import_rows,
+      eq(schema.sheet_import_rows.import_id, "LEAK_B-import"),
+    );
+    expect(rows).toHaveLength(1);
+  });
+});
