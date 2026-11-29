@@ -10,6 +10,7 @@ import {
   sheet_import_layouts,
   sheet_import_rows,
   sheet_imports,
+  NOW_ISO,
 } from "@/lib/db/schema";
 import {
   deleteLedgerTransactions,
@@ -208,7 +209,7 @@ export async function undoSheetImport(
     ]);
     await txScope.update(
       sheet_imports,
-      { undone_at: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` },
+      { undone_at: NOW_ISO },
       eq(sheet_imports.id, importId),
     );
     return removed;

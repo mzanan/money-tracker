@@ -2,7 +2,7 @@ import { ActionError } from "@/lib/actionError";
 import { and, between, eq, inArray, like, min, sum } from "drizzle-orm";
 
 import { chunk } from "@/lib/arrays";
-import { getAccountLabels } from "@/lib/data/accounts";
+import { accountLabelsIn } from "@/lib/data/accounts";
 import { forUser, type UserScope } from "@/lib/db/scope";
 import {
   ledger_accounts,
@@ -43,7 +43,7 @@ async function ensureAccounts(
   );
   const missing = [...wanted].filter(([id]) => !ids.has(id));
   if (missing.length === 0) return ids;
-  const labels = await getAccountLabels(scope.userId);
+  const labels = await accountLabelsIn(scope);
   const rows = missing.map(([id, ref]) => {
     const rowId = crypto.randomUUID();
     ids.set(id, rowId);

@@ -31,7 +31,7 @@ async function ledgerSourceCounts(
   const rows = await scope
     .select({
       source: ledger_accounts.key,
-      count: sql<number>`count(distinct ${ledger_entries.transaction_id})`,
+      count: sql<number>`count(distinct ${ledger_entries.transaction_id})`.mapWith(Number),
     })
     .from(ledger_entries, assetAccounts)
     .innerJoin(
