@@ -307,7 +307,10 @@ export const sheet_imports = sqliteTable(
       .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
     undone_at: text("undone_at"),
   },
-  (t) => [index("sheet_imports_user_idx").on(t.user_id, t.created_at)],
+  (t) => [
+    index("sheet_imports_user_idx").on(t.user_id, t.created_at),
+    uniqueIndex("sheet_imports_owner_uniq").on(t.user_id, t.id),
+  ],
 );
 
 export const sheet_import_rows = sqliteTable(
@@ -316,9 +319,7 @@ export const sheet_import_rows = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    import_id: text("import_id")
-      .notNull()
-      .references(() => sheet_imports.id, { onDelete: "cascade" }),
+    import_id: text("import_id").notNull(),
     user_id: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -330,7 +331,14 @@ export const sheet_import_rows = sqliteTable(
     external_id: text("external_id"),
     matched_transaction_id: text("matched_transaction_id"),
   },
-  (t) => [index("sheet_import_rows_import_idx").on(t.import_id)],
+  (t) => [
+    index("sheet_import_rows_import_idx").on(t.import_id),
+    foreignKey({
+      name: "sheet_import_rows_owner_import_fk",
+      columns: [t.user_id, t.import_id],
+      foreignColumns: [sheet_imports.user_id, sheet_imports.id],
+    }).onDelete("cascade"),
+  ],
 );
 
 export const fx_rates_cache = sqliteTable("fx_rates_cache", {
@@ -632,12 +640,15 @@ export const ledger_external_ids = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     origin: text("origin").notNull(),
     external_id: text("external_id").notNull(),
-    transaction_id: text("transaction_id")
-      .notNull()
-      .references(() => ledger_transactions.id, { onDelete: "cascade" }),
+    transaction_id: text("transaction_id").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.user_id, t.origin, t.external_id] }),
     index("ledger_external_ids_transaction_idx").on(t.transaction_id),
+    foreignKey({
+      name: "ledger_external_ids_owner_transaction_fk",
+      columns: [t.user_id, t.transaction_id],
+      foreignColumns: [ledger_transactions.user_id, ledger_transactions.id],
+    }).onDelete("cascade"),
   ],
 );
