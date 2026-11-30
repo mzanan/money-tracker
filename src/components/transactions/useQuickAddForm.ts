@@ -6,10 +6,12 @@ import { toast } from "sonner";
 
 import { getCurrency } from "@/lib/constants/currencies";
 import {
+  resolveSourceLabel,
   transferAvailableFor,
   withdrawalAvailableFor,
 } from "@/lib/constants/sources";
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
+import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useEntrySuggestionCatalog } from "@/hooks/useEntrySuggestionCatalog";
 import { useRates } from "@/hooks/useRates";
 import { useServerAction } from "@/hooks/useServerAction";
@@ -36,8 +38,11 @@ import { useTransferDraft } from "./useTransferDraft";
 import { useWithdrawalDraft } from "./useWithdrawalDraft";
 import { useUiStore } from "@/stores/uiStore";
 
-import { quickAddExtrasLabel } from "@/lib/quickAddExtras";
+import { availableEntryTypes, type EntryType } from "@/lib/entryTypes";
+import { buildRepeatInput, frequencyLabel } from "@/lib/reminders";
 import { parseTagsInput, tagsToInput } from "@/lib/tags";
+
+import type { RecurringFrequency } from "@/types/db";
 
 import type { Kind } from "./kindToggle";
 
@@ -69,17 +74,19 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
       fallbackCurrency,
     ) ?? fallbackCurrency;
 
-  const [kind, setKind] = useState<Kind>("expense");
+  const [entryType, setEntryTypeState] = useState<EntryType>("expense");
   const [amount, setAmount] = useState("");
   const [currencyState, setCurrency] = useState(initialCurrency);
   const [description, setDescription] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [fee, setFee] = useState("");
   const [date, setDate] = useState(() => todayInTz(timezone));
-  const [showExtras, setShowExtras] = useState(false);
-  const [withdrawal, setWithdrawal] = useState(false);
-  const [transfer, setTransfer] = useState(false);
   const [lastSource, setLastSource] = useState(source);
+  const [repeat, setRepeat] = useState(false);
+  const [repeatFrequency, setRepeatFrequency] =
+    useState<RecurringFrequency>("MONTHLY");
+  const [repeatInterval, setRepeatInterval] = useState("6");
+  const accountLabels = useAccountLabels();
 
   const currency = settings.currencies.includes(currencyState)
     ? currencyState
@@ -87,15 +94,18 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
 
   const numericAmount = parseAmountInput(amount);
 
-  const transferAvailable = kind === "expense" && transferAvailableFor(source);
-  const transferActive = transfer && transferAvailable;
-  const withdrawalAvailable =
-    kind === "expense" && withdrawalAvailableFor(source) && !transferActive;
-  const withdrawalActive = withdrawal && withdrawalAvailable;
-  const extrasLabel = quickAddExtrasLabel(
-    transferAvailable,
-    withdrawalAvailable,
+  const kind: Kind = entryType === "income" ? "income" : "expense";
+  const entryTypes = availableEntryTypes(
+    transferAvailableFor(source),
+    withdrawalAvailableFor(source),
   );
+  const transferActive =
+    entryType === "transfer" && entryTypes.includes("transfer");
+  const withdrawalActive =
+    entryType === "withdrawal" && entryTypes.includes("withdrawal");
+  const sourceLabel = resolveSourceLabel(source, accountLabels);
+  const repeatAvailable = entryType === "expense";
+  const repeatActive = repeat && repeatAvailable;
 
   const transferDraft = useTransferDraft({
     txSource: source,
@@ -114,15 +124,28 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
   });
 
   function resetModes() {
-    setWithdrawal(false);
     withdrawalDraft.reset();
-    setTransfer(false);
     transferDraft.reset();
+    setEntryTypeState((current) =>
+      current === "transfer" || current === "withdrawal" ? "expense" : current,
+    );
+  }
+
+  function setEntryType(next: EntryType) {
+    if (next !== "transfer") transferDraft.reset();
+    if (next !== "withdrawal") withdrawalDraft.reset();
+    setEntryTypeState(next);
+  }
+
+  function setKind(next: Kind) {
+    setEntryTypeState(next);
   }
 
   if (source !== lastSource) {
     setLastSource(source);
-    resetModes();
+    withdrawalDraft.reset();
+    transferDraft.reset();
+    if (!entryTypes.includes(entryType)) setEntryTypeState("expense");
     const sourceCurrency = preferredAccountCurrency(
       accountCurrencies[source],
       settings.currencies,
@@ -210,7 +233,8 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             setDescription("");
             setTagsInput("");
             setFee("");
-            setTransfer(false);
+            setEntryTypeState("expense");
+            setRepeat(false);
             transferDraft.reset();
             setLastCurrency(currency);
             onAdded?.();
@@ -259,7 +283,8 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             setTagsInput("");
             setFee("");
             withdrawalDraft.reset();
-            setWithdrawal(false);
+            setEntryTypeState("expense");
+            setRepeat(false);
             setLastCurrency(currency);
             onAdded?.();
           },
@@ -274,6 +299,16 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
       return;
     }
     const roundedFee = feeParsed?.amount;
+    const tags = parseTagsInput(tagsInput);
+    const repeatInput = repeatActive
+      ? buildRepeatInput({
+          description,
+          tags,
+          accountLabel: sourceLabel,
+          frequency: repeatFrequency,
+          intervalMonths: repeatInterval,
+        })
+      : undefined;
 
     run(
       () =>
@@ -281,21 +316,26 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
           kind,
           amount: rounded,
           currency,
-          tags: parseTagsInput(tagsInput),
+          tags,
           note: description.trim() || null,
           occurredOn: date,
           source,
           fee: roundedFee,
+          repeat: repeatInput,
         }),
       {
         success:
           `${kind === "income" ? "Income" : "Expense"} · ${formatMoney(rounded, currency)}` +
-          (roundedFee ? ` · fee ${formatMoney(roundedFee, currency)}` : ""),
+          (roundedFee ? ` · fee ${formatMoney(roundedFee, currency)}` : "") +
+          (repeatInput
+            ? ` · repeats ${frequencyLabel(repeatInput.frequency, repeatInput.intervalMonths).toLowerCase()}`
+            : ""),
         onSuccess: () => {
           setAmount("");
           setDescription("");
           setTagsInput("");
           setFee("");
+          setRepeat(false);
           setLastCurrency(currency);
           onAdded?.();
         },
@@ -304,10 +344,23 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
   }
 
   const currencyMeta = getCurrency(currency);
+  const submitDisabled =
+    pending ||
+    numericAmount === null ||
+    (withdrawalActive && !withdrawalDraft.totalFilled) ||
+    (transferActive && !transferDraft.selected);
+  const showPreview =
+    !withdrawalActive &&
+    !transferActive &&
+    (Boolean(preview) ||
+      (currency !== settings.base_currency &&
+        ratesQuery.isPending &&
+        numericAmount !== null));
 
   return {
-    kind,
-    setKind,
+    entryType,
+    setEntryType,
+    entryTypes,
     amount,
     setAmount,
     currency,
@@ -319,12 +372,6 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     ratesPending: ratesQuery.isPending,
     ratesStale: ratesQuery.data?.stale ?? false,
     baseCurrency: settings.base_currency,
-    showExtras,
-    setShowExtras,
-    extrasLabel,
-    transfer,
-    setTransfer,
-    transferAvailable,
     transferActive,
     transferSources: transferDraft.sources,
     transferDestination: transferDraft.selected,
@@ -342,9 +389,6 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     setReceivedCurrency: transferDraft.setReceivedCurrency,
     destinationCurrency: transferDraft.destinationCurrency,
     transferPreview: transferDraft.preview,
-    withdrawal,
-    setWithdrawal,
-    withdrawalAvailable,
     withdrawalActive,
     withdrawalTotal: withdrawalDraft.total,
     setWithdrawalTotal: withdrawalDraft.setTotal,
@@ -365,6 +409,17 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     fee,
     setFee,
     feeAvailable: !transferActive && !withdrawalActive,
+    sourceLabel,
+    submitDisabled,
+    showPreview,
+    repeat,
+    setRepeat,
+    repeatAvailable,
+    repeatActive,
+    repeatFrequency,
+    setRepeatFrequency,
+    repeatInterval,
+    setRepeatInterval,
     date,
     setDate,
     pending,

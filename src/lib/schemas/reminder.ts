@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+import { REMINDER_LABEL_MAX } from "@/lib/reminders";
+
 const reminderFields = {
-  label: z.string().trim().min(1, "Name is required").max(80),
+  label: z.string().trim().min(1, "Name is required").max(REMINDER_LABEL_MAX),
   amount: z.number().finite().positive().nullable().optional(),
   currency: z.string().trim().max(10).nullable().optional(),
   frequency: z.enum(["WEEKLY", "MONTHLY", "YEARLY", "CUSTOM_MONTHS"]),
@@ -13,7 +15,10 @@ const reminderFields = {
   note: z.string().trim().max(280).nullable().optional(),
 };
 
-const customMonthsCheck = (data: { frequency: string; intervalMonths?: number | null }) =>
+const customMonthsCheck = (data: {
+  frequency: string;
+  intervalMonths?: number | null;
+}) =>
   data.frequency !== "CUSTOM_MONTHS" ||
   (typeof data.intervalMonths === "number" && data.intervalMonths >= 1);
 
@@ -21,6 +26,16 @@ const customMonthsError = {
   message: "Set the number of months",
   path: ["intervalMonths"],
 };
+
+export const reminderRepeatSchema = z
+  .object({
+    label: reminderFields.label,
+    frequency: reminderFields.frequency,
+    intervalMonths: reminderFields.intervalMonths,
+  })
+  .refine(customMonthsCheck, customMonthsError);
+
+export type ReminderRepeatInput = z.infer<typeof reminderRepeatSchema>;
 
 export const createReminderSchema = z
   .object(reminderFields)
