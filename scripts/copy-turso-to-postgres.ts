@@ -12,6 +12,7 @@ config({ path: ".env.local" });
 config();
 
 const apply = process.argv.includes("--apply");
+const replace = process.argv.includes("--replace");
 
 const SKIPPED = new Set(["verification"]);
 const ORDER = [
@@ -128,6 +129,15 @@ async function main() {
     connectionString: process.env.DATABASE_URL_OWNER,
   });
   const target = drizzle(targetPool);
+  const existing = await target.execute<{ n: number }>(
+    sql`SELECT count(*)::int AS n FROM "user"`,
+  );
+  if ((existing.rows[0]?.n ?? 0) > 0 && !replace) {
+    await targetPool.end();
+    throw new Error(
+      "Target database already has users; pass --replace to overwrite it",
+    );
+  }
   const tables = tablesInOrder();
   const before = await sourceCounts(source, tables);
   const sourceBalances = balanceMap(

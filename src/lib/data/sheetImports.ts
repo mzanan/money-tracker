@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { chunk } from "@/lib/arrays";
+import { chunk, lastByKey } from "@/lib/arrays";
 import {
   SHEET_REQUEST_ROWS,
   type SheetRowStatus,
@@ -72,12 +72,14 @@ export async function saveLayouts(
   await forUser(userId)
     .insert(
       sheet_import_layouts,
-      layouts.map((layout) => ({
-        signature: layoutHash(layout.signature),
-        recipe_version: RECIPE_VERSION,
-        conventions: layout.conventions,
-        last_source: source,
-      })),
+      lastByKey(layouts, (layout) => layoutHash(layout.signature)).map(
+        (layout) => ({
+          signature: layoutHash(layout.signature),
+          recipe_version: RECIPE_VERSION,
+          conventions: layout.conventions,
+          last_source: source,
+        }),
+      ),
     )
     .onConflictDoUpdate({
       target: [sheet_import_layouts.user_id, sheet_import_layouts.signature],

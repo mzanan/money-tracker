@@ -27,6 +27,7 @@ import {
   user_settings,
 } from "./schema";
 import { databaseForUser, enterUserContext } from "./userContext";
+import { withoutNul } from "@/lib/text";
 
 type Executor = Database | DbTx;
 
@@ -50,7 +51,11 @@ export const TENANT_TABLES = [
 
 export type TenantTable = (typeof TENANT_TABLES)[number];
 
-export const SHARED_TABLES = [crypto_assets, fx_rates_cache, fx_rates_daily] as const;
+export const SHARED_TABLES = [
+  crypto_assets,
+  fx_rates_cache,
+  fx_rates_daily,
+] as const;
 
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
@@ -118,7 +123,7 @@ function withOwner<T extends TenantTable>(
   values: OwnedInsert<T>,
   userId: string,
 ): PgInsertValue<T> {
-  return { ...values, user_id: userId } as PgInsertValue<T>;
+  return { ...withoutNul(values), user_id: userId } as PgInsertValue<T>;
 }
 
 function scopeFor(userId: string, executor: Executor) {
@@ -163,12 +168,16 @@ function scopeFor(userId: string, executor: Executor) {
           : query.values(withOwner(values, userId)),
       );
     },
-    update: <T extends TenantTable>(table: T, set: OwnedSet<T>, where?: SQL) => {
+    update: <T extends TenantTable>(
+      table: T,
+      set: OwnedSet<T>,
+      where?: SQL,
+    ) => {
       assertNoOwnerChange(set);
       return scoped(
         executor
           .update(table)
-          .set(set as PgUpdateSetSource<T>)
+          .set(withoutNul(set) as PgUpdateSetSource<T>)
           .where(and(owns(table, userId), where)),
       );
     },

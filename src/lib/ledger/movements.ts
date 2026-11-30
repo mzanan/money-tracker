@@ -270,7 +270,7 @@ export function transferEnds(
 ): { from: string; to: string } | null {
   if (movement.leg) return movement.leg.ends;
   if (!isOwnMovement(movement)) return null;
-  const assets = assetLines(movement);
+  const assets = assetLines(movement).filter(isPrincipalLine);
   const from = assets.find((line) => line.amount < 0);
   const to =
     assets.find((line) => line.amount > 0 && line.key !== from?.key)?.key ??

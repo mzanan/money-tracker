@@ -1,4 +1,4 @@
 {
-  "regions": ["hnd1"],
+  "regions": ["sin1"],
   "crons": [{ "path": "/api/cron/fx-rates", "schedule": "0 1 * * *" }]
 }
