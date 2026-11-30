@@ -11,7 +11,7 @@ import {
   updateReminder,
 } from "@/lib/actions/reminders";
 import { amountValidationError, toInputDigits } from "@/lib/currency";
-import { computeNextDue } from "@/lib/reminders";
+import { computeNextDue, parseIntervalMonths } from "@/lib/reminders";
 
 import type { RecurringFrequency, RecurringPayment } from "@/types/db";
 
@@ -91,7 +91,9 @@ export function useReminderForm({
   function recalc() {
     const from = lastPaidOn || nextDueOn;
     if (!from) return;
-    setNextDueOn(computeNextDue(from, frequency, Number(intervalMonths) || 1));
+    setNextDueOn(
+      computeNextDue(from, frequency, parseIntervalMonths(intervalMonths)),
+    );
   }
 
   function recalcFrom(
@@ -101,8 +103,22 @@ export function useReminderForm({
   ) {
     if (!nextLastPaid) return;
     setNextDueOn(
-      computeNextDue(nextLastPaid, nextFrequency, Number(nextInterval) || 1),
+      computeNextDue(
+        nextLastPaid,
+        nextFrequency,
+        parseIntervalMonths(nextInterval),
+      ),
     );
+  }
+
+  function changeFrequency(next: RecurringFrequency) {
+    setFrequency(next);
+    recalcFrom(lastPaidOn, next, intervalMonths);
+  }
+
+  function changeIntervalMonths(value: string) {
+    setIntervalMonths(value);
+    recalcFrom(lastPaidOn, frequency, value);
   }
 
   function reset() {
@@ -137,7 +153,9 @@ export function useReminderForm({
       currency: currency || null,
       frequency,
       intervalMonths:
-        frequency === "CUSTOM_MONTHS" ? Number(intervalMonths) || 1 : null,
+        frequency === "CUSTOM_MONTHS"
+          ? parseIntervalMonths(intervalMonths)
+          : null,
       installmentsTotal:
         installments.trim() && Number(installments) > 0
           ? Math.floor(Number(installments))
@@ -197,6 +215,8 @@ export function useReminderForm({
     setFrequency,
     recalc,
     recalcFrom,
+    changeFrequency,
+    changeIntervalMonths,
     intervalMonths,
     setIntervalMonths,
     installments,

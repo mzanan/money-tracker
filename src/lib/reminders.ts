@@ -12,6 +12,57 @@ export const FREQUENCY_OPTIONS: {
   { value: "CUSTOM_MONTHS", label: "Every N months" },
 ];
 
+export function normalizeInterval(
+  frequency: string,
+  intervalMonths?: number | null,
+): number | null {
+  return frequency === "CUSTOM_MONTHS" ? (intervalMonths ?? 1) : null;
+}
+
+export const REMINDER_LABEL_MAX = 80;
+
+export function parseIntervalMonths(raw: string): number {
+  return Number(raw) || 1;
+}
+
+export function buildRepeatInput({
+  description,
+  tags,
+  accountLabel,
+  frequency,
+  intervalMonths,
+}: {
+  description: string;
+  tags: ReadonlyArray<string>;
+  accountLabel: string;
+  frequency: RecurringFrequency;
+  intervalMonths: string;
+}): {
+  label: string;
+  frequency: RecurringFrequency;
+  intervalMonths: number | null;
+} {
+  return {
+    label: defaultReminderTitle(description, tags, accountLabel).slice(
+      0,
+      REMINDER_LABEL_MAX,
+    ),
+    frequency,
+    intervalMonths:
+      frequency === "CUSTOM_MONTHS"
+        ? parseIntervalMonths(intervalMonths)
+        : null,
+  };
+}
+
+export function defaultReminderTitle(
+  note: string | null | undefined,
+  tags: ReadonlyArray<string>,
+  accountLabel: string,
+): string {
+  return note?.trim() || tags[0] || accountLabel;
+}
+
 export function computeNextDue(
   fromIso: string,
   frequency: RecurringFrequency,

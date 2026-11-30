@@ -19,6 +19,7 @@ export function AccountSelect({
   id,
   emptyMessage,
   size,
+  variant,
 }: {
   sources: string[] | null;
   value: string;
@@ -26,6 +27,7 @@ export function AccountSelect({
   id?: string;
   emptyMessage?: string;
   size?: "sm" | "default";
+  variant?: "default" | "filled";
 }) {
   const accountLabels = useAccountLabels();
   if (sources === null) {
@@ -36,7 +38,7 @@ export function AccountSelect({
   }
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger id={id} size={size}>
+      <SelectTrigger id={id} size={size} variant={variant}>
         <SelectValue placeholder="Select account" />
       </SelectTrigger>
       <SelectContent>

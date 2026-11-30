@@ -83,6 +83,7 @@ export function TransferFeeFields({
             )}
             {fees.length > 1 && (
               <Button
+                type="button"
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Remove fee"
@@ -96,6 +97,7 @@ export function TransferFeeFields({
       })}
       {!originOnly && fees.length < MAX_TRANSFER_FEES && (
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           className="justify-self-start"

@@ -54,10 +54,10 @@ export async function getReminder(
 }
 
 export async function insertReminder(
-  userId: string,
+  scope: UserScope,
   values: Omit<RecurringPaymentInsert, "user_id">,
 ): Promise<string> {
-  const [inserted] = await forUser(userId)
+  const [inserted] = await scope
     .insert(recurring_payments, values)
     .returning({ id: recurring_payments.id });
   return inserted.id;

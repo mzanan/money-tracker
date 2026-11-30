@@ -23,6 +23,8 @@ import {
   listTransactionTags,
 } from "@/lib/data/ledgerReads";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
+import { insertReminder } from "@/lib/data/reminders";
+import { computeNextDue, normalizeInterval } from "@/lib/reminders";
 import { getUser } from "@/lib/session";
 import {
   MANUAL_SOURCE,
@@ -75,6 +77,10 @@ export async function createTransaction(
     return { ok: false, error: amountError };
   }
 
+  if (parsed.data.repeat && parsed.data.kind !== "expense") {
+    return { ok: false, error: "Only expenses can repeat as a reminder" };
+  }
+
   const fee = parsed.data.fee;
   if (fee !== undefined) {
     const feeError = feeAmountError(
@@ -114,17 +120,40 @@ export async function createTransaction(
         : feeLines(source, { amount: fee, currency }, occurredOn, scaleOf)),
     ];
     const firstEntry = !(await hasLedgerTransactions(user.id));
-    const id = await postLedgerTransaction(scope, {
-      occurredOn,
-      occurredAt: new Date().toISOString(),
-      note: parsed.data.note?.trim() || null,
-      comment: null,
-      tags: normalizeTags(parsed.data.tags),
-      recurringId: null,
-      isFixed: null,
-      budgetMonth: null,
-      lines,
-      externalRefs: [],
+    const repeat = parsed.data.repeat;
+    const id = await scope.transaction(async (txScope) => {
+      const recurringId = repeat
+        ? await insertReminder(txScope, {
+            label: repeat.label,
+            amount: parsed.data.amount,
+            currency,
+            frequency: repeat.frequency,
+            interval_months: normalizeInterval(
+              repeat.frequency,
+              repeat.intervalMonths,
+            ),
+            last_paid_on: occurredOn,
+            next_due_on: computeNextDue(
+              occurredOn,
+              repeat.frequency,
+              repeat.intervalMonths,
+            ),
+            installments_paid: 1,
+            source,
+          })
+        : null;
+      return postLedgerTransaction(txScope, {
+        occurredOn,
+        occurredAt: new Date().toISOString(),
+        note: parsed.data.note?.trim() || null,
+        comment: null,
+        tags: normalizeTags(parsed.data.tags),
+        recurringId,
+        isFixed: null,
+        budgetMonth: null,
+        lines,
+        externalRefs: [],
+      });
     });
     if (firstEntry) await trackActivation(user.id);
     revalidatePath("/", "layout");

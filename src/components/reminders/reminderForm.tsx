@@ -1,8 +1,5 @@
 "use client";
 
-
-import { FREQUENCY_OPTIONS } from "@/lib/reminders";
-
 import { AmountInput } from "@/components/ui/amountInput";
 import { CurrencySelect } from "@/components/ui/currencySelect";
 import { DrawerActions } from "@/components/ui/drawerActions";
@@ -18,19 +15,14 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { Textarea } from "@/components/ui/textarea";
 
+import { RepeatFields } from "./repeatFields";
 import { StopReminderButton } from "./stopReminderButton";
 import { useReminderForm, type ReminderSeed } from "./useReminderForm";
 
-import type { RecurringFrequency, RecurringPayment } from "@/types/db";
+import type { RecurringPayment } from "@/types/db";
 
 type Props = {
   trigger?: React.ReactElement;
@@ -66,11 +58,11 @@ export function ReminderForm({
     setCurrency,
     currencies,
     frequency,
-    setFrequency,
     recalc,
     recalcFrom,
+    changeFrequency,
+    changeIntervalMonths,
     intervalMonths,
-    setIntervalMonths,
     installments,
     setInstallments,
     lastPaidOn,
@@ -156,45 +148,13 @@ export function ReminderForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="reminder-freq">Repeats</Label>
-              <Select
-                value={frequency}
-                onValueChange={(v) => {
-                  const next = v as RecurringFrequency;
-                  setFrequency(next);
-                  recalcFrom(lastPaidOn, next, intervalMonths);
-                }}
-              >
-                <SelectTrigger id="reminder-freq">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FREQUENCY_OPTIONS.map((f) => (
-                    <SelectItem key={f.value} value={f.value}>
-                      {f.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {frequency === "CUSTOM_MONTHS" && (
-              <div className="grid gap-2">
-                <Label htmlFor="reminder-interval">Months</Label>
-                <Input
-                  id="reminder-interval"
-                  inputMode="numeric"
-                  value={intervalMonths}
-                  onChange={(e) => {
-                    setIntervalMonths(e.target.value);
-                    recalcFrom(lastPaidOn, frequency, e.target.value);
-                  }}
-                  placeholder="6"
-                />
-              </div>
-            )}
-          </div>
+          <RepeatFields
+            idPrefix="reminder"
+            frequency={frequency}
+            onFrequencyChange={changeFrequency}
+            intervalMonths={intervalMonths}
+            onIntervalMonthsChange={changeIntervalMonths}
+          />
 
           <div className="grid gap-2">
             <Label htmlFor="reminder-installments">Ends after (optional)</Label>

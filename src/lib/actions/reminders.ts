@@ -27,7 +27,7 @@ import { reminderExpenseDraft } from "@/lib/ledger/reminderDraft";
 import type { FlowCandidate } from "@/types/ledger";
 import { userToday } from "@/lib/preferences.server";
 import { getRates } from "@/lib/rates";
-import { computeNextDue } from "@/lib/reminders";
+import { computeNextDue, normalizeInterval } from "@/lib/reminders";
 import {
   createReminderSchema,
   updateReminderSchema,
@@ -38,13 +38,6 @@ import { getUser } from "@/lib/session";
 import { isValidCalendarDate } from "@/lib/dates";
 
 import type { ActionResult } from "./transactions";
-
-function normalizeInterval(
-  frequency: string,
-  intervalMonths?: number | null,
-): number | null {
-  return frequency === "CUSTOM_MONTHS" ? (intervalMonths ?? 1) : null;
-}
 
 function reminderAmountError(
   amount: number | null | undefined,
@@ -76,7 +69,7 @@ export async function createReminder(
 
   const d = parsed.data;
   try {
-    const id = await insertReminder(user.id, {
+    const id = await insertReminder(forUser(user.id), {
       label: d.label,
       amount: d.amount ?? null,
       currency: d.currency?.trim() || null,

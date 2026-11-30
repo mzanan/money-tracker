@@ -18,6 +18,7 @@ import { setBudgetMonthShift, unmarkTransfer } from "@/lib/actions/transfers";
 import { isAccountCurrency } from "@/lib/accountCurrencies";
 import { isBudgetShiftable } from "@/lib/ledger/edits";
 import { kindOfSource, resolveSourceLabel } from "@/lib/constants/sources";
+import { defaultReminderTitle } from "@/lib/reminders";
 import { legSign } from "@/lib/currency";
 import { formatMonthShort, todayInTz } from "@/lib/dates";
 import {
@@ -179,7 +180,7 @@ export function useTransactionRow(
     : resolveSourceLabel(tx.source, accountLabels);
   const avatarSeed = tx.tags[0] || sourceLabel;
   const description = tx.note?.trim();
-  const reminderTitle = description || tx.tags[0] || sourceLabel;
+  const reminderTitle = defaultReminderTitle(description, tx.tags, sourceLabel);
   const resolvedFixed = isFixedTransaction(
     movement,
     settings.fixed_labels,
