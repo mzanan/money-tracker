@@ -8,7 +8,6 @@ import type {
   ledger_transactions,
   locations,
   recurring_payments,
-  transactions,
   user_settings,
 } from "@/lib/db/schema";
 
@@ -24,10 +23,6 @@ export type Json =
 export type FxRates = Record<string, number>;
 
 export type TransactionKind = "income" | "expense";
-
-export type Transaction = typeof transactions.$inferSelect;
-export type TransactionInsert = typeof transactions.$inferInsert;
-export type TransactionUpdate = Partial<TransactionInsert>;
 
 export type UserSettings = typeof user_settings.$inferSelect;
 export type UserSettingsInsert = typeof user_settings.$inferInsert;

@@ -48,10 +48,6 @@ ALTER TABLE "locations" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 CREATE POLICY "locations_owner" ON "locations" AS PERMISSIVE FOR ALL TO app_rw USING ("user_id" = (SELECT current_setting('app.user_id', true))) WITH CHECK ("user_id" = (SELECT current_setting('app.user_id', true)));
 --> statement-breakpoint
-ALTER TABLE "merchant_categories" ENABLE ROW LEVEL SECURITY;
---> statement-breakpoint
-CREATE POLICY "merchant_categories_owner" ON "merchant_categories" AS PERMISSIVE FOR ALL TO app_rw USING ("user_id" = (SELECT current_setting('app.user_id', true))) WITH CHECK ("user_id" = (SELECT current_setting('app.user_id', true)));
---> statement-breakpoint
 ALTER TABLE "recurring_payments" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 CREATE POLICY "recurring_payments_owner" ON "recurring_payments" AS PERMISSIVE FOR ALL TO app_rw USING ("user_id" = (SELECT current_setting('app.user_id', true))) WITH CHECK ("user_id" = (SELECT current_setting('app.user_id', true)));
@@ -67,10 +63,6 @@ CREATE POLICY "sheet_import_rows_owner" ON "sheet_import_rows" AS PERMISSIVE FOR
 ALTER TABLE "sheet_imports" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 CREATE POLICY "sheet_imports_owner" ON "sheet_imports" AS PERMISSIVE FOR ALL TO app_rw USING ("user_id" = (SELECT current_setting('app.user_id', true))) WITH CHECK ("user_id" = (SELECT current_setting('app.user_id', true)));
---> statement-breakpoint
-ALTER TABLE "transactions" ENABLE ROW LEVEL SECURITY;
---> statement-breakpoint
-CREATE POLICY "transactions_owner" ON "transactions" AS PERMISSIVE FOR ALL TO app_rw USING ("user_id" = (SELECT current_setting('app.user_id', true))) WITH CHECK ("user_id" = (SELECT current_setting('app.user_id', true)));
 --> statement-breakpoint
 ALTER TABLE "usage_events" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

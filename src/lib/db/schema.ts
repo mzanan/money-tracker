@@ -100,57 +100,6 @@ export const verification = pgTable(
 // shape the rest of the codebase already uses.
 // ---------------------------------------------------------------------------
 
-export const transactions = pgTable(
-  "transactions",
-  {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
-    user_id: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["income", "expense"] }).notNull(),
-    amount_original: doublePrecision("amount_original").notNull(),
-    currency_original: text("currency_original").notNull(),
-    fx_rates_snapshot: jsonb("fx_rates_snapshot")
-      .$type<FxRates>()
-      .notNull(),
-    tags: jsonb("tags").$type<string[]>().notNull().default([]),
-    note: text("note"),
-    comment: text("comment"),
-    occurred_on: date("occurred_on", { mode: "string" }).notNull(),
-    occurred_at: text("occurred_at")
-      .notNull()
-      .default(NOW_ISO),
-    source: text("source").notNull().default("manual"),
-    external_id: text("external_id"),
-    transfer_group: text("transfer_group"),
-    recurring_id: text("recurring_id").references(
-      () => recurring_payments.id,
-      { onDelete: "set null" },
-    ),
-    is_fixed: boolean("is_fixed"),
-    budget_month: text("budget_month"),
-    created_at: text("created_at")
-      .notNull()
-      .default(NOW_ISO),
-    updated_at: text("updated_at")
-      .notNull()
-      .default(NOW_ISO)
-      .$onUpdate(() => new Date().toISOString()),
-  },
-  (t) => [
-    check("transactions_kind_check", sql`${t.kind} IN ('income', 'expense')`),
-    check("transactions_amount_positive", sql`${t.amount_original} > 0`),
-    uniqueIndex("transactions_source_external_uniq").on(
-      t.user_id,
-      t.source,
-      t.external_id,
-    ),
-    index("transactions_user_occurred_idx").on(t.user_id, t.occurred_on),
-  ],
-);
-
 export const locations = pgTable("locations", {
   id: text("id")
     .primaryKey()
@@ -189,28 +138,6 @@ export const accounts = pgTable(
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [uniqueIndex("accounts_user_source_uniq").on(t.user_id, t.source)],
-);
-
-export const merchant_categories = pgTable(
-  "merchant_categories",
-  {
-    user_id: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    merchant: text("merchant").notNull(),
-    category: text("category"),
-    source: text("source", { enum: ["ai", "user"] }).notNull(),
-    created_at: text("created_at")
-      .notNull()
-      .default(NOW_ISO),
-  },
-  (t) => [
-    primaryKey({ columns: [t.user_id, t.merchant] }),
-    check(
-      "merchant_categories_source_check",
-      sql`${t.source} IN ('ai', 'user')`,
-    ),
-  ],
 );
 
 export const user_settings = pgTable(

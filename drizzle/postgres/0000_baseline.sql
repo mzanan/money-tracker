@@ -140,16 +140,6 @@ CREATE TABLE "locations" (
 	"created_at" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "merchant_categories" (
-	"user_id" text NOT NULL,
-	"merchant" text NOT NULL,
-	"category" text,
-	"source" text NOT NULL,
-	"created_at" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') NOT NULL,
-	CONSTRAINT "merchant_categories_user_id_merchant_pk" PRIMARY KEY("user_id","merchant"),
-	CONSTRAINT "merchant_categories_source_check" CHECK ("merchant_categories"."source" IN ('ai', 'user'))
-);
---> statement-breakpoint
 CREATE TABLE "recurring_payments" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text NOT NULL,
@@ -220,30 +210,6 @@ CREATE TABLE "sheet_imports" (
 	CONSTRAINT "sheet_imports_owner_uniq" UNIQUE("user_id","id")
 );
 --> statement-breakpoint
-CREATE TABLE "transactions" (
-	"id" text PRIMARY KEY NOT NULL,
-	"user_id" text NOT NULL,
-	"kind" text NOT NULL,
-	"amount_original" double precision NOT NULL,
-	"currency_original" text NOT NULL,
-	"fx_rates_snapshot" jsonb NOT NULL,
-	"tags" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"note" text,
-	"comment" text,
-	"occurred_on" date NOT NULL,
-	"occurred_at" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') NOT NULL,
-	"source" text DEFAULT 'manual' NOT NULL,
-	"external_id" text,
-	"transfer_group" text,
-	"recurring_id" text,
-	"is_fixed" boolean,
-	"budget_month" text,
-	"created_at" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') NOT NULL,
-	"updated_at" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') NOT NULL,
-	CONSTRAINT "transactions_kind_check" CHECK ("transactions"."kind" IN ('income', 'expense')),
-	CONSTRAINT "transactions_amount_positive" CHECK ("transactions"."amount_original" > 0)
-);
---> statement-breakpoint
 CREATE TABLE "usage_events" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text,
@@ -307,15 +273,12 @@ ALTER TABLE "ledger_revisions" ADD CONSTRAINT "ledger_revisions_transaction_fk" 
 ALTER TABLE "ledger_transactions" ADD CONSTRAINT "ledger_transactions_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ledger_transactions" ADD CONSTRAINT "ledger_transactions_reminder_fk" FOREIGN KEY ("user_id","recurring_id") REFERENCES "public"."recurring_payments"("user_id","id") ON DELETE set null ("recurring_id") ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "locations" ADD CONSTRAINT "locations_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "merchant_categories" ADD CONSTRAINT "merchant_categories_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recurring_payments" ADD CONSTRAINT "recurring_payments_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_userId_user_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sheet_import_layouts" ADD CONSTRAINT "sheet_import_layouts_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sheet_import_rows" ADD CONSTRAINT "sheet_import_rows_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sheet_import_rows" ADD CONSTRAINT "sheet_import_rows_owner_import_fk" FOREIGN KEY ("user_id","import_id") REFERENCES "public"."sheet_imports"("user_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sheet_imports" ADD CONSTRAINT "sheet_imports_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "transactions" ADD CONSTRAINT "transactions_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "transactions" ADD CONSTRAINT "transactions_recurring_id_recurring_payments_id_fk" FOREIGN KEY ("recurring_id") REFERENCES "public"."recurring_payments"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "usage_events" ADD CONSTRAINT "usage_events_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "account_user_idx" ON "account" USING btree ("userId");--> statement-breakpoint
@@ -330,8 +293,6 @@ CREATE INDEX "ledger_transactions_user_occurred_idx" ON "ledger_transactions" US
 CREATE INDEX "session_user_idx" ON "session" USING btree ("userId");--> statement-breakpoint
 CREATE INDEX "sheet_import_rows_import_idx" ON "sheet_import_rows" USING btree ("import_id");--> statement-breakpoint
 CREATE INDEX "sheet_imports_user_idx" ON "sheet_imports" USING btree ("user_id","created_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "transactions_source_external_uniq" ON "transactions" USING btree ("user_id","source","external_id");--> statement-breakpoint
-CREATE INDEX "transactions_user_occurred_idx" ON "transactions" USING btree ("user_id","occurred_on");--> statement-breakpoint
 CREATE INDEX "usage_events_user_created_idx" ON "usage_events" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "usage_events_event_created_idx" ON "usage_events" USING btree ("event","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "user_settings_calendar_token_uniq" ON "user_settings" USING btree ("calendar_token");--> statement-breakpoint

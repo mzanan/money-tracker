@@ -111,7 +111,6 @@ onboarding pide al menos 1 moneda + la moneda base.
 - `npm run db:generate`: generar migration SQL desde `src/lib/db/schema.ts`
 - `npm run db:migrate`: aplicar migrations a Postgres como dueño
 - `npm run db:studio`: abrir Drizzle Studio en el browser
-- `npm run seed:dev`: cargar datos de prueba en la DB de desarrollo
 - `npm run check:tokens`: verificar los tokens de `tailwind-merge`
 
 ---
@@ -192,7 +191,7 @@ src/
   types/                      # db.ts (derivados de Drizzle), ledger.ts (Movement, MovementLine, ...)
   proxy.ts                    # ex-middleware (Next 16): cookie check + gate (/ público)
 drizzle/migrations/           # SQL generado por drizzle-kit
-scripts/                      # backfills, seed:dev, migrate-to-ledger, evals del import de planillas
+scripts/                      # copia desde Turso, rol de la app, chequeo por usuario, evals del import de planillas
 ```
 
 ---
