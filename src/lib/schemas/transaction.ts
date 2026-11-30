@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isSupportedCurrency } from "@/lib/constants/currencies";
+import { reminderRepeatSchema } from "@/lib/schemas/reminder";
 import { MAX_TAGS_PER_TRANSACTION } from "@/lib/tags";
 
 const flowFieldsSchema = z.object({
@@ -34,6 +35,7 @@ export const createTransactionSchema = transactionFieldsSchema.extend({
     .finite("Invalid fee")
     .positive("Fee must be greater than 0")
     .optional(),
+  repeat: reminderRepeatSchema.optional(),
 });
 
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;

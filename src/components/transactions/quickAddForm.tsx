@@ -1,26 +1,24 @@
 "use client";
 
-import { ChevronDownIcon, Loader2Icon, PlusIcon } from "lucide-react";
+import { Loader2Icon, PlusIcon } from "lucide-react";
 
-import { useAccountLabels } from "@/hooks/useAccountLabels";
-import { resolveSourceLabel } from "@/lib/constants/sources";
-import { cn } from "@/lib/utils";
-
-import { AmountInput } from "@/components/ui/amountInput";
 import {
   AmountCurrencyField,
   AmountField,
 } from "@/components/ui/amountCurrencyField";
 import { Button } from "@/components/ui/button";
+import { FormSection } from "@/components/ui/formSection";
 import { RateEstimate } from "@/components/ui/rateEstimate";
-import { CurrencySelect } from "@/components/ui/currencySelect";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SwitchRow } from "@/components/ui/switchRow";
 
+import { RepeatFields } from "@/components/reminders/repeatFields";
+
 import { AccountSelect } from "./accountSelect";
 import { EntrySuggestionList } from "./entrySuggestionList";
-import { KindToggle } from "./kindToggle";
+import { EntryTypeTabs } from "./entryTypeTabs";
+import { HeroAmountField } from "./heroAmountField";
 import { DateField } from "@/components/ui/dateField";
 import { TransferCreditFields } from "./transferCreditFields";
 import { TransferFeeSection } from "./transferFeeSection";
@@ -43,26 +41,18 @@ export function QuickAddForm({
   accountOptions = [],
   onSourceChange,
 }: Props) {
-  const accountLabels = useAccountLabels();
   const {
-    extrasLabel,
-    kind,
-    setKind,
+    entryType,
+    setEntryType,
+    entryTypes,
     amount,
     setAmount,
     currency,
     setCurrency,
     currencies,
     currencyMeta,
-    numericAmount,
     preview,
-    ratesPending,
     ratesStale,
-    baseCurrency,
-    showExtras,
-    transfer,
-    setTransfer,
-    transferAvailable,
     transferActive,
     transferSources,
     transferDestination,
@@ -80,16 +70,11 @@ export function QuickAddForm({
     setReceivedCurrency,
     destinationCurrency,
     transferPreview,
-    setShowExtras,
-    withdrawal,
-    setWithdrawal,
-    withdrawalAvailable,
     withdrawalActive,
     withdrawalTotal,
     setWithdrawalTotal,
     withdrawalFee,
     setWithdrawalFee,
-    withdrawalTotalFilled,
     chargedCurrency,
     setChargedCurrency,
     description,
@@ -104,6 +89,17 @@ export function QuickAddForm({
     fee,
     setFee,
     feeAvailable,
+    sourceLabel,
+    submitDisabled,
+    showPreview,
+    repeat,
+    setRepeat,
+    repeatAvailable,
+    repeatActive,
+    repeatFrequency,
+    setRepeatFrequency,
+    repeatInterval,
+    setRepeatInterval,
     date,
     setDate,
     pending,
@@ -113,157 +109,112 @@ export function QuickAddForm({
     onAdded,
   });
 
-  const submitButton = (
-    <Button
-      type="submit"
-      disabled={
-        pending ||
-        numericAmount === null ||
-        (withdrawalActive && !withdrawalTotalFilled) ||
-        (transferActive && !transferDestination)
-      }
-      className="h-11 w-full rounded-xl px-4"
-    >
-      {pending ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
-      Add
-    </Button>
-  );
+  const accountPicker =
+    accountOptions.length > 1 && onSourceChange ? (
+      <AccountSelect
+        id={`${formId}-account`}
+        sources={accountOptions}
+        value={source}
+        onValueChange={onSourceChange}
+        variant="filled"
+      />
+    ) : (
+      <Input
+        id={`${formId}-account`}
+        variant="filled"
+        readOnly
+        value={sourceLabel}
+      />
+    );
 
   return (
-    <form id={formId} onSubmit={handleSubmit} className="grid gap-3">
-      {accountOptions.length > 1 && onSourceChange ? (
-        <div className="flex items-center gap-2 px-1">
-          <Label
-            htmlFor={`${formId}-account`}
-            className="text-muted-foreground text-xs font-normal"
-          >
-            Adding to
-          </Label>
-          <AccountSelect
-            id={`${formId}-account`}
-            size="sm"
-            sources={accountOptions}
-            value={source}
-            onValueChange={onSourceChange}
-          />
-        </div>
-      ) : (
-        <p className="text-muted-foreground px-1 text-xs">
-          Adding to{" "}
-          <span className="text-foreground font-medium">
-            {resolveSourceLabel(source, accountLabels)}
-          </span>
-        </p>
-      )}
-      <div className="flex items-center gap-2">
-        <KindToggle kind={kind} onChange={setKind} />
-        <div className="bg-surface-2 flex min-w-0 flex-1 items-center rounded-xl pr-1.5">
-          <label
-            htmlFor={`${formId}-amount`}
-            className="text-muted-foreground shrink-0 pl-3 text-sm whitespace-nowrap tabular-nums"
-          >
-            {currencyMeta.symbol.trim()}
-          </label>
-          <AmountInput
+    <form id={formId} onSubmit={handleSubmit} className="grid gap-6">
+      <EntryTypeTabs
+        value={entryType}
+        options={entryTypes}
+        onChange={setEntryType}
+      />
+
+      <div className="grid gap-3">
+        <div className="grid gap-1.5">
+          <HeroAmountField
             id={`${formId}-amount`}
-            data-autofocus={autoFocusAmount || undefined}
-            autoComplete="off"
-            placeholder="0"
             value={amount}
             onChange={setAmount}
             currency={currency}
-            aria-label="Amount"
-            className="h-11 min-w-0 border-none bg-transparent pl-1.5 text-base focus-visible:ring-0"
-            required
+            symbol={currencyMeta.symbol.trim()}
+            currencies={currencies}
+            onCurrencyChange={setCurrency}
+            autoFocus={autoFocusAmount}
           />
-          {currencies.length > 1 && (
-            <CurrencySelect
-              value={currency}
-              onValueChange={setCurrency}
-              currencies={currencies}
-              ariaLabel="Currency"
-              className="bg-background ml-1 h-8 w-[4.5rem] rounded-lg border-none text-xs"
-            />
+          {showPreview && (
+            <div className="text-muted-foreground px-1 text-xs">
+              {preview ? (
+                <RateEstimate value={preview} stale={ratesStale} emphasis />
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Loader2Icon className="size-3 animate-spin" /> Calculating…
+                </span>
+              )}
+            </div>
           )}
         </div>
+
+        <EntrySuggestionList
+          suggestions={suggestions}
+          onSelect={applySuggestion}
+        >
+          <Input
+            id={`${formId}-description`}
+            autoComplete="off"
+            placeholder="Description (coffee, rent, salary…)"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            {...descriptionHandlers}
+            maxLength={120}
+            aria-label="Description"
+            className="bg-surface-2 h-11 rounded-xl border-none"
+          />
+        </EntrySuggestionList>
       </div>
 
-      <EntrySuggestionList suggestions={suggestions} onSelect={applySuggestion}>
-        <Input
-          id={`${formId}-description`}
-          autoComplete="off"
-          placeholder="Description (coffee, rent, salary…)"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          {...descriptionHandlers}
-          maxLength={120}
-          aria-label="Description"
-          className="bg-surface-2 h-9 rounded-xl border-none"
-        />
-      </EntrySuggestionList>
-
-      {submitButton}
-
-      {!withdrawalActive &&
-        !transferActive &&
-        (preview ||
-          (currency !== baseCurrency &&
-            ratesPending &&
-            numericAmount !== null)) && (
-          <div className="text-muted-foreground -mt-1 px-1 text-xs">
-            {preview ? (
-              <RateEstimate value={preview} stale={ratesStale} emphasis />
-            ) : (
-              <span className="inline-flex items-center gap-1">
-                <Loader2Icon className="size-3 animate-spin" /> Calculating…
-              </span>
-            )}
+      <FormSection title={transferActive ? "Accounts" : "Account"}>
+        <div
+          className={transferActive ? "grid grid-cols-2 gap-3" : "grid gap-3"}
+        >
+          <div className="grid min-w-0 gap-1.5">
+            <Label
+              htmlFor={`${formId}-account`}
+              className={transferActive ? undefined : "sr-only"}
+            >
+              {transferActive ? "From" : "Account"}
+            </Label>
+            {accountPicker}
           </div>
-        )}
-
-      <button
-        type="button"
-        onClick={() => setShowExtras((value) => !value)}
-        className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1 px-1 text-xs transition-colors"
-      >
-        <ChevronDownIcon
-          className={cn(
-            "size-3 transition-transform",
-            showExtras && "rotate-180",
+          {transferActive && (
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor={`${formId}-transfer-destination`}>To</Label>
+              <AccountSelect
+                id={`${formId}-transfer-destination`}
+                sources={transferSources}
+                value={transferDestination}
+                onValueChange={setTransferDestination}
+                variant="filled"
+                emptyMessage="No other account to pick. Import or add one first."
+              />
+            </div>
           )}
-        />
-        {showExtras ? "Hide details" : extrasLabel}
-      </button>
+        </div>
+      </FormSection>
 
-      {showExtras && (
-        <div className="grid gap-2 px-1">
-          <div className="grid gap-1.5">
-            <Label htmlFor={`${formId}-tags`}>Tags</Label>
-            <Input
-              id={`${formId}-tags`}
-              list={tagsId}
-              placeholder="food, transport, rent…"
-              value={tagsInput}
-              onChange={(event) => setTagsInput(event.target.value)}
-              maxLength={120}
-              className="bg-surface-2 h-9 border-none"
-            />
-            {recentTags.length > 0 && (
-              <datalist id={tagsId}>
-                {recentTags.map((tag) => (
-                  <option key={tag} value={tag} />
-                ))}
-              </datalist>
-            )}
-          </div>
-
+      <FormSection title="Details">
+        <div className={feeAvailable ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
           <DateField
             id={`${formId}-date`}
             label="Date"
             value={date}
             onChange={setDate}
           />
-
           {feeAvailable && (
             <AmountField
               id={`${formId}-fee`}
@@ -273,92 +224,114 @@ export function QuickAddForm({
               currency={currency}
             />
           )}
-
-          {transferAvailable && (
-            <SwitchRow
-              id={`${formId}-transfer-toggle`}
-              label="Transfer"
-              checked={transfer}
-              onCheckedChange={setTransfer}
-            />
-          )}
-
-          {transferActive && (
-            <>
-              <div className="grid gap-1.5">
-                <Label htmlFor={`${formId}-transfer-destination`}>
-                  To account
-                </Label>
-                <AccountSelect
-                  id={`${formId}-transfer-destination`}
-                  sources={transferSources}
-                  value={transferDestination}
-                  onValueChange={setTransferDestination}
-                  emptyMessage="No other account to pick. Import or add one first."
-                />
-              </div>
-              <TransferCreditFields
-                idPrefix={`${formId}-transfer`}
-                notReceived={transferNotReceived}
-                onNotReceivedChange={setTransferNotReceived}
-                creditedOn={transferCreditedOn}
-                onCreditedOnChange={setTransferCreditedOn}
-                sentOn={date}
-              />
-              <TransferFeeSection
-                idPrefix={`${formId}-transfer`}
-                fees={transferFees}
-                onFeesChange={setTransferFees}
-                sourceCurrency={currency}
-                destinationCurrency={destinationCurrency}
-                currencies={currencies}
-                receivedAmount={receivedAmount}
-                onReceivedAmountChange={setReceivedAmount}
-                receivedCurrency={receivedCurrency}
-                receivedRequired={transferReceivedRequired}
-                onReceivedCurrencyChange={setReceivedCurrency}
-                preview={transferPreview}
-                pending={transferNotReceived}
-              />
-            </>
-          )}
-
-          {withdrawalAvailable && (
-            <SwitchRow
-              id={`${formId}-withdrawal-toggle`}
-              label="Withdrawal"
-              checked={withdrawal}
-              onCheckedChange={setWithdrawal}
-            />
-          )}
-
-          {withdrawalActive && (
-            <>
-              <AmountCurrencyField
-                id={`${formId}-withdrawal-total`}
-                label="Total charged"
-                value={withdrawalTotal}
-                onChange={setWithdrawalTotal}
-                currency={chargedCurrency}
-                onCurrencyChange={setChargedCurrency}
-                currencies={currencies}
-                currencyAriaLabel="Charged currency"
-              />
-              <AmountField
-                id={`${formId}-withdrawal-fee`}
-                label="Fee (optional)"
-                value={withdrawalFee}
-                onChange={setWithdrawalFee}
-                currency={chargedCurrency}
-              />
-              <p className="text-muted-foreground text-xs">
-                Books total minus fee on the account. Cash received goes in the
-                note.
-              </p>
-            </>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${formId}-tags`}>Tags</Label>
+          <Input
+            id={`${formId}-tags`}
+            list={tagsId}
+            placeholder="food, transport, rent…"
+            value={tagsInput}
+            onChange={(event) => setTagsInput(event.target.value)}
+            maxLength={120}
+            variant="filled"
+          />
+          {recentTags.length > 0 && (
+            <datalist id={tagsId}>
+              {recentTags.map((tag) => (
+                <option key={tag} value={tag} />
+              ))}
+            </datalist>
           )}
         </div>
+      </FormSection>
+
+      {transferActive && (
+        <FormSection title="Transfer">
+          <TransferCreditFields
+            idPrefix={`${formId}-transfer`}
+            notReceived={transferNotReceived}
+            onNotReceivedChange={setTransferNotReceived}
+            creditedOn={transferCreditedOn}
+            onCreditedOnChange={setTransferCreditedOn}
+            sentOn={date}
+          />
+          <TransferFeeSection
+            idPrefix={`${formId}-transfer`}
+            fees={transferFees}
+            onFeesChange={setTransferFees}
+            sourceCurrency={currency}
+            destinationCurrency={destinationCurrency}
+            currencies={currencies}
+            receivedAmount={receivedAmount}
+            onReceivedAmountChange={setReceivedAmount}
+            receivedCurrency={receivedCurrency}
+            receivedRequired={transferReceivedRequired}
+            onReceivedCurrencyChange={setReceivedCurrency}
+            preview={transferPreview}
+            pending={transferNotReceived}
+          />
+        </FormSection>
       )}
+
+      {withdrawalActive && (
+        <FormSection title="Withdrawal">
+          <AmountCurrencyField
+            id={`${formId}-withdrawal-total`}
+            label="Total charged"
+            value={withdrawalTotal}
+            onChange={setWithdrawalTotal}
+            currency={chargedCurrency}
+            onCurrencyChange={setChargedCurrency}
+            currencies={currencies}
+            currencyAriaLabel="Charged currency"
+          />
+          <AmountField
+            id={`${formId}-withdrawal-fee`}
+            label="Fee (optional)"
+            value={withdrawalFee}
+            onChange={setWithdrawalFee}
+            currency={chargedCurrency}
+          />
+          <p className="text-muted-foreground text-xs">
+            Books total minus fee on the account. Cash received goes in the
+            note.
+          </p>
+        </FormSection>
+      )}
+
+      {repeatAvailable && (
+        <FormSection title="Reminder">
+          <SwitchRow
+            id={`${formId}-repeat-toggle`}
+            label="Repeat as reminder"
+            checked={repeat}
+            onCheckedChange={setRepeat}
+          />
+          {repeatActive && (
+            <RepeatFields
+              idPrefix={`${formId}-repeat`}
+              frequency={repeatFrequency}
+              onFrequencyChange={setRepeatFrequency}
+              intervalMonths={repeatInterval}
+              onIntervalMonthsChange={setRepeatInterval}
+              variant="filled"
+            />
+          )}
+        </FormSection>
+      )}
+
+      <div className="bg-popover sticky bottom-0 -mb-4 pt-2 pb-4">
+        <Button
+          type="submit"
+          disabled={submitDisabled}
+          size="xl"
+          className="w-full"
+        >
+          {pending ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+          Add
+        </Button>
+      </div>
     </form>
   );
 }
