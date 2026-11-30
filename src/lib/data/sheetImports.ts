@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { chunk } from "@/lib/arrays";
+import { chunk, lastByKey } from "@/lib/arrays";
 import {
   SHEET_REQUEST_ROWS,
   type SheetRowStatus,
@@ -10,6 +10,7 @@ import {
   sheet_import_layouts,
   sheet_import_rows,
   sheet_imports,
+  NOW_ISO,
 } from "@/lib/db/schema";
 import {
   deleteLedgerTransactions,
@@ -71,12 +72,14 @@ export async function saveLayouts(
   await forUser(userId)
     .insert(
       sheet_import_layouts,
-      layouts.map((layout) => ({
-        signature: layoutHash(layout.signature),
-        recipe_version: RECIPE_VERSION,
-        conventions: layout.conventions,
-        last_source: source,
-      })),
+      lastByKey(layouts, (layout) => layoutHash(layout.signature)).map(
+        (layout) => ({
+          signature: layoutHash(layout.signature),
+          recipe_version: RECIPE_VERSION,
+          conventions: layout.conventions,
+          last_source: source,
+        }),
+      ),
     )
     .onConflictDoUpdate({
       target: [sheet_import_layouts.user_id, sheet_import_layouts.signature],
@@ -208,7 +211,7 @@ export async function undoSheetImport(
     ]);
     await txScope.update(
       sheet_imports,
-      { undone_at: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` },
+      { undone_at: NOW_ISO },
       eq(sheet_imports.id, importId),
     );
     return removed;

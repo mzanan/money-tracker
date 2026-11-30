@@ -27,7 +27,6 @@ import { fetchRatesFromProvider } from "../src/lib/rates";
 config({ path: ".env.local" });
 config();
 
-delete process.env.TURSO_EMBEDDED_REPLICA_PATH;
 
 const FIRST_AVAILABLE_DATE = "2024-03-02";
 const CONCURRENCY = 6;

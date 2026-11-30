@@ -1,11 +1,11 @@
 import { and, Column, eq, is, type SQL } from "drizzle-orm";
 import type {
+  PgInsertValue,
+  PgUpdateSetSource,
   SelectedFields,
-  SQLiteInsertValue,
-  SQLiteUpdateSetSource,
-} from "drizzle-orm/sqlite-core";
+} from "drizzle-orm/pg-core";
 
-import { db, type DbTx } from "./index";
+import { db, type Database, type DbTx } from "./index";
 import {
   accounts,
   api_integrations,
@@ -19,17 +19,17 @@ import {
   ledger_revisions,
   ledger_transactions,
   locations,
-  merchant_categories,
   recurring_payments,
   sheet_import_layouts,
   sheet_import_rows,
   sheet_imports,
-  transactions,
   usage_events,
   user_settings,
 } from "./schema";
+import { databaseForUser, enterUserContext } from "./userContext";
+import { withoutNul } from "@/lib/text";
 
-type Executor = typeof db | DbTx;
+type Executor = Database | DbTx;
 
 export const TENANT_TABLES = [
   accounts,
@@ -41,28 +41,27 @@ export const TENANT_TABLES = [
   ledger_revisions,
   ledger_transactions,
   locations,
-  merchant_categories,
   recurring_payments,
   sheet_import_layouts,
   sheet_import_rows,
   sheet_imports,
-  transactions,
   usage_events,
   user_settings,
 ] as const;
 
 export type TenantTable = (typeof TENANT_TABLES)[number];
 
-export const SHARED_TABLES = [crypto_assets, fx_rates_cache, fx_rates_daily] as const;
+export const SHARED_TABLES = [
+  crypto_assets,
+  fx_rates_cache,
+  fx_rates_daily,
+] as const;
 
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
-type OwnedInsert<T extends TenantTable> = Omit<
-  SQLiteInsertValue<T>,
-  "user_id"
->;
+type OwnedInsert<T extends TenantTable> = Omit<T["$inferInsert"], "user_id">;
 
-type OwnedSet<T extends TenantTable> = Omit<SQLiteUpdateSetSource<T>, "user_id">;
+type OwnedSet<T extends TenantTable> = Omit<PgUpdateSetSource<T>, "user_id">;
 
 const JOIN_METHODS = new Set([
   "innerJoin",
@@ -123,8 +122,8 @@ function guarded<B extends object>(
 function withOwner<T extends TenantTable>(
   values: OwnedInsert<T>,
   userId: string,
-): SQLiteInsertValue<T> {
-  return { ...values, user_id: userId } as SQLiteInsertValue<T>;
+): PgInsertValue<T> {
+  return { ...withoutNul(values), user_id: userId } as PgInsertValue<T>;
 }
 
 function scopeFor(userId: string, executor: Executor) {
@@ -137,7 +136,7 @@ function scopeFor(userId: string, executor: Executor) {
       scoped(
         executor
           .select()
-          .from(table)
+          .from<T>(table as never)
           .where(and(owns(table, userId), where)),
       ),
     select: <F extends SelectedFields>(fields: F) => ({
@@ -145,7 +144,7 @@ function scopeFor(userId: string, executor: Executor) {
         scoped(
           executor
             .select(fields)
-            .from(table)
+            .from<T>(table as never)
             .where(and(owns(table, userId), where)),
         ),
     }),
@@ -154,7 +153,7 @@ function scopeFor(userId: string, executor: Executor) {
         scoped(
           executor
             .selectDistinct(fields)
-            .from(table)
+            .from<T>(table as never)
             .where(and(owns(table, userId), where)),
         ),
     }),
@@ -169,12 +168,16 @@ function scopeFor(userId: string, executor: Executor) {
           : query.values(withOwner(values, userId)),
       );
     },
-    update: <T extends TenantTable>(table: T, set: OwnedSet<T>, where?: SQL) => {
+    update: <T extends TenantTable>(
+      table: T,
+      set: OwnedSet<T>,
+      where?: SQL,
+    ) => {
       assertNoOwnerChange(set);
       return scoped(
         executor
           .update(table)
-          .set(set as SQLiteUpdateSetSource<T>)
+          .set(withoutNul(set) as PgUpdateSetSource<T>)
           .where(and(owns(table, userId), where)),
       );
     },
@@ -196,15 +199,20 @@ function buildScope(
   const scope: UserScope = {
     ...scopeFor(userId, executor),
     transaction: (run) =>
-      executor.transaction((tx) => run(buildScope(userId, tx, true))),
+      inTransaction
+        ? executor.transaction((tx) => run(buildScope(userId, tx, true)))
+        : db.transaction(async (tx) => {
+            await enterUserContext(tx, userId);
+            return run(buildScope(userId, tx, true));
+          }),
     atomic: (run) => (inTransaction ? run(scope) : scope.transaction(run)),
   };
   return scope;
 }
 
-export function forUser(userId: string, executor: Executor = db): UserScope {
+export function forUser(userId: string): UserScope {
   if (!userId) throw new Error("forUser requires a user id");
-  return buildScope(userId, executor, executor !== db);
+  return buildScope(userId, databaseForUser(userId), false);
 }
 
 export function shared(executor: Executor = db) {
@@ -214,10 +222,10 @@ export function shared(executor: Executor = db) {
     });
   return {
     selectFrom: <T extends SharedTable>(table: T) =>
-      unowned(executor.select().from(table)),
+      unowned(executor.select().from<T>(table as never)),
     select: <F extends SelectedFields>(fields: F) => ({
       from: <T extends SharedTable>(table: T) =>
-        unowned(executor.select(fields).from(table)),
+        unowned(executor.select(fields).from<T>(table as never)),
     }),
     insert: <T extends SharedTable>(table: T) => executor.insert(table),
     update: <T extends SharedTable>(table: T) => executor.update(table),

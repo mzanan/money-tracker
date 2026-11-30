@@ -1,7 +1,7 @@
 import { eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
 
-import { forUser } from "@/lib/db/scope";
+import { forUser, type UserScope } from "@/lib/db/scope";
 import { accounts } from "@/lib/db/schema";
 import {
   accountCurrencyError,
@@ -40,9 +40,15 @@ export async function getAccountBySource(
   return rows[0] ?? null;
 }
 
-export async function getAccountLabels(userId: string): Promise<AccountLabels> {
-  const rows = await listAccounts(userId);
+export async function accountLabelsIn(scope: UserScope): Promise<AccountLabels> {
+  const rows = await scope
+    .select({ source: accounts.source, label: accounts.label })
+    .from(accounts);
   return Object.fromEntries(rows.map((row) => [row.source, row.label]));
+}
+
+export async function getAccountLabels(userId: string): Promise<AccountLabels> {
+  return accountLabelsIn(forUser(userId));
 }
 
 export const getAccountCurrencies = cache(async function getAccountCurrencies(

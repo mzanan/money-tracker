@@ -1,7 +1,7 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 
 import { forUser } from "@/lib/db/scope";
-import { csv_import_locks } from "@/lib/db/schema";
+import { csv_import_locks, NOW_ISO } from "@/lib/db/schema";
 
 export async function acquireCsvImportLock(
   userId: string,
@@ -12,7 +12,7 @@ export async function acquireCsvImportLock(
     .insert(csv_import_locks, { source })
     .onConflictDoUpdate({
       target: [csv_import_locks.user_id, csv_import_locks.source],
-      set: { created_at: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` },
+      set: { created_at: NOW_ISO },
       setWhere: lt(csv_import_locks.created_at, staleBefore),
     })
     .returning({ created_at: csv_import_locks.created_at });

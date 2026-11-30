@@ -1,15 +1,21 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
   check,
+  date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
+  jsonb,
+  pgTable,
   primaryKey,
-  real,
-  sqliteTable,
   text,
+  timestamp,
+  unique,
   uniqueIndex,
-} from "drizzle-orm/sqlite-core";
+} from "drizzle-orm/pg-core";
 
 import { ACCOUNT_PURPOSES } from "@/lib/constants/accountPurposes";
 import {
@@ -18,31 +24,33 @@ import {
 } from "@/lib/constants/sheetImport";
 import type { FxRates, LedgerRevisionSnapshot } from "@/types/db";
 
+export const NOW_ISO = sql`to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+
 // ---------------------------------------------------------------------------
 // Better Auth tables. Column names match Better Auth's Drizzle adapter
 // expectations (camelCase). Do not snake_case these.
 // ---------------------------------------------------------------------------
 
-export const user = sqliteTable("user", {
+export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name"),
   email: text("email").notNull().unique(),
-  emailVerified: integer("emailVerified", { mode: "boolean" })
+  emailVerified: boolean("emailVerified")
     .notNull()
     .default(false),
   image: text("image"),
-  createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),
-  updatedAt: integer("updatedAt", { mode: "timestamp_ms" }).notNull(),
+  createdAt: timestamp("createdAt", { withTimezone: true, mode: "date" }).notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull(),
 });
 
-export const session = sqliteTable(
+export const session = pgTable(
   "session",
   {
     id: text("id").primaryKey(),
-    expiresAt: integer("expiresAt", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true, mode: "date" }).notNull(),
     token: text("token").notNull().unique(),
-    createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),
-    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }).notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true, mode: "date" }).notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull(),
     ipAddress: text("ipAddress"),
     userAgent: text("userAgent"),
     userId: text("userId")
@@ -52,7 +60,7 @@ export const session = sqliteTable(
   (t) => [index("session_user_idx").on(t.userId)],
 );
 
-export const account = sqliteTable(
+export const account = pgTable(
   "account",
   {
     id: text("id").primaryKey(),
@@ -64,91 +72,35 @@ export const account = sqliteTable(
     accessToken: text("accessToken"),
     refreshToken: text("refreshToken"),
     idToken: text("idToken"),
-    accessTokenExpiresAt: integer("accessTokenExpiresAt", {
-      mode: "timestamp_ms",
-    }),
-    refreshTokenExpiresAt: integer("refreshTokenExpiresAt", {
-      mode: "timestamp_ms",
-    }),
+    accessTokenExpiresAt: timestamp("accessTokenExpiresAt", { withTimezone: true, mode: "date" }),
+    refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt", { withTimezone: true, mode: "date" }),
     scope: text("scope"),
     password: text("password"),
-    createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),
-    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }).notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true, mode: "date" }).notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull(),
   },
   (t) => [index("account_user_idx").on(t.userId)],
 );
 
-export const verification = sqliteTable(
+export const verification = pgTable(
   "verification",
   {
     id: text("id").primaryKey(),
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
-    expiresAt: integer("expiresAt", { mode: "timestamp_ms" }).notNull(),
-    createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),
-    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true, mode: "date" }).notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
 
 // ---------------------------------------------------------------------------
 // App tables. Columns kept snake_case to match the Transaction / UserSettings
-// shape the rest of the codebase already uses. Money amounts are stored as
-// REAL (double) — fine for personal-finance precision (15-17 sig digits).
+// shape the rest of the codebase already uses.
 // ---------------------------------------------------------------------------
 
-export const transactions = sqliteTable(
-  "transactions",
-  {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
-    user_id: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["income", "expense"] }).notNull(),
-    amount_original: real("amount_original").notNull(),
-    currency_original: text("currency_original").notNull(),
-    fx_rates_snapshot: text("fx_rates_snapshot", { mode: "json" })
-      .$type<FxRates>()
-      .notNull(),
-    tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
-    note: text("note"),
-    comment: text("comment"),
-    occurred_on: text("occurred_on").notNull(),
-    occurred_at: text("occurred_at")
-      .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
-    source: text("source").notNull().default("manual"),
-    external_id: text("external_id"),
-    transfer_group: text("transfer_group"),
-    recurring_id: text("recurring_id").references(
-      () => recurring_payments.id,
-      { onDelete: "set null" },
-    ),
-    is_fixed: integer("is_fixed", { mode: "boolean" }),
-    budget_month: text("budget_month"),
-    created_at: text("created_at")
-      .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
-    updated_at: text("updated_at")
-      .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
-      .$onUpdate(() => new Date().toISOString()),
-  },
-  (t) => [
-    check("transactions_kind_check", sql`${t.kind} IN ('income', 'expense')`),
-    check("transactions_amount_positive", sql`${t.amount_original} > 0`),
-    uniqueIndex("transactions_source_external_uniq").on(
-      t.user_id,
-      t.source,
-      t.external_id,
-    ),
-    index("transactions_user_occurred_idx").on(t.user_id, t.occurred_on),
-  ],
-);
-
-export const locations = sqliteTable("locations", {
+export const locations = pgTable("locations", {
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
@@ -156,14 +108,14 @@ export const locations = sqliteTable("locations", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   label: text("label").notNull(),
-  start_date: text("start_date"),
-  end_date: text("end_date"),
+  start_date: date("start_date", { mode: "string" }),
+  end_date: date("end_date", { mode: "string" }),
   created_at: text("created_at")
     .notNull()
-    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    .default(NOW_ISO),
 });
 
-export const accounts = sqliteTable(
+export const accounts = pgTable(
   "accounts",
   {
     id: text("id")
@@ -176,62 +128,38 @@ export const accounts = sqliteTable(
     label: text("label").notNull(),
     currency: text("currency"),
     purpose: text("purpose", { enum: ACCOUNT_PURPOSES }),
-    expected_on: text("expected_on"),
+    expected_on: date("expected_on", { mode: "string" }),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     updated_at: text("updated_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .default(NOW_ISO)
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [uniqueIndex("accounts_user_source_uniq").on(t.user_id, t.source)],
 );
 
-export const merchant_categories = sqliteTable(
-  "merchant_categories",
-  {
-    user_id: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    merchant: text("merchant").notNull(),
-    category: text("category"),
-    source: text("source", { enum: ["ai", "user"] }).notNull(),
-    created_at: text("created_at")
-      .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
-  },
-  (t) => [
-    primaryKey({ columns: [t.user_id, t.merchant] }),
-    check(
-      "merchant_categories_source_check",
-      sql`${t.source} IN ('ai', 'user')`,
-    ),
-  ],
-);
-
-export const user_settings = sqliteTable(
+export const user_settings = pgTable(
   "user_settings",
   {
     user_id: text("user_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
-    // currencies is a JSON-encoded string[] in storage; reads/writes are typed
-    // as string[] via Drizzle's json mode.
-    currencies: text("currencies", { mode: "json" })
+    currencies: jsonb("currencies")
       .$type<string[]>()
       .notNull(),
-    fixed_labels: text("fixed_labels", { mode: "json" })
+    fixed_labels: jsonb("fixed_labels")
       .$type<string[]>()
       .notNull()
       .default([]),
     base_currency: text("base_currency").notNull(),
     timezone: text("timezone"),
-    cash_enabled: integer("cash_enabled", { mode: "boolean" })
+    cash_enabled: boolean("cash_enabled")
       .notNull()
       .default(false),
     default_source: text("default_source"),
-    archived_sources: text("archived_sources", { mode: "json" })
+    archived_sources: jsonb("archived_sources")
       .$type<string[]>()
       .notNull()
       .default([]),
@@ -242,10 +170,10 @@ export const user_settings = sqliteTable(
     onboarded_at: text("onboarded_at"),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     updated_at: text("updated_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .default(NOW_ISO)
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [
@@ -253,7 +181,7 @@ export const user_settings = sqliteTable(
   ],
 );
 
-export const csv_import_locks = sqliteTable(
+export const csv_import_locks = pgTable(
   "csv_import_locks",
   {
     user_id: text("user_id")
@@ -262,12 +190,12 @@ export const csv_import_locks = sqliteTable(
     source: text("source").notNull(),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [primaryKey({ columns: [t.user_id, t.source] })],
 );
 
-export const sheet_import_layouts = sqliteTable(
+export const sheet_import_layouts = pgTable(
   "sheet_import_layouts",
   {
     user_id: text("user_id")
@@ -275,20 +203,20 @@ export const sheet_import_layouts = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     signature: text("signature").notNull(),
     recipe_version: integer("recipe_version").notNull(),
-    conventions: text("conventions", { mode: "json" }).notNull(),
+    conventions: jsonb("conventions").notNull(),
     last_source: text("last_source").notNull(),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     updated_at: text("updated_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .default(NOW_ISO)
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [primaryKey({ columns: [t.user_id, t.signature] })],
 );
 
-export const sheet_imports = sqliteTable(
+export const sheet_imports = pgTable(
   "sheet_imports",
   {
     id: text("id")
@@ -304,16 +232,16 @@ export const sheet_imports = sqliteTable(
     not_read_count: integer("not_read_count").notNull().default(0),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     undone_at: text("undone_at"),
   },
   (t) => [
     index("sheet_imports_user_idx").on(t.user_id, t.created_at),
-    uniqueIndex("sheet_imports_owner_uniq").on(t.user_id, t.id),
+    unique("sheet_imports_owner_uniq").on(t.user_id, t.id),
   ],
 );
 
-export const sheet_import_rows = sqliteTable(
+export const sheet_import_rows = pgTable(
   "sheet_import_rows",
   {
     id: text("id")
@@ -341,26 +269,26 @@ export const sheet_import_rows = sqliteTable(
   ],
 );
 
-export const fx_rates_cache = sqliteTable("fx_rates_cache", {
+export const fx_rates_cache = pgTable("fx_rates_cache", {
   base: text("base").primaryKey(),
-  rates: text("rates", { mode: "json" }).$type<FxRates>().notNull(),
+  rates: jsonb("rates").$type<FxRates>().notNull(),
   fetched_at: text("fetched_at")
     .notNull()
-    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    .default(NOW_ISO),
   provider_updated_at: text("provider_updated_at"),
   next_update_at: text("next_update_at"),
 });
 
-export const fx_rates_daily = sqliteTable("fx_rates_daily", {
-  date: text("date").primaryKey(),
-  rates: text("rates", { mode: "json" }).$type<FxRates>().notNull(),
+export const fx_rates_daily = pgTable("fx_rates_daily", {
+  date: date("date", { mode: "string" }).primaryKey(),
+  rates: jsonb("rates").$type<FxRates>().notNull(),
   source: text("source").notNull(),
   fetched_at: text("fetched_at")
     .notNull()
-    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    .default(NOW_ISO),
 });
 
-export const api_integrations = sqliteTable(
+export const api_integrations = pgTable(
   "api_integrations",
   {
     user_id: text("user_id")
@@ -369,30 +297,30 @@ export const api_integrations = sqliteTable(
     provider: text("provider", { enum: ["bybit"] }).notNull(),
     api_key: text("api_key").notNull(),
     api_secret: text("api_secret"),
-    extra: text("extra", { mode: "json" })
+    extra: jsonb("extra")
       .$type<Record<string, unknown>>()
       .notNull()
       .default({}),
-    import_income: integer("import_income", { mode: "boolean" })
+    import_income: boolean("import_income")
       .notNull()
       .default(false),
-    auto_sync: integer("auto_sync", { mode: "boolean" })
+    auto_sync: boolean("auto_sync")
       .notNull()
       .default(true),
     last_synced_at: text("last_synced_at"),
     last_error: text("last_error"),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     updated_at: text("updated_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .default(NOW_ISO)
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [primaryKey({ columns: [t.user_id, t.provider] })],
 );
 
-export const recurring_payments = sqliteTable(
+export const recurring_payments = pgTable(
   "recurring_payments",
   {
     id: text("id")
@@ -402,7 +330,7 @@ export const recurring_payments = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     label: text("label").notNull(),
-    amount: real("amount"),
+    amount: doublePrecision("amount"),
     currency: text("currency"),
     frequency: text("frequency", {
       enum: ["WEEKLY", "MONTHLY", "YEARLY", "CUSTOM_MONTHS"],
@@ -410,23 +338,26 @@ export const recurring_payments = sqliteTable(
     interval_months: integer("interval_months"),
     installments_total: integer("installments_total"),
     installments_paid: integer("installments_paid").notNull().default(0),
-    last_paid_on: text("last_paid_on"),
-    next_due_on: text("next_due_on").notNull(),
+    last_paid_on: date("last_paid_on", { mode: "string" }),
+    next_due_on: date("next_due_on", { mode: "string" }).notNull(),
     source: text("source"),
     note: text("note"),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    active: boolean("active").notNull().default(true),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
     updated_at: text("updated_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .default(NOW_ISO)
       .$onUpdate(() => new Date().toISOString()),
   },
-  (t) => [check("recurring_payments_amount_positive", sql`${t.amount} > 0`)],
+  (t) => [
+    check("recurring_payments_amount_positive", sql`${t.amount} > 0`),
+    unique("recurring_payments_owner_uniq").on(t.user_id, t.id),
+  ],
 );
 
-export const usage_events = sqliteTable(
+export const usage_events = pgTable(
   "usage_events",
   {
     id: text("id")
@@ -447,7 +378,7 @@ export const usage_events = sqliteTable(
     country: text("country"),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [
     index("usage_events_user_created_idx").on(t.user_id, t.created_at),
@@ -459,7 +390,7 @@ export const usage_events = sqliteTable(
   ],
 );
 
-export const crypto_assets = sqliteTable(
+export const crypto_assets = pgTable(
   "crypto_assets",
   {
     code: text("code").primaryKey(),
@@ -467,7 +398,7 @@ export const crypto_assets = sqliteTable(
     scale: integer("scale").notNull(),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [check("crypto_assets_scale_check", sql`${t.scale} BETWEEN 0 AND 8`)],
 );
@@ -482,7 +413,7 @@ export const LEDGER_ACCOUNT_KINDS = [
   "equity",
 ] as const;
 
-export const ledger_accounts = sqliteTable(
+export const ledger_accounts = pgTable(
   "ledger_accounts",
   {
     id: text("id")
@@ -498,7 +429,7 @@ export const ledger_accounts = sqliteTable(
     currency: text("currency").notNull(),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [
     check(
@@ -511,7 +442,7 @@ export const ledger_accounts = sqliteTable(
       t.key,
       t.currency,
     ),
-    uniqueIndex("ledger_accounts_owner_currency_uniq").on(
+    unique("ledger_accounts_owner_currency_uniq").on(
       t.user_id,
       t.id,
       t.currency,
@@ -519,7 +450,7 @@ export const ledger_accounts = sqliteTable(
   ],
 );
 
-export const ledger_transactions = sqliteTable(
+export const ledger_transactions = pgTable(
   "ledger_transactions",
   {
     id: text("id")
@@ -528,27 +459,30 @@ export const ledger_transactions = sqliteTable(
     user_id: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    occurred_on: text("occurred_on").notNull(),
+    occurred_on: date("occurred_on", { mode: "string" }).notNull(),
     occurred_at: text("occurred_at").notNull(),
     note: text("note"),
     comment: text("comment"),
-    tags: text("tags", { mode: "json" })
+    tags: jsonb("tags")
       .$type<string[]>()
       .notNull()
       .default([]),
-    recurring_id: text("recurring_id").references(() => recurring_payments.id, {
-      onDelete: "set null",
-    }),
-    is_fixed: integer("is_fixed", { mode: "boolean" }),
+    recurring_id: text("recurring_id"),
+    is_fixed: boolean("is_fixed"),
     budget_month: text("budget_month"),
     transit_destination: text("transit_destination"),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [
     index("ledger_transactions_user_occurred_idx").on(t.user_id, t.occurred_on),
-    uniqueIndex("ledger_transactions_owner_uniq").on(t.user_id, t.id),
+    unique("ledger_transactions_owner_uniq").on(t.user_id, t.id),
+    foreignKey({
+      name: "ledger_transactions_reminder_fk",
+      columns: [t.user_id, t.recurring_id],
+      foreignColumns: [recurring_payments.user_id, recurring_payments.id],
+    }).onDelete("set null"),
   ],
 );
 
@@ -559,7 +493,7 @@ export const LEDGER_ENTRY_ROLES = [
   "withdrawal",
 ] as const;
 
-export const ledger_entries = sqliteTable(
+export const ledger_entries = pgTable(
   "ledger_entries",
   {
     id: text("id")
@@ -572,12 +506,16 @@ export const ledger_entries = sqliteTable(
     account_id: text("account_id").notNull(),
     currency: text("currency").notNull(),
     role: text("role", { enum: LEDGER_ENTRY_ROLES }).notNull(),
-    amount: integer("amount").notNull(),
-    occurred_on: text("occurred_on").notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    occurred_on: date("occurred_on", { mode: "string" }).notNull(),
     legacy_tx_id: text("legacy_tx_id"),
   },
   (t) => [
     check("ledger_entries_amount_nonzero", sql`${t.amount} <> 0`),
+    check(
+      "ledger_entries_amount_safe_integer",
+      sql`${t.amount} BETWEEN -9007199254740991 AND 9007199254740991`,
+    ),
     check(
       "ledger_entries_role_check",
       sql`${t.role} IN ('amount', 'fee', 'spread', 'withdrawal')`,
@@ -605,7 +543,7 @@ export const ledger_entries = sqliteTable(
   ],
 );
 
-export const ledger_revisions = sqliteTable(
+export const ledger_revisions = pgTable(
   "ledger_revisions",
   {
     id: text("id")
@@ -615,12 +553,12 @@ export const ledger_revisions = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     transaction_id: text("transaction_id").notNull(),
-    snapshot: text("snapshot", { mode: "json" })
+    snapshot: jsonb("snapshot")
       .$type<LedgerRevisionSnapshot>()
       .notNull(),
     created_at: text("created_at")
       .notNull()
-      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+      .default(NOW_ISO),
   },
   (t) => [
     foreignKey({
@@ -632,7 +570,7 @@ export const ledger_revisions = sqliteTable(
   ],
 );
 
-export const ledger_external_ids = sqliteTable(
+export const ledger_external_ids = pgTable(
   "ledger_external_ids",
   {
     user_id: text("user_id")

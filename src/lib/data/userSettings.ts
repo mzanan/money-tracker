@@ -130,17 +130,15 @@ export async function setSourceArchivedFlag(
   source: string,
   archived: boolean,
 ): Promise<void> {
-  const remaining = sql`(SELECT value FROM json_each(${user_settings.archived_sources}) WHERE value != ${source})`;
+  const remaining = sql`(SELECT COALESCE(jsonb_agg(value), '[]'::jsonb) FROM jsonb_array_elements_text(${user_settings.archived_sources}) AS value WHERE value <> ${source})`;
   await forUser(userId).update(
     user_settings,
     archived
       ? {
-          archived_sources: sql`(SELECT json_group_array(value) FROM (SELECT value FROM ${remaining} UNION ALL SELECT ${source}))`,
+          archived_sources: sql`${remaining} || jsonb_build_array(${source}::text)`,
           default_source: sql`CASE WHEN ${user_settings.default_source} = ${source} THEN NULL ELSE ${user_settings.default_source} END`,
         }
-      : {
-          archived_sources: sql`(SELECT json_group_array(value) FROM ${remaining})`,
-        },
+      : { archived_sources: remaining },
   );
 }
 

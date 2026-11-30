@@ -1,8 +1,9 @@
 import { config } from "dotenv";
 import { getTableName, sql, type SQL } from "drizzle-orm";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import { drizzle } from "drizzle-orm/node-postgres";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { Pool } from "pg";
 
-import { db } from "../src/lib/db";
 import {
   ledger_accounts,
   ledger_entries,
@@ -14,18 +15,25 @@ import {
   sheet_imports,
   user,
 } from "../src/lib/db/schema";
-import { TENANT_TABLES } from "../src/lib/db/scope";
 
 config({ path: ".env.local" });
 config();
 
-delete process.env.TURSO_EMBEDDED_REPLICA_PATH;
+const ownerPool = new Pool({
+  connectionString: process.env.DATABASE_URL_OWNER,
+});
+const db = drizzle(ownerPool);
+
+async function rows<T>(query: SQL): Promise<T[]> {
+  const result = await db.execute(query);
+  return result.rows as T[];
+}
 
 type Reference = {
   label: string;
-  child: SQLiteTable;
-  column: SQLiteColumn;
-  parent: SQLiteTable;
+  child: PgTable;
+  column: PgColumn;
+  parent: PgTable;
   sameCurrency?: boolean;
   historical?: boolean;
 };
@@ -83,13 +91,13 @@ function argValue(name: string): string | undefined {
 }
 
 async function count(query: SQL): Promise<number> {
-  const [row] = await db.all<{ n: number }>(query);
+  const [row] = await rows<{ n: number }>(query);
   return Number(row?.n ?? 0);
 }
 
 async function resolveUserId(value: string): Promise<string | null> {
   const field = value.includes("@") ? "email" : "id";
-  const [row] = await db.all<{ id: string }>(sql`
+  const [row] = await rows<{ id: string }>(sql`
     SELECT id FROM ${user} WHERE lower(${sql.identifier(field)}) = lower(${value})`);
   return row?.id ?? null;
 }
@@ -132,34 +140,13 @@ async function ledgerProblems(userId: string) {
 }
 
 async function assetBalances(userId: string) {
-  return db.all<{ key: string; currency: string; total: number }>(sql`
+  return rows<{ key: string; currency: string; total: string }>(sql`
     SELECT a.key AS key, a.currency AS currency, sum(e.amount) AS total
     FROM ${ledger_entries} e
     JOIN ${ledger_accounts} a ON a.id = e.account_id AND a.user_id = e.user_id
     WHERE e.user_id = ${userId} AND a.kind = 'asset'
     GROUP BY a.key, a.currency
     ORDER BY a.key, a.currency`);
-}
-
-async function foreignKeyViolations(
-  userId: string,
-): Promise<Map<string, number>> {
-  const totals = new Map<string, number>();
-  for (const table of TENANT_TABLES) {
-    const name = getTableName(table);
-    const rows = await db.all<{ rowid: number | null }>(
-      sql`SELECT rowid FROM pragma_foreign_key_check(${name})`,
-    );
-    const rowids = rows.flatMap((row) =>
-      row.rowid === null ? [] : [row.rowid],
-    );
-    if (rowids.length === 0) continue;
-    const mine = await count(sql`
-      SELECT count(*) AS n FROM ${sql.identifier(name)}
-      WHERE user_id = ${userId} AND rowid IN (${sql.join(rowids, sql`, `)})`);
-    if (mine > 0) totals.set(name, mine);
-  }
-  return totals;
 }
 
 async function main() {
@@ -208,21 +195,15 @@ async function main() {
     console.log(`  ${row.key} ${row.currency}: ${row.total}`);
   }
 
-  const violations = await foreignKeyViolations(userId);
-  console.log("database foreign key check (this user's rows):");
-  if (violations.size === 0) console.log("  ok");
-  for (const [table, total] of violations) {
-    console.log(`  ${table}: ${total} rows`);
-    failed.push(`foreign keys ${table}`);
-  }
-
   console.log(
     failed.length === 0 ? "RECON_OK" : `RECON_FAILED: ${failed.join("; ")}`,
   );
-  process.exit(failed.length === 0 ? 0 : 1);
+  process.exitCode = failed.length === 0 ? 0 : 1;
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => ownerPool.end());

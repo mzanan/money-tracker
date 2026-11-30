@@ -1,22 +1,15 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import { createClient } from "@libsql/client";
 import { eq, getTableColumns, getTableName, is } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
-import { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { PgTable } from "drizzle-orm/pg-core";
+import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { pool } from "./index";
 import * as schema from "./schema";
 import { forUser, shared, SHARED_TABLES, TENANT_TABLES } from "./scope";
 
-const dir = mkdtempSync(join(tmpdir(), "money-tracker-scope-"));
-const url = `file:${join(dir, "test.db")}`;
-process.env.TURSO_DATABASE_URL = url;
-delete process.env.TURSO_EMBEDDED_REPLICA_PATH;
-delete process.env.TURSO_AUTH_TOKEN;
+const ownerPool = new Pool({ connectionString: process.env.DATABASE_URL_OWNER });
+const owner = drizzle(ownerPool, { schema });
 
 const A = "user-a";
 const B = "user-b";
@@ -101,12 +94,9 @@ async function seedExtraAsset(userId: string) {
 }
 
 beforeAll(async () => {
-  const client = createClient({ url });
-  const raw = drizzle(client, { schema });
-  await migrate(raw, { migrationsFolder: "drizzle/migrations" });
   const now = new Date();
   for (const id of [A, B]) {
-    await raw.insert(schema.user).values({
+    await owner.insert(schema.user).values({
       id,
       email: `${id}@test.local`,
       emailVerified: true,
@@ -114,20 +104,20 @@ beforeAll(async () => {
       updatedAt: now,
     });
   }
-  client.close();
   await seedUser(A, "MARK_A");
   await seedUser(B, "LEAK_B");
   await seedExtraAsset(B);
 });
 
-afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
+afterAll(async () => {
+  await ownerPool.end();
+  await pool().end();
 });
 
 describe("table registry", () => {
   it("lists every table with a user_id column as a tenant table", () => {
     const tables = Object.values(schema).filter((value) =>
-      is(value, SQLiteTable),
+      is(value, PgTable),
     );
     const tenant = new Set<unknown>(TENANT_TABLES);
     const sharedSet = new Set<unknown>(SHARED_TABLES);
@@ -155,7 +145,7 @@ describe("forUser query shape", () => {
         scope.selectDistinct(fields).from(table).toSQL(),
         scope.delete(table).toSQL(),
       ]) {
-        expect(query.sql).toMatch(/"user_id" = \?/);
+        expect(query.sql).toMatch(/"user_id" = \$\d+/);
         expect(query.params).toContain(A);
       }
     },
@@ -173,7 +163,7 @@ describe("forUser query shape", () => {
         next_due_on: "2026-12-01",
       })
       .toSQL();
-    expect(update.sql).toMatch(/where "recurring_payments"."user_id" = \?/);
+    expect(update.sql).toMatch(/where "recurring_payments"."user_id" = \$\d+/);
     expect(update.params).toContain(A);
     expect(insert.params).toContain(A);
   });
@@ -189,8 +179,8 @@ describe("forUser query shape", () => {
         eq(schema.ledger_entries.account_id, schema.ledger_accounts.id),
       )
       .toSQL();
-    expect(query.sql).toMatch(/"ledger_accounts"."user_id" = \?/);
-    expect(query.sql).toMatch(/"ledger_entries"."user_id" = \?/);
+    expect(query.sql).toMatch(/"ledger_accounts"."user_id" = \$\d+/);
+    expect(query.sql).toMatch(/"ledger_entries"."user_id" = \$\d+/);
   });
 
   it("refuses the escapes that would drop or move ownership", () => {

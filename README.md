@@ -10,13 +10,13 @@ efectivo con retiros y cambios, reminders con feed iCal, asistente de chat con
 la API key propia del usuario (Groq o Google, detrás de un feature flag), analytics con PostHog EU y
 banner de cookies, y baseline de SEO/AEO (sitemap, robots, JSON-LD, `llms.txt`).
 
-Stack: Next.js 16 + React 19 + TypeScript + Tailwind v4 + shadcn/ui + **Turso
-(libSQL) + Drizzle ORM** + **Better Auth** (Google OAuth) +
+Stack: Next.js 16 + React 19 + TypeScript + Tailwind v4 + shadcn/ui + **Postgres
+en Neon + Drizzle ORM** + **Better Auth** (Google OAuth) +
 TanStack React Query + Zustand + Vercel AI SDK. Deploy: Vercel.
 
-> Migrado desde Supabase a Turso + Better Auth el 2026-05-25 por portabilidad
-> (un único `.db` exportable). Lo que perdió: Row-Level Security: todas las
-> queries filtran `user_id` explícito en código. Desde entonces la app pasó a un
+> Migrado desde Supabase a Turso + Better Auth el 2026-05-25 y de Turso a
+> Postgres en Neon con Row-Level Security: cada query filtra `user_id` en código
+> y además Postgres lo verifica. Desde entonces la app pasó a un
 > libro mayor de partida doble: lee y escribe en las tablas `ledger_*`
 > (`ledger_transactions`, `ledger_entries`, `ledger_external_ids`,
 > `ledger_revisions`, `ledger_accounts`) más `accounts`, `user_settings`,
@@ -27,15 +27,18 @@ TanStack React Query + Zustand + Vercel AI SDK. Deploy: Vercel.
 
 ## Setup
 
-### 1. Crear la DB en Turso
+### 1. Crear la DB en Neon
+
+Crear un proyecto en [neon.com](https://neon.com) en la región
+`aws-ap-southeast-1` (Singapur). La URL directa del rol dueño va en
+`DATABASE_URL_OWNER`. Después de migrar, crear el rol de la app (nunca desde el
+panel de Neon, que le da permiso de saltear RLS):
 
 ```bash
-brew install tursodatabase/tap/turso       # o curl -sSfL https://get.tur.so/install.sh | bash
-turso auth login
-turso db create money-tracker
-turso db show money-tracker --url          # → TURSO_DATABASE_URL
-turso db tokens create money-tracker       # → TURSO_AUTH_TOKEN
+APP_ROLE_NAME=money_tracker_app APP_ROLE_PASSWORD=<secreto> npx tsx scripts/create-app-role.ts
 ```
+
+Su URL con pooler (`-pooler` en el host) va en `DATABASE_URL`.
 
 ### 2. Crear el OAuth client de Google (opcional)
 
@@ -50,8 +53,8 @@ turso db tokens create money-tracker       # → TURSO_AUTH_TOKEN
 Copiar `.env.example` → `.env.local` y completar:
 
 ```bash
-TURSO_DATABASE_URL=libsql://money-tracker-<org>.turso.io
-TURSO_AUTH_TOKEN=<turso db tokens create output>
+DATABASE_URL=postgres://money_tracker_app:<secreto>@<host>-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_OWNER=postgres://neondb_owner:<secreto>@<host>.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 BETTER_AUTH_URL=http://localhost:3020
@@ -76,7 +79,6 @@ NEXT_PUBLIC_ASSISTANT_ENABLED=
 NEXT_PUBLIC_BUDGET_ENABLED=
 
 # opcional
-TURSO_EMBEDDED_REPLICA_PATH=   # réplica local embebida para lecturas rápidas
 NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=   # solo producción
 ```
 
@@ -84,7 +86,7 @@ NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=   # solo producción
 
 ```bash
 npm install
-npm run db:migrate        # corre drizzle/migrations/*.sql contra Turso
+npm run db:migrate        # corre drizzle/postgres/*.sql como dueño (DATABASE_URL_OWNER)
 ```
 
 ### 5. Correr
@@ -107,9 +109,8 @@ onboarding pide al menos 1 moneda + la moneda base.
 - `npm run lint`: eslint
 - `npm run format`: prettier --write .
 - `npm run db:generate`: generar migration SQL desde `src/lib/db/schema.ts`
-- `npm run db:migrate`: aplicar migrations a Turso
+- `npm run db:migrate`: aplicar migrations a Postgres como dueño
 - `npm run db:studio`: abrir Drizzle Studio en el browser
-- `npm run seed:dev`: cargar datos de prueba en la DB de desarrollo
 - `npm run check:tokens`: verificar los tokens de `tailwind-merge`
 
 ---
@@ -119,8 +120,7 @@ onboarding pide al menos 1 moneda + la moneda base.
 1. Pushear el repo a GitHub (privado). **Pedir confirmación antes de commitear.**
 2. En Vercel: New Project → importar el repo. Framework auto-detect = Next.js.
 3. Settings → Environment Variables (Production + Preview):
-   - `TURSO_DATABASE_URL`
-   - `TURSO_AUTH_TOKEN`
+   - `DATABASE_URL` (rol de la app con pooler; nunca el dueño)
    - `BETTER_AUTH_SECRET`
    - `BETTER_AUTH_URL` (la URL prod, `https://money.itsmatias.com`)
    - `NEXT_PUBLIC_BETTER_AUTH_URL` (igual)
@@ -130,7 +130,6 @@ onboarding pide al menos 1 moneda + la moneda base.
    - `CRON_SECRET` (el cron de tasas lo valida)
    - `EXPLABS_API_KEY` (import de planillas)
    - `NEXT_PUBLIC_ASSISTANT_ENABLED`, `NEXT_PUBLIC_BUDGET_ENABLED` (opcionales)
-   - `TURSO_EMBEDDED_REPLICA_PATH` (opcional)
 4. Deploy.
 5. Crear tu cuenta una vez (Google).
 6. **Single-user lockdown:** una vez creada tu cuenta, setear
@@ -174,7 +173,7 @@ src/
   hooks/                      # useSettings, useRates, useRatesByDate, useMoney, useHideAmounts, ...
   lib/
     ledger/                   # núcleo del libro mayor: cuentas, builders, posting, valuación, movimientos
-    data/                     # lecturas y escrituras a Turso (ledgerWrites, monthData, sheetImports, ...)
+    data/                     # lecturas y escrituras a Postgres (ledgerWrites, monthData, sheetImports, ...)
     actions/                  # server actions (transactions, transfers, cash, settings, integrations, ...)
     sheetImport/              # lógica pura del import de planillas (receta, dedupe, plan, review)
     csv/                      # parse + detect + normalize + presets (Wise)
@@ -183,7 +182,7 @@ src/
     integrations/             # adaptador de Bybit + cifrado de credenciales
     constants/                # monedas (scale de almacenamiento), fuentes, proveedores de IA, tags
     schemas/                  # Zod
-    db/                       # schema.ts + cliente libSQL (proxy lazy)
+    db/                       # schema.ts, pool de Postgres, scope por usuario y contexto de RLS
     auth.ts, authClient.ts, session.ts   # Better Auth (server, browser) y getUser()/requireUser()
     currency.ts, rates.ts, dates.ts      # convert/format/round, fetch + cache de tasas, fechas con tz
     featureFlags.ts           # NEXT_PUBLIC_ASSISTANT_ENABLED / NEXT_PUBLIC_BUDGET_ENABLED
@@ -192,7 +191,7 @@ src/
   types/                      # db.ts (derivados de Drizzle), ledger.ts (Movement, MovementLine, ...)
   proxy.ts                    # ex-middleware (Next 16): cookie check + gate (/ público)
 drizzle/migrations/           # SQL generado por drizzle-kit
-scripts/                      # backfills, seed:dev, migrate-to-ledger, evals del import de planillas
+scripts/                      # copia desde Turso, rol de la app, chequeo por usuario, evals del import de planillas
 ```
 
 ---
@@ -265,7 +264,7 @@ scripts/                      # backfills, seed:dev, migrate-to-ledger, evals de
   (single-user). El OTP por email se descartó el 2026-06-11: dependía de
   Resend y nunca se configuró en prod.
 - **Tasas**: [open.er-api.com](https://open.er-api.com): gratis sin API key,
-  incluye VND. Cacheada en `fx_rates_cache` (Turso) para estimados en vivo. Si el
+  incluye VND. Cacheada en `fx_rates_cache` para estimados en vivo. Si el
   proveedor cae, se sirve la cache stale.
 - **Tasas históricas** (base de toda la valuación): un cron de Vercel (01:00 UTC, `CRON_SECRET`) guarda
   cada día las tasas de open.er-api + Bybit en `fx_rates_daily` (una fila por
@@ -315,7 +314,7 @@ scripts/                      # backfills, seed:dev, migrate-to-ledger, evals de
   pagos de recordatorios; monto, moneda y tags solo si están vacíos o los puso
   una sugerencia anterior, y la moneda solo si la cuenta la acepta. Nunca cambia
   la cuenta. Excluye transferencias, retiros, fees, CSV y filas sincronizadas.
-- **Sin RLS**: cada query Drizzle filtra `eq(table.user_id, user.id)` en
-  código. Patrón obligatorio en `src/lib/actions/*` y `src/lib/data/*`.
+- **Dos capas de aislamiento**: cada query pasa por `forUser(userId)`, que
+  filtra `user_id`, y Postgres aplica Row-Level Security con el mismo dueño.
 
 Más detalle en `~/Documents/projects/personal/personal-brain/01-Projects/02-money-tracker/`.
