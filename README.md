@@ -112,6 +112,8 @@ onboarding pide al menos 1 moneda + la moneda base.
 - `npm run db:migrate`: aplicar migrations a Postgres como dueño
 - `npm run db:studio`: abrir Drizzle Studio en el browser
 - `npm run check:tokens`: verificar los tokens de `tailwind-merge`
+- `npx tsx scripts/create-app-role.ts`: crear o actualizar el rol de la app (`APP_ROLE_NAME`, `APP_ROLE_PASSWORD`)
+- `npx tsx scripts/create-backup-role.ts`: crear o actualizar el rol de backup (`BACKUP_ROLE_NAME`, `BACKUP_ROLE_PASSWORD`)
 
 ---
 
@@ -138,6 +140,48 @@ onboarding pide al menos 1 moneda + la moneda base.
    puede crearse cuenta.
 
 En el celular, abrir la app deployada → "Add to Home Screen" → queda como app.
+
+---
+
+## Backups
+
+Neon Free solo restaura las últimas 6 horas. El workflow
+`.github/workflows/db-backup.yml` corre todos los días (19:37 UTC) y a mano
+desde la pestaña Actions: hace `pg_dump` con un rol de solo lectura que saltea
+RLS, lo cifra con `age` para las claves públicas de
+`.github/backup-recipients.txt` y lo sube como artifact por 7 días. El repo es
+público: sin la clave privada el archivo no se puede leer.
+
+Setup (una vez):
+
+1. Clave: `age-keygen`. La privada va a Infisical prod `/money-tracker` como
+   `BACKUP_AGE_IDENTITY`; la pública, a `.github/backup-recipients.txt`.
+2. Rol, con `DATABASE_URL_OWNER` de prod:
+   `BACKUP_ROLE_NAME=money_tracker_backup BACKUP_ROLE_PASSWORD=<secreto> npx tsx scripts/create-backup-role.ts`
+3. Secret de GitHub `BACKUP_DATABASE_URL`: URL directa (sin `-pooler`) del rol
+   de backup.
+
+GitHub pausa los cron de repos públicos después de 60 días sin commits; se
+reactiva desde la pestaña Actions. Un cron que falla avisa por mail.
+
+Restaurar (desde la raíz del repo, para que `infisical` encuentre el proyecto;
+`gh run download` no sirve porque el artifact no es un zip):
+
+```bash
+gh api repos/mzanan/money-tracker/actions/artifacts --jq '.artifacts[] | [.id, .name] | @tsv'
+work=$(mktemp -d) && chmod 700 "$work"
+gh api repos/mzanan/money-tracker/actions/artifacts/<id>/zip > "$work/backup.dump.age"
+age -d -i <(infisical secrets get BACKUP_AGE_IDENTITY --env=prod --path=/money-tracker --plain) \
+  -o "$work/backup.dump" "$work/backup.dump.age"
+pg_restore --list "$work/backup.dump" | grep -v "DEFAULT ACL .* cloud_admin$" > "$work/backup.list"
+pg_restore -d "$DATABASE_URL_OWNER" --no-owner --exit-on-error --use-list="$work/backup.list" "$work/backup.dump"
+rm -rf "$work"
+```
+
+La base destino tiene que estar vacía (sin migraciones) y tener los roles
+`app_rw` (NOLOGIN NOBYPASSRLS) y, fuera de Neon, `neondb_owner` y
+`neon_superuser` (NOLOGIN), porque los permisos del dump los nombran. Después,
+`create-app-role.ts` para el rol de la app y `reconcile-user.ts` para verificar.
 
 ---
 
@@ -191,7 +235,7 @@ src/
   types/                      # db.ts (derivados de Drizzle), ledger.ts (Movement, MovementLine, ...)
   proxy.ts                    # ex-middleware (Next 16): cookie check + gate (/ público)
 drizzle/migrations/           # SQL generado por drizzle-kit
-scripts/                      # copia desde Turso, rol de la app, chequeo por usuario, evals del import de planillas
+scripts/                      # copia desde Turso, roles de la app y de backup (lib/), chequeo por usuario, evals del import de planillas
 ```
 
 ---
