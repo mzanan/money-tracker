@@ -1,6 +1,5 @@
 "use client";
 
-
 import { DateField } from "@/components/ui/dateField";
 import { DrawerActions } from "@/components/ui/drawerActions";
 import {
@@ -69,10 +68,7 @@ export function AccountPurposeDialog({
               value={form.choice}
               onValueChange={(value) => form.setChoice(value as PurposeChoice)}
             >
-              <SelectTrigger
-                id={`purpose-${source}`}
-                className="bg-surface-2 h-9 w-full border-none"
-              >
+              <SelectTrigger id={`purpose-${source}`} variant="filled">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

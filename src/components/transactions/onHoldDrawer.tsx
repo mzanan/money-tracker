@@ -117,7 +117,7 @@ export function OnHoldDrawer({
                       panel.setWithheldNote(event.target.value)
                     }
                     placeholder="Electricity, water…"
-                    className="bg-surface-2 h-9 border-none"
+                    variant="filled"
                   />
                 </div>
                 <DateField

@@ -67,7 +67,7 @@ export function CashExchangeForm({ onDone }: { onDone?: () => void }) {
             value={date}
             onChange={(event) => setDate(event.target.value)}
             required
-            className="bg-surface-2 h-9 border-none"
+            variant="filled"
           />
         </div>
         <Button type="submit" disabled={pending} className="h-9">

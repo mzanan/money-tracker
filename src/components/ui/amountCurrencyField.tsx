@@ -40,7 +40,7 @@ export function AmountField({
         onChange={onChange}
         {...precision}
         disabled={disabled}
-        className="bg-surface-2 h-9 border-none"
+        variant="filled"
       />
     </div>
   );
@@ -68,14 +68,15 @@ export function AmountCurrencyField({
           onChange={onChange}
           currency={currency}
           disabled={disabled}
-          className="bg-surface-2 h-9 border-none"
+          variant="filled"
         />
         <CurrencySelect
           value={currency}
           onValueChange={onCurrencyChange}
           currencies={currencies}
           ariaLabel={currencyAriaLabel}
-          className="bg-surface-2 h-9 w-[4.5rem] border-none text-xs"
+          variant="filled"
+          className="w-[4.5rem] text-xs"
         />
       </div>
     </div>

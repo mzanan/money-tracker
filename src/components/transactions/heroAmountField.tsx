@@ -39,7 +39,8 @@ export function HeroAmountField({
         onChange={onChange}
         currency={currency}
         aria-label="Amount"
-        className="h-full min-w-0 flex-1 border-none bg-transparent px-0 text-3xl font-semibold tabular-nums shadow-none focus-visible:ring-0 md:text-3xl dark:bg-transparent"
+        variant="ghost"
+        className="h-full min-w-0 flex-1 px-0 text-3xl font-semibold tabular-nums md:text-3xl"
         required
       />
       {currencies.length > 1 ? (
@@ -48,7 +49,8 @@ export function HeroAmountField({
           onValueChange={onCurrencyChange}
           currencies={currencies}
           ariaLabel="Currency"
-          className="text-muted-foreground h-9 shrink-0 border-none bg-transparent px-1 text-sm font-medium shadow-none dark:bg-transparent"
+          variant="ghost"
+          className="text-muted-foreground h-9 shrink-0 px-1 text-sm font-medium"
         />
       ) : (
         <span className="text-muted-foreground shrink-0 text-sm font-medium">

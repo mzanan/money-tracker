@@ -75,10 +75,7 @@ export function CashWithdrawalForm({
         <div className="grid flex-1 gap-1.5">
           <Label htmlFor="withdrawal-source">From account</Label>
           <Select value={source} onValueChange={setSource}>
-            <SelectTrigger
-              id="withdrawal-source"
-              className="bg-surface-2 h-9 w-full border-none"
-            >
+            <SelectTrigger id="withdrawal-source" variant="filled">
               <SelectValue placeholder="Select account" />
             </SelectTrigger>
             <SelectContent>
@@ -142,7 +139,7 @@ export function CashWithdrawalForm({
             value={date}
             onChange={(event) => setDate(event.target.value)}
             required
-            className="bg-surface-2 h-9 border-none"
+            variant="filled"
           />
         </div>
         <Button type="submit" disabled={pending} className="h-9">

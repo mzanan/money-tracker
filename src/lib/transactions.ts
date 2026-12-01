@@ -9,7 +9,7 @@ import {
 import { isCsvExternalId } from "@/lib/externalIds";
 import { sourcesOf } from "@/lib/ledger/movements";
 import { dedupeTags } from "@/lib/tags";
-import type { Movement } from "@/types/ledger";
+import type { Movement, RowFacts } from "@/types/ledger";
 
 export {
   EXTERNAL_ID_PREFIX,
@@ -39,7 +39,7 @@ export function normalizeTags(tags: string[] | null | undefined): string[] {
 }
 
 export function transactionLabel(
-  tx: { source: string; note: string | null; tags: string[] },
+  tx: Pick<RowFacts, "source" | "note" | "tags">,
   accountLabels?: AccountLabels,
 ): string {
   const sourceLabel = accountLabels

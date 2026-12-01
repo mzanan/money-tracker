@@ -8,7 +8,7 @@ export function DateField({
   onChange,
   min,
   required = true,
-  inputClassName = "bg-surface-2 h-9 border-none",
+  variant = "filled",
 }: {
   id: string;
   label: string;
@@ -16,7 +16,7 @@ export function DateField({
   onChange: (value: string) => void;
   min?: string;
   required?: boolean;
-  inputClassName?: string;
+  variant?: React.ComponentProps<typeof Input>["variant"];
 }) {
   return (
     <div className="grid gap-1.5">
@@ -28,7 +28,7 @@ export function DateField({
         min={min}
         onChange={(event) => onChange(event.target.value)}
         required={required}
-        className={inputClassName}
+        variant={variant}
       />
     </div>
   );

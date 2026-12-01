@@ -60,8 +60,8 @@ export function AssistantKeyPanel({
           </Badge>
         </CardTitle>
         <CardDescription>
-          The assistant and image import both run on your own API key. Add
-          one below to use them.
+          The assistant and image import both run on your own API key. Add one
+          below to use them.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -73,10 +73,7 @@ export function AssistantKeyPanel({
                 value={provider}
                 onValueChange={(value) => setProvider(value as AiProvider)}
               >
-                <SelectTrigger
-                  id="assistant-provider"
-                  className="bg-surface-2 h-9 w-full border-none"
-                >
+                <SelectTrigger id="assistant-provider" variant="filled">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -95,7 +92,7 @@ export function AssistantKeyPanel({
                 value={model}
                 onChange={(event) => setModel(event.target.value)}
                 placeholder={defaultModel}
-                className="bg-surface-2 h-9 border-none"
+                variant="filled"
               />
             </div>
           </div>

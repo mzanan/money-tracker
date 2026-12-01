@@ -68,7 +68,7 @@ export function TransferFeeFields({
                 >
                   <SelectTrigger
                     id={`${idPrefix}-fee-payer-${index}`}
-                    className="bg-surface-2 h-9 border-none"
+                    variant="filled"
                   >
                     <SelectValue />
                   </SelectTrigger>
