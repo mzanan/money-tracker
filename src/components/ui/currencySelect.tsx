@@ -18,6 +18,7 @@ export function CurrencySelect({
   id,
   className,
   ariaLabel,
+  variant,
 }: {
   value: string | undefined;
   onValueChange: (value: string) => void;
@@ -28,16 +29,24 @@ export function CurrencySelect({
   id?: string;
   className?: string;
   ariaLabel?: string;
+  variant?: React.ComponentProps<typeof SelectTrigger>["variant"];
 }) {
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger id={id} className={className} aria-label={ariaLabel}>
+      <SelectTrigger
+        id={id}
+        variant={variant}
+        className={className}
+        aria-label={ariaLabel}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         {currencies.map((code) => (
           <SelectItem key={code} value={code}>
-            {showName ? `${getCurrency(code).code} · ${getCurrency(code).name}` : code}
+            {showName
+              ? `${getCurrency(code).code} · ${getCurrency(code).name}`
+              : code}
           </SelectItem>
         ))}
       </SelectContent>

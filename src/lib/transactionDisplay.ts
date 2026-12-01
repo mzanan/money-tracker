@@ -4,9 +4,11 @@ import {
 } from "@/lib/constants/sources";
 import { heldAccountSummary, type HeldAccounts } from "@/lib/accountPurpose";
 import { formatMoney } from "@/lib/currency";
+import { frequencyLabel } from "@/lib/reminders";
 import { formatDateShort, formatMonthShort } from "@/lib/dates";
 import { assetLines, sourcesOf } from "@/lib/ledger/movements";
 import type { HeldItem } from "@/lib/ledger/scope";
+import type { RecurringFrequency } from "@/types/db";
 import type { CrossCurrencyFlow, Movement } from "@/types/ledger";
 
 export const ESTIMATE_PREFIX = "≈ ";
@@ -174,6 +176,38 @@ export function transferToast(
   inTransit: boolean,
 ): string {
   return `${inTransit ? "In transit" : "Transfer"} · ${formatMoney(amount, currency)}`;
+}
+
+export function entryToast({
+  kind,
+  amount,
+  fee,
+  currency,
+  repeat,
+}: {
+  kind: "income" | "expense";
+  amount: number;
+  fee?: number;
+  currency: string;
+  repeat?: {
+    frequency: RecurringFrequency;
+    intervalMonths?: number | null;
+  } | null;
+}): string {
+  const parts = [
+    `${kind === "income" ? "Income" : "Expense"} · ${formatMoney(amount, currency)}`,
+  ];
+  if (fee) parts.push(`fee ${formatMoney(fee, currency)}`);
+  if (repeat) {
+    parts.push(
+      `repeats ${frequencyLabel(repeat.frequency, repeat.intervalMonths).toLowerCase()}`,
+    );
+  }
+  return parts.join(" · ");
+}
+
+export function withdrawalToast(amount: number, currency: string): string {
+  return `Withdrawal · ${formatMoney(amount, currency)}`;
 }
 
 export interface RowChipItem {

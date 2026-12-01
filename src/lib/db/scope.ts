@@ -71,6 +71,10 @@ const JOIN_METHODS = new Set([
   "crossJoin",
 ]);
 
+function fromTable(table: TenantTable | SharedTable): never {
+  return table as never;
+}
+
 function owns(table: TenantTable, userId: string): SQL {
   return eq(table.user_id, userId);
 }
@@ -136,7 +140,7 @@ function scopeFor(userId: string, executor: Executor) {
       scoped(
         executor
           .select()
-          .from<T>(table as never)
+          .from<T>(fromTable(table))
           .where(and(owns(table, userId), where)),
       ),
     select: <F extends SelectedFields>(fields: F) => ({
@@ -144,7 +148,7 @@ function scopeFor(userId: string, executor: Executor) {
         scoped(
           executor
             .select(fields)
-            .from<T>(table as never)
+            .from<T>(fromTable(table))
             .where(and(owns(table, userId), where)),
         ),
     }),
@@ -153,7 +157,7 @@ function scopeFor(userId: string, executor: Executor) {
         scoped(
           executor
             .selectDistinct(fields)
-            .from<T>(table as never)
+            .from<T>(fromTable(table))
             .where(and(owns(table, userId), where)),
         ),
     }),
@@ -222,10 +226,10 @@ export function shared(executor: Executor = db) {
     });
   return {
     selectFrom: <T extends SharedTable>(table: T) =>
-      unowned(executor.select().from<T>(table as never)),
+      unowned(executor.select().from<T>(fromTable(table))),
     select: <F extends SelectedFields>(fields: F) => ({
       from: <T extends SharedTable>(table: T) =>
-        unowned(executor.select(fields).from<T>(table as never)),
+        unowned(executor.select(fields).from<T>(fromTable(table))),
     }),
     insert: <T extends SharedTable>(table: T) => executor.insert(table),
     update: <T extends SharedTable>(table: T) => executor.update(table),

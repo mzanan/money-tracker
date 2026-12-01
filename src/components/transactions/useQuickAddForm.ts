@@ -1,6 +1,10 @@
 "use client";
 
-import { transferToast } from "@/lib/transactionDisplay";
+import {
+  entryToast,
+  transferToast,
+  withdrawalToast,
+} from "@/lib/transactionDisplay";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -21,7 +25,6 @@ import { recordTransfer } from "@/lib/actions/transfers";
 import { createTransaction } from "@/lib/actions/transactions";
 import {
   formatConverted,
-  formatMoney,
   parseAmountInput,
   parseAndRoundAmount,
 } from "@/lib/currency";
@@ -39,7 +42,7 @@ import { useWithdrawalDraft } from "./useWithdrawalDraft";
 import { useUiStore } from "@/stores/uiStore";
 
 import { availableEntryTypes, type EntryType } from "@/lib/entryTypes";
-import { buildRepeatInput, frequencyLabel } from "@/lib/reminders";
+import { buildRepeatInput } from "@/lib/reminders";
 import { parseTagsInput, tagsToInput } from "@/lib/tags";
 
 import type { RecurringFrequency } from "@/types/db";
@@ -276,7 +279,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             tags: parseTagsInput(tagsInput),
           }),
         {
-          success: `Withdrawal · ${formatMoney(booked, withdrawalDraft.chargedCurrency)}`,
+          success: withdrawalToast(booked, withdrawalDraft.chargedCurrency),
           onSuccess: () => {
             setAmount("");
             setDescription("");
@@ -324,12 +327,13 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
           repeat: repeatInput,
         }),
       {
-        success:
-          `${kind === "income" ? "Income" : "Expense"} · ${formatMoney(rounded, currency)}` +
-          (roundedFee ? ` · fee ${formatMoney(roundedFee, currency)}` : "") +
-          (repeatInput
-            ? ` · repeats ${frequencyLabel(repeatInput.frequency, repeatInput.intervalMonths).toLowerCase()}`
-            : ""),
+        success: entryToast({
+          kind,
+          amount: rounded,
+          fee: roundedFee,
+          currency,
+          repeat: repeatInput,
+        }),
         onSuccess: () => {
           setAmount("");
           setDescription("");

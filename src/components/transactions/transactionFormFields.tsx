@@ -173,7 +173,7 @@ export function TransactionFormFields({
         label="Date"
         value={date}
         onChange={setDate}
-        inputClassName=""
+        variant="default"
       />
 
       {txId && transferToggleAvailable && (

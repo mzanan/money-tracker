@@ -1,3 +1,5 @@
+import { relative } from "node:path";
+
 import { config } from "dotenv";
 import { Client } from "pg";
 
@@ -20,7 +22,7 @@ export async function upsertLoginRole({
   const password = process.env[`${envPrefix}_ROLE_PASSWORD`];
   if (!name || !ROLE_NAME.test(name) || !password) {
     console.error(
-      `usage: ${envPrefix}_ROLE_NAME=<name> ${envPrefix}_ROLE_PASSWORD=<secret> tsx <script>`,
+      `usage: ${envPrefix}_ROLE_NAME=<name> ${envPrefix}_ROLE_PASSWORD=<secret> tsx ${relative(process.cwd(), process.argv[1] ?? "")}`,
     );
     process.exitCode = 2;
     return;

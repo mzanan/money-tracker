@@ -9,7 +9,7 @@ type AnonymousUsageEvent = {
   country: string | null;
 };
 
-export const CALENDAR_TOKEN_LOOKUP = "user_id_for_calendar_token";
+const CALENDAR_TOKEN_LOOKUP = "user_id_for_calendar_token";
 
 export async function findUserIdByCalendarToken(
   token: string,
