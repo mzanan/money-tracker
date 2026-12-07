@@ -31,7 +31,7 @@ import { getTransferSources } from "@/lib/data/sources";
 import { isValidCalendarDate, shiftYearMonth } from "@/lib/dates";
 import { transferPosting } from "@/lib/ledger/builders";
 import {
-  feeOnlyDraft,
+  priorFeeLines,
   isBudgetShiftable,
   isTransferMovement,
   isWithdrawalMovement,
@@ -57,7 +57,7 @@ import {
   withRatesErrorHandling,
 } from "@/lib/currencyContext";
 import { getUser } from "@/lib/session";
-import { manualFeeNote, normalizeTags } from "@/lib/transactions";
+import { normalizeTags } from "@/lib/transactions";
 import type { FxRates } from "@/types/db";
 
 import type { ActionResult } from "./transactions";
@@ -391,14 +391,13 @@ export async function markAsTransfer(
       receivedOn,
       scaleOf,
     });
-    const splitFee = feeOnlyDraft(draft, manualFeeNote(draft.note));
     await scope.transaction(async (txScope) => {
       await postLedgerTransaction(
         txScope,
         {
           ...draft,
           transitDestination: pending ? mirrorSource : null,
-          lines,
+          lines: [...lines, ...priorFeeLines(draft)],
           externalRefs: [
             ...draft.externalRefs,
             mirrorRef(mirrorSource, movement.id),
@@ -406,9 +405,6 @@ export async function markAsTransfer(
         },
         { replaceId: movement.id, expected: draft },
       );
-      if (splitFee) {
-        await postLedgerTransaction(txScope, splitFee);
-      }
     });
     revalidatePath("/", "layout");
     return { ok: true };
@@ -579,10 +575,6 @@ export async function markPairAsTransfer(
       receivedOn: other.occurredOn,
       scaleOf,
     });
-    const splitFees = [keep, other].flatMap((source) => {
-      const fee = feeOnlyDraft(source, manualFeeNote(source.note));
-      return fee ? [fee] : [];
-    });
     const keepId = expense.record.movement.id;
     await scope.transaction(async (txScope) => {
       await deleteLedgerTransactions(txScope, [income.record.movement.id]);
@@ -595,14 +587,11 @@ export async function markPairAsTransfer(
           tags: normalizeTags([...keep.tags, ...other.tags]),
           recurringId: keep.recurringId ?? other.recurringId,
           isFixed: keep.isFixed ?? other.isFixed,
-          lines,
+          lines: [...lines, ...priorFeeLines(keep), ...priorFeeLines(other)],
           externalRefs: [...keep.externalRefs, ...other.externalRefs],
         },
         { replaceId: keepId, expected: keep },
       );
-      for (const fee of splitFees) {
-        await postLedgerTransaction(txScope, fee);
-      }
     });
     revalidatePath("/", "layout");
     return { ok: true };

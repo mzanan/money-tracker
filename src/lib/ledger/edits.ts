@@ -120,9 +120,10 @@ export function withFlow(
   },
   scaleOf: ScaleOf,
 ): LedgerDraft {
-  const fees: PostingLine[] = draft.lines
-    .filter((line) => line.role === "fee")
-    .map((line) => ({ ...line, occurredOn: flow.occurredOn }));
+  const fees = priorFeeLines(draft).map((line) => ({
+    ...line,
+    occurredOn: flow.occurredOn,
+  }));
   return {
     ...draft,
     occurredOn: flow.occurredOn,
@@ -137,11 +138,15 @@ export function isBudgetShiftable(movement: Movement): boolean {
   );
 }
 
+export function priorFeeLines(draft: LedgerDraft): PostingLine[] {
+  return draft.lines.filter((line) => line.role === "fee");
+}
+
 export function feeOnlyDraft(
   draft: LedgerDraft,
   note: string,
 ): LedgerDraft | null {
-  const lines = draft.lines.filter((line) => line.role === "fee");
+  const lines = priorFeeLines(draft);
   return lines.length === 0
     ? null
     : {
@@ -186,10 +191,14 @@ function standaloneLegs(draft: LedgerDraft): StandaloneLeg[] {
   );
   const legs = new Map<string, StandaloneLeg>();
   for (const line of draft.lines) {
-    if (line.account.kind !== "asset" || mirrors.has(line.account.key)) {
+    if (
+      line.account.kind !== "asset" ||
+      line.role === "fee" ||
+      mirrors.has(line.account.key)
+    ) {
       continue;
     }
-    const id = `${line.account.key}|${line.account.currency}`;
+    const id = legKey(line.account.key, line.account.currency);
     const leg = legs.get(id) ?? {
       source: line.account.key,
       currency: line.account.currency,
@@ -218,8 +227,44 @@ function legIndexFor(ref: ExternalRef, legs: StandaloneLeg[]): number {
   return (bySide ?? candidates[0]).index;
 }
 
+function legKey(source: string, currency: string): string {
+  return `${source}|${currency}`;
+}
+
+function feeLinesByLeg(
+  draft: LedgerDraft,
+  legs: StandaloneLeg[],
+): PostingLine[][] {
+  const byLeg: PostingLine[][] = legs.map(() => []);
+  const fees = priorFeeLines(draft);
+  const counters = fees.filter((line) => line.account.kind !== "asset");
+  const used = new Set<PostingLine>();
+  const legIndex = new Map(
+    legs.map((leg, index) => [legKey(leg.source, leg.currency), index]),
+  );
+  for (const line of fees.filter((fee) => fee.account.kind === "asset")) {
+    const counter = counters.find(
+      (candidate) =>
+        !used.has(candidate) &&
+        candidate.account.currency === line.account.currency &&
+        candidate.amount === -line.amount,
+    );
+    if (!counter) {
+      return legs.map((_, index) => (index === 0 ? fees : []));
+    }
+    used.add(counter);
+    const index =
+      legIndex.get(legKey(line.account.key, line.account.currency)) ?? 0;
+    byLeg[index].push(line, counter);
+  }
+  const unpaired = counters.filter((line) => !used.has(line));
+  if (unpaired.length > 0 && byLeg.length > 0) byLeg[0].push(...unpaired);
+  return byLeg;
+}
+
 export function splitTransfer(draft: LedgerDraft): LedgerDraft[] {
   const legs = standaloneLegs(draft);
+  const feesByLeg = feeLinesByLeg(draft, legs);
   const refs = draft.externalRefs.filter(
     (ref) => !isTransferBookkeepingRef(ref),
   );
@@ -241,13 +286,16 @@ export function splitTransfer(draft: LedgerDraft): LedgerDraft[] {
         draft.budgetMonth === leg.occurredOn.slice(0, 7)
           ? null
           : draft.budgetMonth,
-      lines: minorFlowLines({
-        kind,
-        source: leg.source,
-        currency: leg.currency,
-        minor: Math.abs(leg.minor),
-        occurredOn: leg.occurredOn,
-      }),
+      lines: [
+        ...minorFlowLines({
+          kind,
+          source: leg.source,
+          currency: leg.currency,
+          minor: Math.abs(leg.minor),
+          occurredOn: leg.occurredOn,
+        }),
+        ...feesByLeg[index],
+      ],
       externalRefs: refsByLeg.get(index) ?? [],
     };
   });
