@@ -34,8 +34,8 @@ export default function PrivacyPage() {
         <LegalSection title="Information we collect">
           <p>
             <strong className="text-foreground">Account.</strong> Your email,
-            name and Google sign-in identifier. Accounts created before
-            October 2026 may also hold a hashed password.
+            name and Google sign-in identifier. Accounts created before October
+            2026 may also hold a hashed password.
           </p>
           <p>
             <strong className="text-foreground">Financial records.</strong> The
@@ -49,10 +49,10 @@ export default function PrivacyPage() {
             Claude to work out which column holds the date, the amount and the
             description. To spot rows you already have, it may also receive the
             description of an incoming row next to the description of one of
-            your existing records with the same amount around the same date,
-            and how many days apart they are, without the amounts. Experiential
-            Labs may store that content under its own privacy policy. Everything
-            else is read on our side and is not sent to them.
+            your existing records with the same amount around the same date, and
+            how many days apart they are, without the amounts. Experiential Labs
+            may store that content under its own privacy policy. Everything else
+            is read on our side and is not sent to them.
           </p>
           <p>
             <strong className="text-foreground">Integrations.</strong> If you
@@ -84,11 +84,13 @@ export default function PrivacyPage() {
 
         <LegalSection title="Processors we share with">
           <p>
-            Vercel (hosting), Turso (database), Google (sign-in), Bybit (sync
-            you connect), Google Gemini or Groq (only when you use AI features
-            with your key), Experiential Labs and Anthropic (only when you
-            import a spreadsheet) and PostHog EU (analytics, see Cookies).
-            Exchange rates come from open.er-api.com without any personal data.
+            Vercel (hosting), Neon (database), Google (sign-in), Bybit (sync you
+            connect), Google Gemini or Groq (only when you use AI features with
+            your key), Experiential Labs and Anthropic (only when you import a
+            spreadsheet) and PostHog EU (analytics, see Cookies, and error
+            reports with the error message and the page where it happened, so we
+            can fix failures). Exchange rates come from open.er-api.com without
+            any personal data.
           </p>
         </LegalSection>
 
@@ -117,10 +119,10 @@ export default function PrivacyPage() {
           <p>
             We use a session cookie to keep you signed in, a cookie that
             remembers your analytics choice and a short-lived cookie (10
-            minutes) that carries the data extracted from a screenshot you
-            share to the app. If you accept analytics, PostHog
-            (EU region) sets first-party cookies for usage analytics and session
-            replay with all text masked. If you decline, we only count visits
+            minutes) that carries the data extracted from a screenshot you share
+            to the app. If you accept analytics, PostHog (EU region) sets
+            first-party cookies for usage analytics and session replay with all
+            text masked. If you decline, we only count visits and report errors
             anonymously without cookies. No advertising cookies. You can change
             your choice here at any time.
           </p>

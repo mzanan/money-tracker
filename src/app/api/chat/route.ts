@@ -4,10 +4,7 @@ import type { UIMessage } from "ai";
 import { buildAssistantTools } from "@/lib/ai/assistantTools";
 import { buildSystemPrompt } from "@/lib/ai/prompt";
 import { resolveChatModel } from "@/lib/ai/provider";
-import {
-  countryFromHeaders,
-  logUsageEvent,
-} from "@/lib/data/usageEvents";
+import { countryFromHeaders, logUsageEvent } from "@/lib/data/usageEvents";
 import { getAssistantSettings } from "@/lib/data/userSettings";
 import { todayInTz } from "@/lib/dates";
 import { ASSISTANT_ENABLED, BUDGET_ENABLED } from "@/lib/featureFlags";
@@ -45,7 +42,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || !Array.isArray(body.messages)) {
+    return Response.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const messages: UIMessage[] = body.messages;
   const timezone = await resolveTimezone(settings.timezone);
 
   await logUsageEvent({

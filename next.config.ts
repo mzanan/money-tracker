@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
-import { posthogRewrites, trailingSlashRedirect } from "./src/lib/analytics";
+import { withPostHogConfig } from "@posthog/nextjs-config";
+import {
+  POSTHOG_PROJECT_ID,
+  POSTHOG_UI_HOST,
+  posthogRewrites,
+  trailingSlashRedirect,
+} from "./src/lib/analytics";
 import { securityHeaders } from "./src/lib/securityHeaders";
 
 const nextConfig: NextConfig = {
@@ -20,4 +26,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const sourceMapsKey = process.env.POSTHOG_PERSONAL_API_KEY;
+
+export default sourceMapsKey
+  ? withPostHogConfig(nextConfig, {
+      personalApiKey: sourceMapsKey,
+      projectId: POSTHOG_PROJECT_ID,
+      host: POSTHOG_UI_HOST,
+      sourcemaps: {
+        enabled: true,
+        releaseName: "money-tracker",
+        releaseVersion: process.env.VERCEL_GIT_COMMIT_SHA,
+        deleteAfterUpload: true,
+        failOnError: false,
+      },
+    })
+  : nextConfig;

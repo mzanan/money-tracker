@@ -1,7 +1,8 @@
 export const POSTHOG_PROXY_PATH = "/relay";
 export const POSTHOG_UI_HOST = "https://eu.posthog.com";
+export const POSTHOG_PROJECT_ID = "289483";
 
-const POSTHOG_INGEST_HOST = "https://eu.i.posthog.com";
+export const POSTHOG_INGEST_HOST = "https://eu.i.posthog.com";
 const POSTHOG_ASSETS_HOST = "https://eu-assets.i.posthog.com";
 
 export const posthogRewrites = [
@@ -46,13 +47,17 @@ export function isTrackingDisabled(): boolean {
   }
 }
 
+export function siteHostProperty(): { $host?: string } {
+  const siteUrl = process.env.BETTER_AUTH_URL;
+  return siteUrl ? { $host: new URL(siteUrl).host } : {};
+}
+
 export async function captureServerEvent(
   event: string,
   distinctId: string | null,
 ) {
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   if (!token || process.env.NODE_ENV !== "production") return;
-  const siteUrl = process.env.BETTER_AUTH_URL;
   try {
     await fetch(`${POSTHOG_INGEST_HOST}/i/v0/e/`, {
       method: "POST",
@@ -63,7 +68,7 @@ export async function captureServerEvent(
         event,
         distinct_id: distinctId ?? crypto.randomUUID(),
         properties: {
-          ...(siteUrl ? { $host: new URL(siteUrl).host } : {}),
+          ...siteHostProperty(),
           ...(distinctId ? {} : { $process_person_profile: false }),
         },
       }),

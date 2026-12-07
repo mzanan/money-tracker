@@ -3,9 +3,11 @@
 import { ErrorFallback } from "@/components/layout/errorFallback";
 
 export default function Error({
+  error,
   retry,
 }: {
+  error: Error & { digest?: string };
   retry: () => void;
 }) {
-  return <ErrorFallback retry={retry} />;
+  return <ErrorFallback error={error} retry={retry} />;
 }

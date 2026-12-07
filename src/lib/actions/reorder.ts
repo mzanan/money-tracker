@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { isValidTimezone } from "@/lib/dates";
 import { forUser } from "@/lib/db/scope";
 import {

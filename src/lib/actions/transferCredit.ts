@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { accountCurrencyError } from "@/lib/accountCurrencies";
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { isSupportedCurrency } from "@/lib/constants/currencies";
 import { labelForSource } from "@/lib/constants/sources";
 import { amountValidationError, roundToScale } from "@/lib/currency";
