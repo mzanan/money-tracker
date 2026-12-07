@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { deleteLocationById, insertLocation } from "@/lib/data/locations";
 import { isValidCalendarDate } from "@/lib/dates";
 import { getUser } from "@/lib/session";

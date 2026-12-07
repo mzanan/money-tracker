@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { MANUAL_SOURCE } from "@/lib/constants/sources";
 import { forUser } from "@/lib/db/scope";
 import {

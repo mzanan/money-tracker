@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { isSupportedCurrency } from "@/lib/constants/currencies";
 import { BUDGET_MONTH_LOCK_ERROR } from "@/lib/budgetMonth";
 import { forUser } from "@/lib/db/scope";

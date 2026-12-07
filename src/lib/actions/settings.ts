@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { getSelectableSources } from "@/lib/data/sources";
 import {
   getArchivedSources,

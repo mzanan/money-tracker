@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { trackActivation } from "@/lib/activation";
 import { amountValidationError, feeAmountError } from "@/lib/currency";
 import { forUser } from "@/lib/db/scope";

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { absorbDateRange, absorbPlan } from "@/lib/absorb";
-import { actionErrorMessage } from "@/lib/actionError";
+import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { dateInTz } from "@/lib/dates";
 import { forUser } from "@/lib/db/scope";
 import {
