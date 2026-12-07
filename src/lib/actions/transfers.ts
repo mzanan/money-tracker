@@ -40,6 +40,8 @@ import {
 } from "@/lib/ledger/edits";
 import { isOpeningMovement, simpleFlow } from "@/lib/ledger/movements";
 import { OPENING_LOCK_ERROR } from "@/lib/externalIds";
+import { occurredAtOrNow } from "@/lib/ledger/posting";
+import { occurredAtSchema } from "@/lib/schemas/transaction";
 import {
   aggregateFeesBySide,
   creditDateError,
@@ -105,6 +107,7 @@ const recordTransferSchema = z.object({
   source: z.string().trim().min(1).max(32),
   destinationSource: z.string().trim().min(1).max(32),
   occurredOn: z.iso.date("Invalid date (yyyy-MM-dd)"),
+  occurredAt: occurredAtSchema,
   receivedOn: z.iso.date("Invalid date (yyyy-MM-dd)").nullable().optional(),
   note: z.string().trim().max(280).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
@@ -219,7 +222,7 @@ export async function recordTransfer(
       scope,
       {
         occurredOn,
-        occurredAt: new Date().toISOString(),
+        occurredAt: occurredAtOrNow(parsed.data.occurredAt),
         note: parsed.data.note?.trim() || null,
         comment: null,
         tags: normalizeTags(tags),

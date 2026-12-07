@@ -1,6 +1,6 @@
 import { addDays, format, isValid, parse, subDays } from "date-fns";
 import { enUS } from "date-fns/locale";
-import { formatInTimeZone } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 export function todayInTz(timezone: string): string {
   return formatInTimeZone(new Date(), timezone, "yyyy-MM-dd");
@@ -8,6 +8,29 @@ export function todayInTz(timezone: string): string {
 
 export function dateInTz(iso: string, timezone: string): string {
   return formatInTimeZone(new Date(iso), timezone, "yyyy-MM-dd");
+}
+
+export function timeInTz(iso: string, timezone: string): string {
+  return formatInTimeZone(new Date(iso), timezone, "HH:mm");
+}
+
+export function editedOccurredAt({
+  date,
+  time,
+  initialAt,
+  timezone,
+}: {
+  date: string;
+  time: string;
+  initialAt: string;
+  timezone: string;
+}): string | undefined {
+  const initialTime = timeInTz(initialAt, timezone);
+  const picked = /^\d{2}:\d{2}$/.test(time) ? time : initialTime;
+  if (picked === initialTime && date === dateInTz(initialAt, timezone)) {
+    return undefined;
+  }
+  return fromZonedTime(`${date}T${picked}:00`, timezone).toISOString();
 }
 
 export function thisYearMonth(timezone: string): string {

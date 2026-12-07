@@ -27,6 +27,11 @@ export function isSyncedMovement(movement: Movement): boolean {
   return assetLines(movement).some((line) => kindOfSource(line.key) === "api");
 }
 
+export function timeEditLocked(movement: Movement): boolean {
+  const days = new Set(movement.lines.map((line) => line.occurredOn));
+  return movement.leg != null || isSyncedMovement(movement) || days.size > 1;
+}
+
 export function hasSyncedRef(movement: Movement): boolean {
   return movement.externalRefs.some(
     (ref) =>

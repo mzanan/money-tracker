@@ -45,6 +45,7 @@ import {
   isWithdrawalMovement,
   legDate,
   matchesPrincipalFlow,
+  timeEditLocked,
   withFlow,
   withLegDate,
   withSource,
@@ -56,6 +57,7 @@ import {
   simpleFlow,
 } from "@/lib/ledger/movements";
 import { OPENING_LOCK_ERROR } from "@/lib/externalIds";
+import { occurredAtOrNow } from "@/lib/ledger/posting";
 import { normalizeTags } from "@/lib/transactions";
 
 export type ActionResult<T = void> =
@@ -148,7 +150,7 @@ export async function createTransaction(
         : null;
       return postLedgerTransaction(txScope, {
         occurredOn,
-        occurredAt: new Date().toISOString(),
+        occurredAt: occurredAtOrNow(parsed.data.occurredAt),
         note: parsed.data.note?.trim() || null,
         comment: null,
         tags: normalizeTags(parsed.data.tags),
@@ -232,6 +234,17 @@ export async function updateTransaction(
         error: "Amount, currency and kind aren't editable on this movement",
       };
     }
+    const requestedAt = parsed.data.occurredAt;
+    const timeChanged =
+      requestedAt !== undefined && requestedAt !== draft.occurredAt;
+    if (timeChanged && timeEditLocked(movement)) {
+      return {
+        ok: false,
+        error: isSyncedMovement(movement)
+          ? "Time is synced automatically, not editable"
+          : "Time isn't editable on a movement spanning several days",
+      };
+    }
     const legSource = parsed.data.source
       ? (normalizeSource(parsed.data.source) ?? undefined)
       : undefined;
@@ -242,6 +255,7 @@ export async function updateTransaction(
 
     const details = {
       ...draft,
+      occurredAt: requestedAt ?? draft.occurredAt,
       tags: normalizeTags(parsed.data.tags),
       note: parsed.data.note?.trim() || null,
     };

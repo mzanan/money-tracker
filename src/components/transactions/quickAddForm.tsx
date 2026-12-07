@@ -102,6 +102,8 @@ export function QuickAddForm({
     setRepeatInterval,
     date,
     setDate,
+    time,
+    setTime,
     pending,
     handleSubmit,
   } = useQuickAddForm({
@@ -208,12 +210,20 @@ export function QuickAddForm({
       </FormSection>
 
       <FormSection title="Details">
-        <div className={feeAvailable ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
+        <div className="grid grid-cols-2 gap-3">
           <DateField
             id={`${formId}-date`}
             label="Date"
             value={date}
             onChange={setDate}
+          />
+          <DateField
+            id={`${formId}-time`}
+            type="time"
+            label="Time"
+            required={false}
+            value={time}
+            onChange={setTime}
           />
           {feeAvailable && (
             <AmountField

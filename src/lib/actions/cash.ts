@@ -39,6 +39,7 @@ import {
 } from "@/lib/ledger/withdrawals";
 import { getUser } from "@/lib/session";
 import { normalizeTags } from "@/lib/transactions";
+import { occurredAtSchema } from "@/lib/schemas/transaction";
 import { resolveWithdrawalCharge, withdrawalNote } from "@/lib/withdrawal";
 
 import type { ActionResult } from "./transactions";
@@ -283,6 +284,7 @@ const withdrawalExpenseSchema = z.object({
   fee: z.number().finite().nonnegative().optional(),
   source: z.string().trim().min(1).max(32),
   occurredOn: z.iso.date("Invalid date (yyyy-MM-dd)"),
+  occurredAt: occurredAtSchema,
   note: z.string().trim().max(280).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
 });
@@ -336,7 +338,7 @@ export async function recordWithdrawalExpense(
     await postLedgerTransaction(
       scope,
       {
-        ...emptyDraft(occurredOn),
+        ...emptyDraft(occurredOn, parsed.data.occurredAt),
         note: conversion.note,
         tags: normalizeTags(tags),
         lines: conversion.lines,

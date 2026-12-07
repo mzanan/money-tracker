@@ -29,10 +29,17 @@ export interface LedgerDraft {
   externalRefs: ExternalRef[];
 }
 
-export function emptyDraft(occurredOn: string): Omit<LedgerDraft, "lines"> {
+export function occurredAtOrNow(occurredAt?: string): string {
+  return occurredAt ?? new Date().toISOString();
+}
+
+export function emptyDraft(
+  occurredOn: string,
+  occurredAt?: string,
+): Omit<LedgerDraft, "lines"> {
   return {
     occurredOn,
-    occurredAt: new Date().toISOString(),
+    occurredAt: occurredAtOrNow(occurredAt),
     note: null,
     comment: null,
     tags: [],
