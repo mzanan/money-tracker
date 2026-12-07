@@ -4,6 +4,7 @@ import {
   type CanceledPair,
 } from "@/lib/ledger/canceledPairs";
 import {
+  byScopedDateDesc,
   periodTotals,
   scopedDate,
   type MovementScope,
@@ -92,5 +93,8 @@ export function mergeMovedOutIntoDays(
     if (existing) existing.movements.push(movement);
     else byDate.set(date, { ...emptyDay(date), movements: [movement] });
   }
-  return [...byDate.values()].sort((a, b) => (a.date > b.date ? -1 : 1));
+  const newestFirst = byScopedDateDesc(scope);
+  return [...byDate.values()]
+    .map((day) => ({ ...day, movements: day.movements.sort(newestFirst) }))
+    .sort((a, b) => (a.date > b.date ? -1 : 1));
 }

@@ -125,6 +125,7 @@ export function MonthDashboard({
             onChange={c.setSelectedSource}
           />
           <MonthView
+            reorderable
             movements={feedMovements}
             dayTotalsCurrency={dayTotalsCurrency}
             movedOut={feedMovedOut}

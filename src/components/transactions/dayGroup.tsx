@@ -14,7 +14,7 @@ import type { MovementScope } from "@/lib/ledger/scope";
 import { TappableRow } from "@/components/ui/tappableRow";
 
 import { CanceledGroup } from "./canceledGroup";
-import { TransactionRow } from "./transactionRow";
+import { DayMovements } from "./dayMovements";
 
 export function DayGroup({
   day,
@@ -27,6 +27,7 @@ export function DayGroup({
   recurringNotes,
   currency,
   scope,
+  reorderable = false,
 }: {
   day: DayTotals;
   defaultOpen?: boolean;
@@ -38,6 +39,7 @@ export function DayGroup({
   recurringNotes?: Set<string>;
   currency?: string;
   scope: MovementScope;
+  reorderable?: boolean;
 }) {
   const settings = useSettings();
   const totalsCurrency = currency ?? settings.base_currency;
@@ -90,16 +92,14 @@ export function DayGroup({
       </TappableRow>
       {open && (
         <div className="grid min-w-0 gap-px">
-          {day.movements.map((movement) => (
-            <TransactionRow
-              key={movement.id}
-              movement={movement}
-              scope={scope}
-              showDate={showRowDate}
-              showBudgetMonthBadges={showBudgetMonthBadges}
-              recurringNotes={recurringNotes}
-            />
-          ))}
+          <DayMovements
+            movements={day.movements}
+            scope={scope}
+            showRowDate={showRowDate}
+            showBudgetMonthBadges={showBudgetMonthBadges}
+            recurringNotes={recurringNotes}
+            reorderable={reorderable}
+          />
           {day.pairs.map((pair) => (
             <CanceledGroup
               key={pair.expense.id}
