@@ -24,6 +24,7 @@ import {
   hasSyncedRef,
   isTransferMovement,
   isWithdrawalMovement,
+  priorFeeLines,
 } from "@/lib/ledger/edits";
 import { crossCurrencyFlow, simpleFlow } from "@/lib/ledger/movements";
 import { emptyDraft, type LedgerDraft } from "@/lib/ledger/posting";
@@ -422,7 +423,7 @@ export async function convertToWithdrawal(
       await getScaleOf(),
     );
     if (!conversion.ok) return conversion;
-    const priorFees = draft.lines.filter((line) => line.role === "fee");
+    const priorFees = priorFeeLines(draft);
     await postLedgerTransaction(
       scope,
       {
