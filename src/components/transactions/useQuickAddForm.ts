@@ -37,6 +37,7 @@ import { withdrawalChargedAmount } from "@/lib/withdrawal";
 import { parseFeeDrafts } from "@/lib/transfer";
 
 import { useEntrySuggestions } from "./useEntrySuggestions";
+import { useOccurredTime } from "./useOccurredTime";
 import { useTransferDraft } from "./useTransferDraft";
 import { useWithdrawalDraft } from "./useWithdrawalDraft";
 import { useUiStore } from "@/stores/uiStore";
@@ -84,6 +85,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
   const [tagsInput, setTagsInput] = useState("");
   const [fee, setFee] = useState("");
   const [date, setDate] = useState(() => todayInTz(timezone));
+  const occurredTime = useOccurredTime();
   const [lastSource, setLastSource] = useState(source);
   const [repeat, setRepeat] = useState(false);
   const [repeatFrequency, setRepeatFrequency] =
@@ -221,6 +223,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             source,
             destinationSource: transferDraft.selected,
             occurredOn: date,
+            occurredAt: occurredTime.occurredAtFor(date),
             receivedOn: transferDraft.receivedOn,
             note: description.trim() || null,
             tags: parseTagsInput(tagsInput),
@@ -240,6 +243,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             setRepeat(false);
             transferDraft.reset();
             setLastCurrency(currency);
+            occurredTime.reset();
             onAdded?.();
           },
         },
@@ -275,6 +279,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             fee,
             source,
             occurredOn: date,
+            occurredAt: occurredTime.occurredAtFor(date),
             note: description.trim() || null,
             tags: parseTagsInput(tagsInput),
           }),
@@ -289,6 +294,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
             setEntryTypeState("expense");
             setRepeat(false);
             setLastCurrency(currency);
+            occurredTime.reset();
             onAdded?.();
           },
         },
@@ -322,6 +328,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
           tags,
           note: description.trim() || null,
           occurredOn: date,
+          occurredAt: occurredTime.occurredAtFor(date),
           source,
           fee: roundedFee,
           repeat: repeatInput,
@@ -341,6 +348,7 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
           setFee("");
           setRepeat(false);
           setLastCurrency(currency);
+          occurredTime.reset();
           onAdded?.();
         },
       },
@@ -426,6 +434,8 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     setRepeatInterval,
     date,
     setDate,
+    time: occurredTime.time,
+    setTime: occurredTime.setTime,
     pending,
     handleSubmit,
   };

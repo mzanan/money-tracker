@@ -8,6 +8,8 @@ export function DateField({
   onChange,
   min,
   required = true,
+  disabled,
+  type = "date",
   variant = "filled",
 }: {
   id: string;
@@ -16,6 +18,8 @@ export function DateField({
   onChange: (value: string) => void;
   min?: string;
   required?: boolean;
+  disabled?: boolean;
+  type?: "date" | "time";
   variant?: React.ComponentProps<typeof Input>["variant"];
 }) {
   return (
@@ -23,9 +27,10 @@ export function DateField({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
-        type="date"
+        type={type}
         value={value}
         min={min}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         required={required}
         variant={variant}

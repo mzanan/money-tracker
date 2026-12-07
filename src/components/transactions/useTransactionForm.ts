@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAccountOptions } from "./useAccountOptions";
 import { useEntrySuggestions } from "./useEntrySuggestions";
 import { useMoveToCashDraft } from "./useMoveToCashDraft";
+import { useOccurredTime } from "./useOccurredTime";
 import { useTagPicker } from "./useTagPicker";
 import { useTransferDraft } from "./useTransferDraft";
 import { useWithdrawalDraft } from "./useWithdrawalDraft";
@@ -18,10 +19,7 @@ import {
   updateTransaction,
   updateTransactionSource,
 } from "@/lib/actions/transactions";
-import {
-  kindOfSource,
-  withdrawalAvailableFor,
-} from "@/lib/constants/sources";
+import { kindOfSource, withdrawalAvailableFor } from "@/lib/constants/sources";
 import { parseAmountInput, parseAndRoundAmount } from "@/lib/currency";
 import {
   EXTERNAL_ID_PREFIX,
@@ -46,6 +44,8 @@ export interface TransactionSeed {
   note: string | null;
   tags: string[];
   occurredOn: string;
+  occurredAt?: string;
+  timeLocked?: boolean;
   transferGroup: string | null;
   externalId: string | null;
 }
@@ -88,6 +88,8 @@ export function useTransactionForm({
   const [description, setDescription] = useState(seed.note ?? "");
   const [tags, setTags] = useState(seed.tags);
   const [date, setDate] = useState(seed.occurredOn);
+  const occurredTime = useOccurredTime(txId ? seed.occurredAt : undefined);
+  const timeLocked = Boolean(txId) && Boolean(seed.timeLocked);
   const [transfer, setTransfer] = useState(false);
   const [withdrawal, setWithdrawal] = useState(false);
   const [moveToCash, setMoveToCash] = useState(false);
@@ -216,6 +218,7 @@ export function useTransactionForm({
           tags,
           note: description.trim() || null,
           occurredOn: date,
+          occurredAt: occurredTime.occurredAtFor(date),
           source,
         }),
       runOptions,
@@ -239,6 +242,7 @@ export function useTransactionForm({
         tags,
         note: description.trim() || null,
         occurredOn: date,
+        occurredAt: timeLocked ? undefined : occurredTime.occurredAtFor(date),
         source: seed.source,
       });
       if (!result.ok) return result;
@@ -333,6 +337,9 @@ export function useTransactionForm({
     ...tagPicker,
     date,
     setDate,
+    time: occurredTime.time,
+    setTime: occurredTime.setTime,
+    timeLocked,
     transfer,
     setTransfer,
     transferToggleAvailable,

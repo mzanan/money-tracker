@@ -16,7 +16,7 @@ import {
 import { undoMoveWithdrawalToCash } from "@/lib/actions/cash";
 import { setBudgetMonthShift, unmarkTransfer } from "@/lib/actions/transfers";
 import { isAccountCurrency } from "@/lib/accountCurrencies";
-import { isBudgetShiftable } from "@/lib/ledger/edits";
+import { isBudgetShiftable, timeEditLocked } from "@/lib/ledger/edits";
 import { kindOfSource, resolveSourceLabel } from "@/lib/constants/sources";
 import { computeNextDue, defaultReminderTitle } from "@/lib/reminders";
 import { legSign } from "@/lib/currency";
@@ -211,6 +211,8 @@ export function useTransactionRow(
     note: tx.note,
     tags: tx.tags,
     occurredOn: tx.occurredOn,
+    occurredAt: movement.occurredAt,
+    timeLocked: timeEditLocked(movement),
     transferGroup: tx.transferGroup,
     externalId: tx.externalId,
   };

@@ -15,6 +15,10 @@ const flowFieldsSchema = z.object({
     .refine(isSupportedCurrency, { message: "Unsupported currency" }),
 });
 
+export const occurredAtSchema = z.iso
+  .datetime({ message: "Invalid time" })
+  .optional();
+
 const detailFieldsSchema = z.object({
   tags: z
     .array(z.string().trim().min(1).max(40))
@@ -22,6 +26,7 @@ const detailFieldsSchema = z.object({
     .optional(),
   note: z.string().trim().max(280).nullable().optional(),
   occurredOn: z.iso.date("Invalid date (yyyy-MM-dd)"),
+  occurredAt: occurredAtSchema,
   source: z.string().trim().min(1).max(32).optional(),
 });
 

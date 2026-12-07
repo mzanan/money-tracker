@@ -58,6 +58,9 @@ export function TransactionFormFields({
     removeTag,
     date,
     setDate,
+    time,
+    setTime,
+    timeLocked,
     transfer,
     setTransfer,
     transferToggleAvailable,
@@ -168,13 +171,25 @@ export function TransactionFormFields({
         )}
       </div>
 
-      <DateField
-        id="tx-form-date"
-        label="Date"
-        value={date}
-        onChange={setDate}
-        variant="default"
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <DateField
+          id="tx-form-date"
+          label="Date"
+          value={date}
+          onChange={setDate}
+          variant="default"
+        />
+        <DateField
+          id="tx-form-time"
+          type="time"
+          label="Time"
+          required={false}
+          value={time}
+          onChange={setTime}
+          disabled={timeLocked}
+          variant="default"
+        />
+      </div>
 
       {txId && transferToggleAvailable && (
         <SwitchRow
