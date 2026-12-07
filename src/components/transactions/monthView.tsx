@@ -21,6 +21,7 @@ export function MonthView({
   groupCarriedOver = true,
   dayTotalsCurrency,
   recurringNotes,
+  reorderable = false,
 }: {
   movements: Movement[];
   movedOut?: Movement[];
@@ -29,6 +30,7 @@ export function MonthView({
   groupCarriedOver?: boolean;
   dayTotalsCurrency?: string;
   recurringNotes?: Set<string>;
+  reorderable?: boolean;
 }) {
   const {
     dayCurrency,
@@ -92,6 +94,7 @@ export function MonthView({
           recurringNotes={recurringNotes}
           currency={dayCurrency}
           scope={scope}
+          reorderable={reorderable}
         />
       ))}
       {carriedOverGroups.map((group) => (

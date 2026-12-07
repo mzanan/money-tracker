@@ -330,7 +330,8 @@ export function monthMovements(
 export function byScopedDateDesc(scope: MovementScope) {
   return (a: Movement, b: Movement): number =>
     scopedDate(b, scope).localeCompare(scopedDate(a, scope)) ||
-    b.occurredAt.localeCompare(a.occurredAt);
+    b.occurredAt.localeCompare(a.occurredAt) ||
+    b.id.localeCompare(a.id);
 }
 
 export function pendingIncoming(
