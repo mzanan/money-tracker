@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { autoSyncIntegrations } from "@/lib/actions/integrations";
-
-const MIN_INTERVAL_MS = 15 * 60 * 1000;
+import { AUTO_SYNC_MIN_INTERVAL_MS } from "@/lib/constants/sync";
 
 export function AutoSync() {
   const router = useRouter();
@@ -16,7 +15,7 @@ export function AutoSync() {
   useEffect(() => {
     async function run() {
       if (inFlightRef.current) return;
-      if (Date.now() - lastRunRef.current < MIN_INTERVAL_MS) return;
+      if (Date.now() - lastRunRef.current < AUTO_SYNC_MIN_INTERVAL_MS) return;
       inFlightRef.current = true;
       lastRunRef.current = Date.now();
       try {

@@ -15,10 +15,12 @@ export function SourceTabMenu({
   source,
   label,
   cashActions,
+  reimport = false,
 }: {
   source: string;
   label: string;
   cashActions?: { onWithdraw?: () => void; onExchange: () => void };
+  reimport?: boolean;
 }) {
   const {
     isDefault,
@@ -28,6 +30,7 @@ export function SourceTabMenu({
     pending,
     openWithdraw,
     openExchange,
+    openReimport,
   } = useSourceTabMenu(source, cashActions);
 
   return (
@@ -64,6 +67,9 @@ export function SourceTabMenu({
           <DropdownMenuItem onSelect={openExchange}>
             Exchange cash
           </DropdownMenuItem>
+        )}
+        {reimport && (
+          <DropdownMenuItem onSelect={openReimport}>Re-import</DropdownMenuItem>
         )}
         {source !== "all" && (
           <DropdownMenuItem onSelect={archive}>Archive tab</DropdownMenuItem>

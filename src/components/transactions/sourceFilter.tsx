@@ -1,13 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import {
-  ExternalLinkIcon,
-  Loader2Icon,
-  RefreshCwIcon,
-} from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 import { CashActionDrawer } from "@/components/cash/cashActionDrawer";
 import { useCashActionDrawer } from "@/components/cash/useCashActionDrawer";
 
@@ -33,14 +25,11 @@ export function SourceFilter({
   selected,
   onChange,
 }: Props) {
-  const {
-    kind,
-    pending,
-    allTabSources,
-    tabSources,
-    labelOf,
-    handleSync,
-  } = useSourceFilter({ sources, selected, onChange });
+  const { allTabSources, tabSources, labelOf } = useSourceFilter({
+    sources,
+    selected,
+    onChange,
+  });
   const {
     rowRef,
     scrollerRef,
@@ -60,11 +49,11 @@ export function SourceFilter({
     <div className="flex items-center justify-between gap-3">
       <div
         ref={rowRef}
-        className="border-border/60 -mx-4 flex min-w-0 flex-1 border-b"
+        className="border-border/60 -mx-4 flex min-w-0 flex-1 border-b sm:mx-0"
       >
         <div
           ref={scrollerRef}
-          className="min-w-0 scrollbar-none overflow-x-auto overflow-y-hidden pl-4"
+          className="min-w-0 scrollbar-none overflow-x-auto overflow-y-hidden pl-4 sm:pl-0"
         >
           <div ref={contentRef} role="tablist" className="flex w-max gap-5">
             <SourceTab
@@ -84,6 +73,7 @@ export function SourceFilter({
                     source={src}
                     label={labelOf(src)}
                     cashActions={src === "manual" ? cashActions : undefined}
+                    reimport={csvSources.includes(src)}
                   />
                 }
               >
@@ -94,7 +84,7 @@ export function SourceFilter({
         </div>
         <div
           ref={actionsRef}
-          className="flex shrink-0 items-center gap-5 pr-4 pl-5"
+          className="flex shrink-0 items-center gap-5 pr-4 pl-5 sm:pr-0"
         >
           <AddAccountTab
             onAdded={onChange}
@@ -108,30 +98,6 @@ export function SourceFilter({
           />
         </div>
       </div>
-      {kind === "api" && (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={handleSync}
-          disabled={pending}
-          className="rounded-full"
-        >
-          {pending ? (
-            <Loader2Icon className="animate-spin" />
-          ) : (
-            <RefreshCwIcon />
-          )}
-          Sync
-        </Button>
-      )}
-      {csvSources.includes(selected) && (
-        <Button size="sm" variant="secondary" asChild className="rounded-full">
-          <Link href="/settings?tab=accounts">
-            <ExternalLinkIcon />
-            Re-import
-          </Link>
-        </Button>
-      )}
       <CashActionDrawer
         open={cash.open}
         action={cash.shownAction}
