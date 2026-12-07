@@ -2,12 +2,11 @@ import {
   amountValidationError,
   feeAmountError,
   formatMoney,
+  parseMoneySuffix,
   roundToScale,
 } from "@/lib/currency";
 
 export const RATE_DECIMALS = 4;
-
-const NOTE_CASH_PATTERN = /([\d,]+(?:\.\d+)?)\s+([A-Z]{3})\s*$/;
 
 export interface WithdrawnCash {
   amount: number;
@@ -17,11 +16,7 @@ export interface WithdrawnCash {
 export function cashFromWithdrawalNote(
   note: string | null | undefined,
 ): WithdrawnCash | null {
-  const match = note?.match(NOTE_CASH_PATTERN);
-  if (!match) return null;
-  const amount = Number(match[1].replace(/,/g, ""));
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return { amount, currency: match[2] };
+  return parseMoneySuffix(note);
 }
 
 export function withdrawalNote(
@@ -37,7 +32,7 @@ export function withdrawalNote(
       ? raw.slice(0, separator).trim()
       : raw;
   const base = stripped || "ATM withdrawal";
-  return `${base} · ${formatMoney(amount, currency, { showCode: true })}`;
+  return `${base} · ${formatMoney(amount, currency)}`;
 }
 
 export interface WithdrawalChargedAmountInput {

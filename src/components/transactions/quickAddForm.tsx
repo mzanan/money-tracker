@@ -50,7 +50,6 @@ export function QuickAddForm({
     currency,
     setCurrency,
     currencies,
-    currencyMeta,
     preview,
     ratesStale,
     transferActive,
@@ -144,7 +143,6 @@ export function QuickAddForm({
             value={amount}
             onChange={setAmount}
             currency={currency}
-            symbol={currencyMeta.symbol.trim()}
             currencies={currencies}
             onCurrencyChange={setCurrency}
             autoFocus={autoFocusAmount}

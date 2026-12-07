@@ -2,7 +2,7 @@ import { ActionError } from "@/lib/actionError";
 import {
   currencyScaleOrDefault,
   currencyDisplayDecimals,
-  getCurrency,
+  isSupportedCurrency,
 } from "@/lib/constants/currencies";
 import type { AmountPrecision } from "@/types/amount";
 import type { FxRates } from "@/types/db";
@@ -145,18 +145,16 @@ export function positionAfterSignificantAmountChars(
 }
 
 export interface FormatOptions {
-  showCode?: boolean;
   signed?: boolean;
   compact?: boolean;
   precise?: boolean;
 }
 
-export function formatMoney(
+export function formatAmount(
   amount: number,
   code: string,
   options: FormatOptions = {},
 ): string {
-  const { symbol } = getCurrency(code);
   const decimals = currencyDisplayDecimals(code);
   const maxDecimals = options.precise ? currencyScaleOrDefault(code) : decimals;
   const abs = Math.abs(amount);
@@ -170,15 +168,29 @@ export function formatMoney(
   ).format(abs);
   const negative = amount < 0 && roundForDisplay(abs, code) !== 0;
   const sign = negative ? "-" : options.signed ? "+" : "";
-  const base = `${sign}${symbol}${num}`;
-  return options.showCode ? `${base} ${code}` : base;
+  return `${sign}${num}`;
 }
 
-export function formatMoneyWithCode(amount: number, code: string): string {
-  const formatted = formatMoney(amount, code);
-  return getCurrency(code).symbol.trim() === code
-    ? formatted
-    : `${formatted} ${code}`;
+export function formatMoney(
+  amount: number,
+  code: string,
+  options: FormatOptions = {},
+): string {
+  return `${formatAmount(amount, code, options)} ${code}`;
+}
+
+const CODE_SUFFIX = /([\d,]+(?:\.\d+)?)\s+([A-Z]{3,4})\s*$/;
+
+export function parseMoneySuffix(
+  text: string | null | undefined,
+): { amount: number; currency: string } | null {
+  const match = text?.match(CODE_SUFFIX);
+  if (!match) return null;
+  const [, digits, currency] = match;
+  if (!isSupportedCurrency(currency)) return null;
+  const amount = Number(digits.replace(/,/g, ""));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return { amount, currency };
 }
 
 export function toUsdPair(
@@ -263,7 +275,7 @@ export function isNegligible(amount: number): boolean {
   return Math.abs(amount) < 0.005;
 }
 
-const STAT_MAX_CHARS = 11;
+const STAT_MAX_CHARS = 9;
 const STAT_COMPACT_FROM = 1_000_000;
 
 export function formatStat(amount: number, code: string): string {

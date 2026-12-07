@@ -8,7 +8,6 @@ import {
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { getCurrency } from "@/lib/constants/currencies";
 import {
   resolveSourceLabel,
   transferAvailableFor,
@@ -355,7 +354,6 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     );
   }
 
-  const currencyMeta = getCurrency(currency);
   const submitDisabled =
     pending ||
     numericAmount === null ||
@@ -378,7 +376,6 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
     currency,
     setCurrency,
     currencies: settings.currencies,
-    currencyMeta,
     numericAmount,
     preview,
     ratesPending: ratesQuery.isPending,

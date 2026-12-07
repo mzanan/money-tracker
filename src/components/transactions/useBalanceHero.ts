@@ -8,6 +8,7 @@ import { useHeldAccounts, useHeldSources } from "@/hooks/useHeldAccounts";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import {
+  formatAmount,
   formatMoney,
   formatSignedOrNull,
   formatStat,
@@ -163,7 +164,7 @@ export function useBalanceHero({
     setHeldOpen,
     monthTotals,
     totalPositive: roundForDisplay(total, displayCurrency) >= 0,
-    totalSigned: formatMoney(total, displayCurrency, { signed: true }),
+    totalSigned: formatAmount(total, displayCurrency, { signed: true }),
     showBase,
     totalInBase:
       totalBase === null ? null : formatSignedOrNull(totalBase, base),

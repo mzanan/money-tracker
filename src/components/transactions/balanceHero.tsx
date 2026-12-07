@@ -137,7 +137,10 @@ export function BalanceHero({
               totalPositive ? "text-foreground" : "text-expense",
             )}
           >
-            {mask(totalSigned)}
+            {mask(totalSigned)}{" "}
+            <span className="text-muted-foreground tracking-normal">
+              {displayCurrency}
+            </span>
           </p>
           {pendingText && <BalanceHint text={mask(pendingText)} />}
           {heldText && (
