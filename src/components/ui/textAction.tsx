@@ -2,6 +2,12 @@ import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { cn } from "@/lib/utils";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 export function TextAction({
   className,
   children,
@@ -16,7 +22,7 @@ export function TextAction({
   compact?: boolean;
   labelRef?: Ref<HTMLSpanElement>;
 }) {
-  return (
+  const button = (
     <button
       type="button"
       className={cn(
@@ -33,5 +39,12 @@ export function TextAction({
         </span>
       )}
     </button>
+  );
+  if (!compact || label === undefined) return button;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent>{props["aria-label"] ?? label}</TooltipContent>
+    </Tooltip>
   );
 }
