@@ -18,7 +18,7 @@ import { setBudgetMonthShift, unmarkTransfer } from "@/lib/actions/transfers";
 import { isAccountCurrency } from "@/lib/accountCurrencies";
 import { isBudgetShiftable } from "@/lib/ledger/edits";
 import { kindOfSource, resolveSourceLabel } from "@/lib/constants/sources";
-import { defaultReminderTitle } from "@/lib/reminders";
+import { computeNextDue, defaultReminderTitle } from "@/lib/reminders";
 import { legSign } from "@/lib/currency";
 import { formatMonthShort, todayInTz } from "@/lib/dates";
 import {
@@ -51,6 +51,9 @@ import {
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useUiStore } from "@/stores/uiStore";
 
+import { useLinkedReminder } from "@/components/reminders/useLinkedReminder";
+import type { ReminderSeed } from "@/components/reminders/useReminderForm";
+
 import { useDrawerStep } from "./drawerStepContext";
 
 import type { MovementScope } from "@/lib/ledger/scope";
@@ -78,6 +81,8 @@ export function useTransactionRow(
   const runAfterMenuClose = useDeferredMenuAction();
   const stepApi = useDrawerStep();
   const reminder = useDialogState(runAfterMenuClose);
+  const reminderEdit = useDialogState(runAfterMenuClose);
+  const linkedReminder = useLinkedReminder(movement.recurringId);
   const edit = useDialogState(runAfterMenuClose);
   const duplicate = useDialogState(runAfterMenuClose);
   const creditDialog = useDialogState(runAfterMenuClose);
@@ -100,7 +105,8 @@ export function useTransactionRow(
     isSynced || isTransfer || isWithdrawal || isOpening || cross !== null;
   const isFlowRow = !isOpening;
   const canDuplicate = isFlowRow;
-  const canSetReminder = isFlowRow;
+  const canSetReminder = isFlowRow && movement.recurringId == null;
+  const canEditReminder = isFlowRow && movement.recurringId != null;
   const canToggleFixed = isFlowRow && !isTransfer;
   const canUndoTransfer = isTransfer && !canUndoMoveToCash;
   const canMarkTransfer =
@@ -180,7 +186,17 @@ export function useTransactionRow(
     : resolveSourceLabel(tx.source, accountLabels);
   const avatarSeed = tx.tags[0] || sourceLabel;
   const description = tx.note?.trim();
-  const reminderTitle = defaultReminderTitle(description, tx.tags, sourceLabel);
+  const reminderSeed: ReminderSeed = {
+    label: defaultReminderTitle(description, tx.tags, sourceLabel),
+    amount: tx.amount,
+    currency: tx.currency,
+    source: tx.source,
+    frequency: "MONTHLY",
+    lastPaidOn: tx.occurredOn,
+    nextDueOn: computeNextDue(tx.occurredOn, "MONTHLY"),
+    note: null,
+    linkTransactionId: movement.id,
+  };
   const resolvedFixed = isFixedTransaction(
     movement,
     settings.fixed_labels,
@@ -279,13 +295,14 @@ export function useTransactionRow(
     description,
     canDuplicate,
     canSetReminder,
+    canEditReminder,
     canToggleFixed,
     canUndoTransfer,
     handleRowClick,
     amountText,
     convertedText,
     sourceLabel,
-    reminderTitle,
+    reminderSeed,
     canDelete,
     lockAmountFields,
     resolvedFixed,
@@ -293,6 +310,8 @@ export function useTransactionRow(
     duplicateSeed,
     editActions,
     reminder,
+    reminderEdit,
+    linkedReminder,
     edit,
     duplicate,
     creditDialog,

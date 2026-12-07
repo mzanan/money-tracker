@@ -63,6 +63,15 @@ export function defaultReminderTitle(
   return note?.trim() || tags[0] || accountLabel;
 }
 
+export function renamedReminderLabel(
+  previousNote: string | null | undefined,
+  nextNote: string | null | undefined,
+): string | null {
+  const next = nextNote?.trim();
+  if (!next || next === previousNote?.trim()) return null;
+  return next.slice(0, REMINDER_LABEL_MAX);
+}
+
 export function computeNextDue(
   fromIso: string,
   frequency: RecurringFrequency,
