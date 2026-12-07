@@ -26,6 +26,7 @@ export type ReminderSeed = {
   lastPaidOn?: string | null;
   nextDueOn?: string;
   note?: string | null;
+  linkTransactionId?: string | null;
 };
 
 interface Params {
@@ -170,7 +171,10 @@ export function useReminderForm({
       () =>
         reminder
           ? updateReminder({ ...payload, id: reminder.id })
-          : createReminder(payload),
+          : createReminder({
+              ...payload,
+              linkTransactionId: base.linkTransactionId ?? null,
+            }),
       {
         success: isEdit ? "Reminder updated" : "Reminder saved",
         onSuccess: () => {

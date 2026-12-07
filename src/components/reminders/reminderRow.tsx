@@ -1,29 +1,16 @@
 "use client";
 
-import {
-  BellPlusIcon,
-  CheckIcon,
-  Loader2Icon,
-  MoreVerticalIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { BellPlusIcon, CheckIcon, Loader2Icon } from "lucide-react";
 
-import { useDeferredMenuAction } from "@/hooks/useDeferredMenuAction";
 import { useMoney } from "@/hooks/useMoney";
 import { dueLabel } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { IconCircle } from "@/components/ui/iconCircle";
 import { TappableRow } from "@/components/ui/tappableRow";
 
+import { ReminderActionsMenu } from "./reminderActionsMenu";
 import { ReminderForm } from "./reminderForm";
 import { ReminderFormStep } from "./reminderFormStep";
 import { useReminderRow } from "./useReminderRow";
@@ -53,7 +40,6 @@ export function ReminderRow({
     handleDelete,
     stepApi,
   } = useReminderRow(reminder, today);
-  const runAfterMenuClose = useDeferredMenuAction();
   const money = useMoney();
 
   function openEdit() {
@@ -129,34 +115,11 @@ export function ReminderRow({
           )}
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                disabled={pending}
-                className="text-muted-foreground hover:text-foreground -mr-1 opacity-0 transition-opacity group-hover:opacity-100 data-popup-open:opacity-100"
-                aria-label="More actions"
-              >
-                <MoreVerticalIcon />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => runAfterMenuClose(openEdit)}>
-              <PencilIcon />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => runAfterMenuClose(handleDelete)}
-              variant="destructive"
-            >
-              <Trash2Icon />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ReminderActionsMenu
+          onEdit={openEdit}
+          onDelete={handleDelete}
+          disabled={pending}
+        />
       </div>
 
       <ReminderForm

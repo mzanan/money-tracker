@@ -38,7 +38,10 @@ export const reminderRepeatSchema = z
 export type ReminderRepeatInput = z.infer<typeof reminderRepeatSchema>;
 
 export const createReminderSchema = z
-  .object(reminderFields)
+  .object({
+    ...reminderFields,
+    linkTransactionId: z.string().trim().min(1).max(64).nullable().optional(),
+  })
   .refine(customMonthsCheck, customMonthsError);
 
 export type CreateReminderInput = z.infer<typeof createReminderSchema>;

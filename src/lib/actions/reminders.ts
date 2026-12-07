@@ -24,6 +24,7 @@ import {
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { hasReminderRef } from "@/lib/ledger/candidates";
 import { reminderExpenseDraft } from "@/lib/ledger/reminderDraft";
+import type { RecurringPayment } from "@/types/db";
 import type { FlowCandidate } from "@/types/ledger";
 import { userToday } from "@/lib/preferences.server";
 import { getRates } from "@/lib/rates";
@@ -38,6 +39,9 @@ import { getUser } from "@/lib/session";
 import { isValidCalendarDate } from "@/lib/dates";
 
 import type { ActionResult } from "./transactions";
+
+const LINKED_ELSEWHERE_ERROR =
+  "This transaction is already linked to another reminder";
 
 function reminderAmountError(
   amount: number | null | undefined,
@@ -68,18 +72,37 @@ export async function createReminder(
   if (!user) return { ok: false, error: "Not authenticated" };
 
   const d = parsed.data;
+  const linkId = d.linkTransactionId ?? null;
+  const scope = forUser(user.id);
   try {
-    const id = await insertReminder(forUser(user.id), {
-      label: d.label,
-      amount: d.amount ?? null,
-      currency: d.currency?.trim() || null,
-      frequency: d.frequency,
-      interval_months: normalizeInterval(d.frequency, d.intervalMonths),
-      installments_total: d.installmentsTotal ?? null,
-      last_paid_on: d.lastPaidOn ?? null,
-      next_due_on: d.nextDueOn,
-      source: d.source?.trim() || null,
-      note: d.note?.trim() || null,
+    const id = await scope.transaction(async (txScope) => {
+      const reminderId = await insertReminder(txScope, {
+        label: d.label,
+        amount: d.amount ?? null,
+        currency: d.currency?.trim() || null,
+        frequency: d.frequency,
+        interval_months: normalizeInterval(d.frequency, d.intervalMonths),
+        installments_total: d.installmentsTotal ?? null,
+        installments_paid: linkId ? 1 : 0,
+        last_paid_on: d.lastPaidOn ?? null,
+        next_due_on: d.nextDueOn,
+        source: d.source?.trim() || null,
+        note: d.note?.trim() || null,
+      });
+      if (linkId) {
+        const record = await getLedgerRecord(txScope, linkId);
+        if (!record) throw new ActionError("Transaction not found");
+        const { draft } = record;
+        if (draft.recurringId != null) {
+          throw new ActionError(LINKED_ELSEWHERE_ERROR);
+        }
+        await postLedgerTransaction(
+          txScope,
+          { ...draft, recurringId: reminderId },
+          { replaceId: linkId, expected: draft },
+        );
+      }
+      return reminderId;
     });
     revalidatePath("/", "layout");
     return { ok: true, data: { id } };
@@ -89,6 +112,16 @@ export async function createReminder(
       error: actionErrorMessage(error, "Save failed"),
     };
   }
+}
+
+export async function getLinkedReminder(
+  id: string,
+): Promise<ActionResult<RecurringPayment>> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not authenticated" };
+  const reminder = await getReminder(user.id, id);
+  if (!reminder) return { ok: false, error: "Reminder not found" };
+  return { ok: true, data: reminder };
 }
 
 export async function updateReminder(
@@ -211,9 +244,6 @@ export async function getReminderPayOptions(
 
   return { ok: true, data: { suggested, recent } };
 }
-
-const LINKED_ELSEWHERE_ERROR =
-  "This transaction is already linked to another reminder";
 
 export async function markReminderPaid(
   id: string,

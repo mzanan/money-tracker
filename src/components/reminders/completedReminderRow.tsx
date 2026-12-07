@@ -7,6 +7,9 @@ import { useMoney } from "@/hooks/useMoney";
 import { formatDateShort } from "@/lib/dates";
 import { reminderMetaSegments } from "@/lib/reminders";
 
+import { ReminderActionsMenu } from "./reminderActionsMenu";
+import { useDeleteReminder } from "./useDeleteReminder";
+
 import type { RecurringPayment } from "@/types/db";
 
 export function CompletedReminderRow({
@@ -16,14 +19,15 @@ export function CompletedReminderRow({
 }) {
   const metaSegments = reminderMetaSegments(reminder);
   const money = useMoney();
+  const { handleDelete, pending } = useDeleteReminder(reminder);
 
   return (
-    <li className="rounded-inset flex items-center gap-3 px-3 py-3 opacity-70">
-      <IconCircle tone="muted">
+    <li className="rounded-inset group flex items-center gap-3 px-3 py-3">
+      <IconCircle tone="muted" className="opacity-70">
         <CheckIcon className="size-4" />
       </IconCircle>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 opacity-70">
         <div className="flex items-baseline justify-between gap-3">
           <span className="truncate text-sm font-semibold">
             {reminder.label}
@@ -50,6 +54,7 @@ export function CompletedReminderRow({
           </p>
         )}
       </div>
+      <ReminderActionsMenu onDelete={handleDelete} disabled={pending} />
     </li>
   );
 }

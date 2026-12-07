@@ -23,8 +23,12 @@ import {
   listTransactionTags,
 } from "@/lib/data/ledgerReads";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
-import { insertReminder } from "@/lib/data/reminders";
-import { computeNextDue, normalizeInterval } from "@/lib/reminders";
+import { insertReminder, updateReminderById } from "@/lib/data/reminders";
+import {
+  computeNextDue,
+  normalizeInterval,
+  renamedReminderLabel,
+} from "@/lib/reminders";
 import { getUser } from "@/lib/session";
 import {
   MANUAL_SOURCE,
@@ -259,9 +263,19 @@ export async function updateTransaction(
         : dateChanged
           ? withLegDate(details, legSource, parsed.data.occurredOn)
           : details;
-    await postLedgerTransaction(scope, next, {
-      replaceId: movement.id,
-      expected: draft,
+    const reminderLabel = draft.recurringId
+      ? renamedReminderLabel(draft.note, details.note)
+      : null;
+    await scope.transaction(async (txScope) => {
+      await postLedgerTransaction(txScope, next, {
+        replaceId: movement.id,
+        expected: draft,
+      });
+      if (draft.recurringId && reminderLabel) {
+        await updateReminderById(txScope, draft.recurringId, {
+          label: reminderLabel,
+        });
+      }
     });
     revalidatePath("/", "layout");
     return { ok: true };

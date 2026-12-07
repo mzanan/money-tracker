@@ -2,6 +2,7 @@
 
 import {
   BanknoteIcon,
+  BellIcon,
   BellPlusIcon,
   CalendarArrowDownIcon,
   CheckIcon,
@@ -15,7 +16,6 @@ import {
 } from "lucide-react";
 
 import { formatDayShort } from "@/lib/dates";
-import { computeNextDue } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
@@ -66,13 +66,14 @@ export function TransactionRow({
     description,
     canDuplicate,
     canSetReminder,
+    canEditReminder,
     canToggleFixed,
     canUndoTransfer,
     handleRowClick,
     amountText,
     convertedText,
     sourceLabel,
-    reminderTitle,
+    reminderSeed,
     canDelete,
     lockAmountFields,
     resolvedFixed,
@@ -80,6 +81,8 @@ export function TransactionRow({
     duplicateSeed,
     editActions,
     reminder,
+    reminderEdit,
+    linkedReminder,
     edit,
     duplicate,
     creditDialog,
@@ -160,16 +163,7 @@ export function TransactionRow({
           content: (
             <ReminderFormStep
               title="Set a reminder"
-              seed={{
-                label: reminderTitle,
-                amount: tx.amount,
-                currency: tx.currency,
-                source: tx.source,
-                frequency: "MONTHLY",
-                lastPaidOn: tx.occurredOn,
-                nextDueOn: computeNextDue(tx.occurredOn, "MONTHLY"),
-                note: null,
-              }}
+              seed={reminderSeed}
               onBack={stepApi.pop}
             />
           ),
@@ -177,6 +171,27 @@ export function TransactionRow({
       );
     } else {
       reminder.openDialog();
+    }
+  }
+
+  async function openEditReminder() {
+    const loaded = await linkedReminder.load();
+    if (!loaded) return;
+    if (stepApi) {
+      runAfterMenuClose(() =>
+        stepApi.push({
+          key: `reminder-edit-${tx.id}`,
+          content: (
+            <ReminderFormStep
+              title="Edit reminder"
+              reminder={loaded}
+              onBack={stepApi.pop}
+            />
+          ),
+        }),
+      );
+    } else {
+      reminderEdit.openDialog();
     }
   }
 
@@ -327,6 +342,12 @@ export function TransactionRow({
                   Set reminder
                 </DropdownMenuItem>
               )}
+              {canEditReminder && (
+                <DropdownMenuItem onSelect={openEditReminder}>
+                  <BellIcon />
+                  Edit reminder
+                </DropdownMenuItem>
+              )}
               {canToggleFixed && (
                 <DropdownMenuItem onSelect={handleToggleFixed}>
                   <PinIcon />
@@ -366,16 +387,15 @@ export function TransactionRow({
           open={reminder.open}
           onOpenChange={reminder.setOpen}
           title="Set a reminder"
-          seed={{
-            label: reminderTitle,
-            amount: tx.amount,
-            currency: tx.currency,
-            source: tx.source,
-            frequency: "MONTHLY",
-            lastPaidOn: tx.occurredOn,
-            nextDueOn: computeNextDue(tx.occurredOn, "MONTHLY"),
-            note: null,
-          }}
+          seed={reminderSeed}
+        />
+      )}
+      {reminderEdit.mounted && linkedReminder.reminder && (
+        <ReminderForm
+          open={reminderEdit.open}
+          onOpenChange={reminderEdit.setOpen}
+          title="Edit reminder"
+          reminder={linkedReminder.reminder}
         />
       )}
       {creditDialog.mounted && inTransit && (
