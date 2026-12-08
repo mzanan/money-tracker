@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  TAB_STRIP_REVEAL_MARGIN,
   tabStripRevealOffset,
   tabStripScrollEdges,
   tabStripScrollStep,
@@ -49,29 +50,41 @@ describe("tabStripScrollStep", () => {
 });
 
 describe("tabStripRevealOffset", () => {
-  const base = { scrollLeft: 200, clientWidth: 300, margin: 40 };
+  const base = { scrollLeft: 200, clientWidth: 300, scrollerLeft: 50 };
+  const m = TAB_STRIP_REVEAL_MARGIN;
 
   it("leaves a visible tab alone", () => {
     expect(
-      tabStripRevealOffset({ ...base, itemStart: 280, itemWidth: 60 }),
+      tabStripRevealOffset({ ...base, itemLeft: 50 + 70, itemWidth: 60 }),
     ).toBeNull();
   });
 
   it("scrolls back to a tab hidden on the left", () => {
     expect(
-      tabStripRevealOffset({ ...base, itemStart: 100, itemWidth: 60 }),
-    ).toBe(60);
+      tabStripRevealOffset({ ...base, itemLeft: 50 - 100, itemWidth: 60 }),
+    ).toBe(100 - m);
   });
 
   it("scrolls forward to a tab hidden on the right", () => {
     expect(
-      tabStripRevealOffset({ ...base, itemStart: 600, itemWidth: 60 }),
-    ).toBe(400);
+      tabStripRevealOffset({ ...base, itemLeft: 50 + 400, itemWidth: 60 }),
+    ).toBe(600 + 60 + m - 300);
   });
 
   it("never scrolls before the start", () => {
     expect(
-      tabStripRevealOffset({ ...base, itemStart: 10, itemWidth: 60 }),
+      tabStripRevealOffset({ ...base, itemLeft: 50 - 190, itemWidth: 60 }),
     ).toBe(0);
+  });
+
+  it("honors a custom margin", () => {
+    expect(
+      tabStripRevealOffset({
+        ...base,
+        itemLeft: 50 - 100,
+        itemWidth: 60,
+        margin: 10,
+      }),
+    ).toBe(90);
   });
 });

@@ -26,3 +26,10 @@ export const SYNC_STAGGER_MS = 400;
 export function staggerDelay(step: number, stepMs = STAGGER_STEP_MS) {
   return { animationDelay: `${step * stepMs}ms` };
 }
+
+export function preferredScrollBehavior(): ScrollBehavior {
+  if (typeof window === "undefined") return "auto";
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+}

@@ -38,19 +38,24 @@ export function tabStripScrollStep(clientWidth: number): number {
   return Math.max(1, Math.round(clientWidth * SCROLL_STEP_RATIO));
 }
 
+export const TAB_STRIP_REVEAL_MARGIN = 56;
+
 export function tabStripRevealOffset({
   scrollLeft,
   clientWidth,
-  itemStart,
+  scrollerLeft,
+  itemLeft,
   itemWidth,
-  margin,
+  margin = TAB_STRIP_REVEAL_MARGIN,
 }: {
   scrollLeft: number;
   clientWidth: number;
-  itemStart: number;
+  scrollerLeft: number;
+  itemLeft: number;
   itemWidth: number;
-  margin: number;
+  margin?: number;
 }): number | null {
+  const itemStart = itemLeft - scrollerLeft + scrollLeft;
   const itemEnd = itemStart + itemWidth;
   if (itemStart - margin < scrollLeft) return Math.max(0, itemStart - margin);
   if (itemEnd + margin > scrollLeft + clientWidth) {
