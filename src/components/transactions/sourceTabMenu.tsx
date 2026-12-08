@@ -2,6 +2,7 @@
 
 import { TriangleIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,18 +37,23 @@ export function SourceTabMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        type="button"
-        disabled={pending}
-        aria-label={`${label} tab options`}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded transition-colors focus-visible:ring-[3px] focus-visible:outline-none disabled:opacity-50"
-      >
-        <TriangleIcon
-          aria-hidden
-          className="size-2.5 rotate-180"
-          fill="currentColor"
-          strokeWidth={1}
-        />
-      </DropdownMenuTrigger>
+        render={
+          <Button
+            variant="ghost"
+            size="icon-2xs"
+            disabled={pending}
+            aria-label={`${label} tab options`}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <TriangleIcon
+              aria-hidden
+              className="size-2.5 rotate-180"
+              fill="currentColor"
+              strokeWidth={1}
+            />
+          </Button>
+        }
+      />
       <DropdownMenuContent align="start">
         {isDefault ? (
           <DropdownMenuItem onSelect={clearDefault}>

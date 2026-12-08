@@ -18,9 +18,11 @@ export function TabStripArrow({
   return (
     <div
       className={cn(
-        "from-background via-background pointer-events-none absolute inset-y-0 hidden items-center to-transparent",
-        back ? "left-0 bg-linear-to-r pr-6" : "right-0 bg-linear-to-l pl-6",
-        visible && "pointer-fine:flex",
+        "from-background pointer-fine:via-background pointer-events-none absolute inset-y-0 w-8 items-center to-transparent pointer-fine:w-auto",
+        back
+          ? "left-0 bg-linear-to-r pointer-fine:pr-6"
+          : "right-0 bg-linear-to-l pointer-fine:pl-6",
+        visible ? "flex" : "hidden",
       )}
     >
       <Button
@@ -30,7 +32,7 @@ export function TabStripArrow({
         tabIndex={-1}
         aria-label={back ? "Scroll accounts left" : "Scroll accounts right"}
         onClick={onClick}
-        className="text-muted-foreground pointer-events-auto"
+        className="text-muted-foreground pointer-events-auto hidden pointer-fine:inline-flex"
       >
         <Icon />
       </Button>

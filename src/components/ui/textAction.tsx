@@ -28,6 +28,9 @@ export function TextAction({
       className={cn(
         "text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 font-medium transition-colors disabled:opacity-50",
         size === "xs" ? "text-xs" : "py-3 text-sm",
+        compact &&
+          label !== undefined &&
+          "relative after:absolute after:-inset-x-2.5 after:-inset-y-1",
         className,
       )}
       {...props}

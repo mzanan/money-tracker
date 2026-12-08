@@ -58,7 +58,7 @@ export function SourceFilter({
             ref={scrollerRef}
             className="scrollbar-none overflow-x-auto overflow-y-hidden pl-4 sm:pl-0"
           >
-            <div ref={contentRef} role="tablist" className="flex w-max gap-5">
+            <div ref={contentRef} role="tablist" className="flex w-max gap-3">
               <SourceTab
                 selected={selected === "all"}
                 onClick={() => onChange("all")}
