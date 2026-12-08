@@ -43,6 +43,7 @@ export function buildEntrySuggestions(
 ): EntrySuggestion[] {
   const byKey = new Map<string, EntrySuggestion>();
   const lastAt = new Map<string, string>();
+  const pickedAt = new Map<string, string>();
 
   for (const movement of movements) {
     const note = movement.note?.trim();
@@ -50,10 +51,17 @@ export function buildEntrySuggestions(
     const flow = suggestibleFlow(movement, note);
     if (!flow) continue;
     const key = suggestionKey(note);
+    const at = movement.occurredAt;
     const existing = byKey.get(key);
-    const seenAt = lastAt.get(key);
-    if (existing && seenAt && seenAt >= movement.occurredAt) {
-      existing.count += 1;
+    const count = (existing?.count ?? 0) + 1;
+    if (at > (lastAt.get(key) ?? "")) lastAt.set(key, at);
+    const replaces =
+      !existing ||
+      (existing.amount === null && !flow.synced) ||
+      ((existing.amount === null) === flow.synced &&
+        at > (pickedAt.get(key) ?? ""));
+    if (!replaces) {
+      existing.count = count;
       continue;
     }
     byKey.set(key, {
@@ -64,9 +72,9 @@ export function buildEntrySuggestions(
       currency: flow.line.currency,
       tags: movement.tags.slice(0, MAX_TAGS_PER_TRANSACTION),
       source: flow.line.key,
-      count: (existing?.count ?? 0) + 1,
+      count,
     });
-    lastAt.set(key, movement.occurredAt);
+    pickedAt.set(key, at);
   }
 
   return Array.from(byKey.values()).sort(

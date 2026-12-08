@@ -72,6 +72,27 @@ describe("entry suggestions", () => {
     expect(suggestion.amount).toBe(12.5);
   });
 
+  it("prefers the newest manual entry over a newer synced payment", () => {
+    const manual = expense("Grab", null, "2026-11-01T10:00:00.000Z");
+    const synced = {
+      ...expense("Grab", SYNCED_ID, "2026-12-05T10:00:00.000Z"),
+      tags: [],
+      lines: [line("asset", "bybit", 3), line("income", "Cashback", -3)],
+    };
+    for (const order of [
+      [manual, synced],
+      [synced, manual],
+    ]) {
+      const [suggestion] = buildEntrySuggestions(order);
+      expect(suggestion).toMatchObject({
+        kind: "expense",
+        amount: 12.5,
+        tags: ["food"],
+        count: 2,
+      });
+    }
+  });
+
   it("skips CSV imports", () => {
     expect(
       buildEntrySuggestions([expense("Grab", "csv:wise:abc")]),
