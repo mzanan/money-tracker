@@ -288,6 +288,18 @@ export function formatStat(amount: number, code: string): string {
     : full;
 }
 
+export function formatSignedStat(
+  amount: number,
+  code: string,
+  sign: "+" | "-",
+): { full: string; compact: string } {
+  const prefix = roundForDisplay(Math.abs(amount), code) === 0 ? "" : sign;
+  return {
+    full: `${prefix}${formatMoney(amount, code)}`,
+    compact: `${prefix}${formatStat(amount, code)}`,
+  };
+}
+
 export function formatSignedOrNull(
   amount: number,
   code: string,
