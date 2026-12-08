@@ -26,7 +26,7 @@ export function PeriodNav({
     <div className="flex items-center gap-0.5">
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-sm-touch"
         onClick={() => onShift(-1)}
         disabled={!canPrev}
         aria-label={prevLabel}
@@ -43,7 +43,7 @@ export function PeriodNav({
       </span>
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-sm-touch"
         onClick={() => onShift(1)}
         disabled={!canNext}
         aria-label={nextLabel}

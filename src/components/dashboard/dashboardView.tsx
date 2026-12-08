@@ -51,7 +51,7 @@ export function DashboardView({
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-sm-touch"
             aria-label="Previous month"
             disabled={!v.hasOlder}
             onClick={() => v.shiftMonth(-1)}
@@ -63,7 +63,7 @@ export function DashboardView({
           </span>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-sm-touch"
             aria-label="Next month"
             disabled={!v.hasNewer}
             onClick={() => v.shiftMonth(1)}
