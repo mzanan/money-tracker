@@ -1,8 +1,7 @@
 "use client";
 
-import { getDeviceTimezone } from "@/lib/dates";
-
 import { createStrictContext } from "./createStrictContext";
+import { DeviceTimezoneProvider, useDeviceTimezone } from "./useDeviceTimezone";
 import { useDeviceTimezoneCookie } from "./useDeviceTimezoneCookie";
 
 import type { ClientSettings } from "@/types/db";
@@ -14,18 +13,23 @@ export { useSettings };
 
 export function SettingsProvider({
   value,
+  serverTimezone,
   children,
 }: {
   value: ClientSettings;
+  serverTimezone: string;
   children: React.ReactNode;
 }) {
   useDeviceTimezoneCookie();
   return (
-    <SettingsValueProvider value={value}>{children}</SettingsValueProvider>
+    <DeviceTimezoneProvider serverTimezone={serverTimezone}>
+      <SettingsValueProvider value={value}>{children}</SettingsValueProvider>
+    </DeviceTimezoneProvider>
   );
 }
 
 export function useTimezone(): string {
   const settings = useSettings();
-  return settings.timezone ?? getDeviceTimezone();
+  const deviceTimezone = useDeviceTimezone();
+  return settings.timezone ?? deviceTimezone;
 }

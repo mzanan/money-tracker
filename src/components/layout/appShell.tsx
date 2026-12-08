@@ -21,6 +21,7 @@ import {
 import { getUserSettings } from "@/lib/data/userSettings";
 import {
   readDayTotalsInAccountCookie,
+  readDeviceTimezoneCookie,
   readHideAmountsCookie,
 } from "@/lib/preferences.server";
 import type { SessionUser } from "@/lib/session";
@@ -39,6 +40,7 @@ export async function AppShell({
     accountLabels,
     accountCurrencies,
     heldAccounts,
+    deviceTimezone,
   ] = await Promise.all([
     getUserSettings(user.id),
     readHideAmountsCookie(),
@@ -46,6 +48,7 @@ export async function AppShell({
     getAccountLabels(user.id),
     getAccountCurrencies(user.id),
     getHeldAccounts(user.id),
+    readDeviceTimezoneCookie(),
   ]);
 
   if (!settings || !settings.onboarded_at) {
@@ -53,7 +56,7 @@ export async function AppShell({
   }
 
   return (
-    <SettingsProvider value={settings}>
+    <SettingsProvider value={settings} serverTimezone={deviceTimezone}>
       <AccountLabelsProvider value={accountLabels}>
         <AccountCurrenciesProvider value={accountCurrencies}>
           <HeldAccountsProvider value={heldAccounts}>

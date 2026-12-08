@@ -11,9 +11,8 @@ import {
   formatAmount,
   formatMoney,
   formatSignedOrNull,
-  formatStat,
-  isNegligible,
-  roundForDisplay,
+  formatSignedStat,
+  formatSignedStatOrNull,
 } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
 import { excludeCanceledPairs } from "@/lib/ledger/canceledPairs";
@@ -151,6 +150,11 @@ export function useBalanceHero({
     [pendingMovements, scope, displayCurrency, ratesByDate, today],
   );
 
+  const totalSigned = formatAmount(total, displayCurrency, { signed: true });
+  const monthSigned = formatMoney(monthTotals.net, displayCurrency, {
+    signed: true,
+  });
+
   return {
     displayCurrency,
     pendingText: pendingHint(pending, displayCurrency),
@@ -163,31 +167,21 @@ export function useBalanceHero({
     heldOpen,
     setHeldOpen,
     monthTotals,
-    incomeStat: {
-      full: `+${formatMoney(monthTotals.income, displayCurrency)}`,
-      compact: `+${formatStat(monthTotals.income, displayCurrency)}`,
-    },
-    expenseStat: {
-      full: `-${formatMoney(monthTotals.expense, displayCurrency)}`,
-      compact: `-${formatStat(monthTotals.expense, displayCurrency)}`,
-    },
-    totalPositive: roundForDisplay(total, displayCurrency) >= 0,
-    totalSigned: formatAmount(total, displayCurrency, { signed: true }),
+    incomeStat: formatSignedStat(monthTotals.income, displayCurrency, "in"),
+    expenseStat: formatSignedStat(monthTotals.expense, displayCurrency, "out"),
+    totalPositive: !totalSigned.startsWith("-"),
+    totalSigned,
     showBase,
     totalInBase:
       totalBase === null ? null : formatSignedOrNull(totalBase, base),
-    incomeInBase:
-      monthBase && !isNegligible(monthBase.income)
-        ? `+${formatStat(monthBase.income, base)}`
-        : null,
-    expenseInBase:
-      monthBase && !isNegligible(monthBase.expense)
-        ? `-${formatStat(monthBase.expense, base)}`
-        : null,
+    incomeInBase: monthBase
+      ? formatSignedStatOrNull(monthBase.income, base, "in")
+      : null,
+    expenseInBase: monthBase
+      ? formatSignedStatOrNull(monthBase.expense, base, "out")
+      : null,
     netInBase: monthBase ? formatSignedOrNull(monthBase.net, base) : null,
-    monthPositive: monthTotals.net >= 0,
-    monthSigned: formatMoney(monthTotals.net, displayCurrency, {
-      signed: true,
-    }),
+    monthPositive: !monthSigned.startsWith("-"),
+    monthSigned,
   };
 }
