@@ -163,6 +163,14 @@ export function useBalanceHero({
     heldOpen,
     setHeldOpen,
     monthTotals,
+    incomeStat: {
+      full: `+${formatMoney(monthTotals.income, displayCurrency)}`,
+      compact: `+${formatStat(monthTotals.income, displayCurrency)}`,
+    },
+    expenseStat: {
+      full: `-${formatMoney(monthTotals.expense, displayCurrency)}`,
+      compact: `-${formatStat(monthTotals.expense, displayCurrency)}`,
+    },
     totalPositive: roundForDisplay(total, displayCurrency) >= 0,
     totalSigned: formatAmount(total, displayCurrency, { signed: true }),
     showBase,
