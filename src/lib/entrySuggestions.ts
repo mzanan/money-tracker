@@ -1,6 +1,8 @@
+import { SYNCED_DEFAULT_NOTE } from "@/lib/constants/sync";
 import {
   isFeeExternalId,
   isManualEntryExternalId,
+  isSyncedExternalId,
 } from "@/lib/externalIds";
 import { toInputDigits } from "@/lib/currency";
 import { movementType, principalAssetLines } from "@/lib/ledger/movements";
@@ -12,28 +14,28 @@ export interface EntrySuggestion {
   key: string;
   note: string;
   kind: TransactionKind;
-  amount: number;
+  amount: number | null;
   currency: string;
   tags: string[];
   source: string;
   count: number;
 }
 
-function suggestibleFlow(movement: Movement) {
+function suggestibleFlow(movement: Movement, note: string) {
   const kind = movementType(movement);
   if (kind !== "expense" && kind !== "income") return null;
-  if (
-    !movement.externalRefs.every(
-      (ref) =>
-        isFeeExternalId(ref.externalId) ||
-        isManualEntryExternalId(ref.externalId),
-    )
-  ) {
-    return null;
+  let synced = false;
+  for (const { externalId } of movement.externalRefs) {
+    if (isFeeExternalId(externalId) || isManualEntryExternalId(externalId)) {
+      continue;
+    }
+    if (!isSyncedExternalId(externalId)) return null;
+    synced = true;
   }
+  if (synced && SYNCED_DEFAULT_NOTE.test(note)) return null;
   const assets = principalAssetLines(movement);
   if (assets.length !== 1) return null;
-  return { kind, line: assets[0] };
+  return { kind, line: assets[0], synced };
 }
 
 export function buildEntrySuggestions(
@@ -45,7 +47,7 @@ export function buildEntrySuggestions(
   for (const movement of movements) {
     const note = movement.note?.trim();
     if (!note) continue;
-    const flow = suggestibleFlow(movement);
+    const flow = suggestibleFlow(movement, note);
     if (!flow) continue;
     const key = suggestionKey(note);
     const existing = byKey.get(key);
@@ -58,7 +60,7 @@ export function buildEntrySuggestions(
       key,
       note,
       kind: flow.kind,
-      amount: Math.abs(flow.line.amount),
+      amount: flow.synced ? null : Math.abs(flow.line.amount),
       currency: flow.line.currency,
       tags: movement.tags.slice(0, MAX_TAGS_PER_TRANSACTION),
       source: flow.line.key,
@@ -95,9 +97,10 @@ export function suggestionAmountFill(
   }: { amount: string; filledAmount: string | null; currencies: string[] },
 ): { amount: string; currency: string | null } | null {
   if (amount !== "" && amount !== filledAmount) return null;
-  const digits = currencies.includes(suggestion.currency)
-    ? toInputDigits(suggestion.amount, suggestion.currency)
-    : "";
+  const digits =
+    suggestion.amount !== null && currencies.includes(suggestion.currency)
+      ? toInputDigits(suggestion.amount, suggestion.currency)
+      : "";
   return { amount: digits, currency: digits ? suggestion.currency : null };
 }
 
