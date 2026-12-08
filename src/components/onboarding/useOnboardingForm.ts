@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
 import { saveOnboarding } from "@/lib/actions/settings";
-import { getDeviceTimezone } from "@/lib/dates";
 
 export type Step = 1 | 2;
 
@@ -18,7 +18,7 @@ export function useOnboardingForm() {
   const [tz, setTz] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const deviceTz = getDeviceTimezone();
+  const deviceTz = useDeviceTimezone();
 
   function toggle(code: string) {
     const isRemoving = selected.includes(code);

@@ -228,6 +228,10 @@ export function isValidTimezone(timezone: string): boolean {
   }
 }
 
+export function subscribeDeviceTimezone(): () => void {
+  return () => undefined;
+}
+
 export function getDeviceTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

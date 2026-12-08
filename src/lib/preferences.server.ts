@@ -18,13 +18,17 @@ export async function readDayTotalsInAccountCookie(): Promise<boolean> {
   return jar.get(DAY_TOTALS_COOKIE)?.value === DAY_TOTALS_ACCOUNT;
 }
 
+export async function readDeviceTimezoneCookie(): Promise<string> {
+  const jar = await cookies();
+  const device = jar.get(TIMEZONE_COOKIE)?.value;
+  return device && isValidTimezone(device) ? device : "UTC";
+}
+
 export async function resolveTimezone(
   saved: string | null | undefined,
 ): Promise<string> {
   if (saved) return saved;
-  const jar = await cookies();
-  const device = jar.get(TIMEZONE_COOKIE)?.value;
-  return device && isValidTimezone(device) ? device : "UTC";
+  return readDeviceTimezoneCookie();
 }
 
 export async function userToday(

@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
 import { updateSettings } from "@/lib/actions/settings";
-import { getDeviceTimezone } from "@/lib/dates";
 
 export function useSettingsForm() {
   const settings = useSettings();
@@ -51,7 +51,7 @@ export function useSettingsForm() {
     base !== settings.base_currency ||
     (tz.trim() || null) !== settings.timezone;
 
-  const deviceTz = getDeviceTimezone();
+  const deviceTz = useDeviceTimezone();
 
   return {
     selected,
