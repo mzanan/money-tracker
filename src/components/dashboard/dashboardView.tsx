@@ -218,12 +218,12 @@ export function DashboardView({
             </div>
           </div>
           <ul className="grid gap-2">
-            {v.cashBalances.map(({ currency, balance }) => (
+            {v.cashBalances.map(({ currency, name, balance }) => (
               <li
                 key={currency}
                 className="flex items-baseline justify-between gap-3 text-sm"
               >
-                <span className="font-medium">{currency}</span>
+                <span className="font-medium">{name}</span>
                 <span
                   className={cn(
                     "font-semibold tabular-nums",

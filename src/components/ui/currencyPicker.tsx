@@ -72,7 +72,6 @@ export function CurrencyPicker({
                   {currency.code}
                 </span>
                 <span className="flex-1 truncate">{currency.name}</span>
-                <span className="text-muted-foreground">{currency.symbol}</span>
               </button>
             );
           })

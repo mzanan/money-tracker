@@ -102,7 +102,7 @@ function withdrawalConversion(
   const { converted, fee } = charge;
 
   const base = input.note?.trim() || "ATM withdrawal";
-  const note = `${base} · ${formatMoney(input.receivedAmount, input.receivedCurrency, { showCode: true })}`;
+  const note = `${base} · ${formatMoney(input.receivedAmount, input.receivedCurrency)}`;
   const money = { amount: converted, currency: input.chargedCurrency };
   return {
     ok: true,

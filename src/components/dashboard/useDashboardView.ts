@@ -6,6 +6,7 @@ import { format, parse } from "date-fns";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import { todayInTz } from "@/lib/dates";
+import { getCurrency } from "@/lib/constants/currencies";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { UNTAGGED_LABEL } from "@/lib/constants/tags";
 import {
@@ -201,7 +202,11 @@ export function useDashboardView({
       }
     }
     return Array.from(byCurrency.entries())
-      .map(([currency, balance]) => ({ currency, balance }))
+      .map(([currency, balance]) => ({
+        currency,
+        name: getCurrency(currency).name,
+        balance,
+      }))
       .filter(({ balance }) => Math.abs(balance) >= 0.01)
       .sort((a, b) => a.currency.localeCompare(b.currency));
   }, [lifetimeMovements]);

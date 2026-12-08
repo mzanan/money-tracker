@@ -4,7 +4,9 @@ import { Avatar } from "@/components/transactions/avatar";
 import { MiniStat } from "@/components/transactions/miniStat";
 import { ListRow } from "@/components/ui/listRow";
 import { Surface } from "@/components/ui/surface";
-import { formatMoney, kindSign } from "@/lib/currency";
+import { formatAmount, formatMoney, kindSign } from "@/lib/currency";
+
+import { AmountWithCode } from "@/components/ui/amountWithCode";
 import { ROW_STAGGER_MS, enterUpClasses, staggerDelay } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -34,12 +36,21 @@ export function LandingPreview({ firstStep }: { firstStep: number }) {
             className="text-muted-foreground text-sm tabular-nums"
           />
         </div>
-        <Ticker
-          items={preview.months.map((month) =>
-            formatMoney(month.balance, preview.currency, { signed: true }),
-          )}
-          className="font-heading block text-[clamp(2rem,9vw,2.75rem)] leading-[1.05] font-semibold tracking-tight tabular-nums"
-        />
+        <p className="font-heading text-[clamp(2rem,9vw,2.75rem)] leading-[1.05] font-semibold tracking-tight tabular-nums">
+          <AmountWithCode
+            amount={
+              <Ticker
+                items={preview.months.map((month) =>
+                  formatAmount(month.balance, preview.currency, {
+                    signed: true,
+                  }),
+                )}
+                className="align-bottom"
+              />
+            }
+            code={preview.currency}
+          />
+        </p>
         <div className="border-border mt-9 grid grid-cols-2 gap-3 border-t pt-6">
           <MiniStat
             label="In"

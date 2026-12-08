@@ -6,7 +6,7 @@ import { labelForSource } from "@/lib/constants/sources";
 import type { CandidateMatch, EditableItem } from "@/lib/imageExtract";
 import { cn } from "@/lib/utils";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
-import { formatMoneyWithCode, kindSign } from "@/lib/currency";
+import { formatMoney, kindSign } from "@/lib/currency";
 
 export function DuplicateCandidates({
   candidates,
@@ -38,7 +38,7 @@ export function DuplicateCandidates({
             </span>
             <span className="shrink-0 font-mono">
               {kindSign(match.kind)}
-              {mask(formatMoneyWithCode(match.amount, match.currency))}
+              {mask(formatMoney(match.amount, match.currency))}
             </span>
           </div>
           <ChoiceButton

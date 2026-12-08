@@ -8,7 +8,6 @@ export function HeroAmountField({
   value,
   onChange,
   currency,
-  symbol,
   currencies,
   onCurrencyChange,
   autoFocus,
@@ -17,19 +16,12 @@ export function HeroAmountField({
   value: string;
   onChange: (value: string) => void;
   currency: string;
-  symbol: string;
   currencies: string[];
   onCurrencyChange: (value: string) => void;
   autoFocus?: boolean;
 }) {
   return (
     <div className="bg-surface-2 focus-within:ring-ring/50 flex h-16 items-center gap-2 rounded-xl px-4 transition-shadow focus-within:ring-3">
-      <label
-        htmlFor={id}
-        className="text-muted-foreground shrink-0 text-2xl tabular-nums"
-      >
-        {symbol}
-      </label>
       <AmountInput
         id={id}
         data-autofocus={autoFocus || undefined}

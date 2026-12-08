@@ -1,5 +1,5 @@
 import type { RecurringPayment } from "@/types/db";
-import { formatMoneyWithCode, toPlainDigits } from "@/lib/currency";
+import { formatMoney, toPlainDigits } from "@/lib/currency";
 
 const PRODID = "-//money-tracker//Reminders//EN";
 
@@ -53,7 +53,7 @@ function rrule(reminder: RecurringPayment): string | null {
 function describe(reminder: RecurringPayment): string {
   const parts: string[] = [];
   if (reminder.amount != null && reminder.currency) {
-    parts.push(formatMoneyWithCode(reminder.amount, reminder.currency));
+    parts.push(formatMoney(reminder.amount, reminder.currency));
   } else if (reminder.amount != null) {
     parts.push(toPlainDigits(reminder.amount));
   }

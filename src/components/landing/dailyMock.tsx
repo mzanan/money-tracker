@@ -1,4 +1,6 @@
-import { formatMoney } from "@/lib/currency";
+import { formatAmount, formatMoney } from "@/lib/currency";
+
+import { AmountWithCode } from "@/components/ui/amountWithCode";
 import { BAR_STAGGER_MS, staggerDelay } from "@/lib/motion";
 
 import landingCopy from "./landing.json";
@@ -12,7 +14,7 @@ export function DailyMock() {
       <div>
         <span className="text-eyebrow">{mock.spentLabel}</span>
         <p className="font-heading text-4xl font-semibold tracking-tight tabular-nums">
-          {formatMoney(mock.spent, "USD")}
+          <AmountWithCode amount={formatAmount(mock.spent, "USD")} code="USD" />
         </p>
       </div>
       <div className="flex flex-1 items-end gap-1.5">

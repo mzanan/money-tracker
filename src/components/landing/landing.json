@@ -83,7 +83,7 @@
   "mocks": {
     "currency": {
       "rateLabel": "Live rate",
-      "rates": ["₫26,100", "₫26,342", "₫25,987"],
+      "rates": ["26,100 VND", "26,342 VND", "25,987 VND"],
       "lockedLabel": "Locked on the day",
       "rows": [
         {
@@ -92,7 +92,7 @@
           "amount": 95000,
           "currency": "VND",
           "converted": 3.64,
-          "rate": "₫26,100 · Sep 12"
+          "rate": "26,100 VND · Sep 12"
         },
         {
           "source": "Revolut",
@@ -100,7 +100,7 @@
           "amount": 1200000,
           "currency": "VND",
           "converted": 45.98,
-          "rate": "₫26,098 · Sep 3"
+          "rate": "26,098 VND · Sep 3"
         },
         {
           "source": "Bybit",
@@ -108,7 +108,7 @@
           "amount": 3150,
           "currency": "THB",
           "converted": 93.2,
-          "rate": "฿33.80 · Aug 28"
+          "rate": "33.80 THB · Aug 28"
         }
       ]
     },
