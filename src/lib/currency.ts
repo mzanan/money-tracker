@@ -158,17 +158,25 @@ export function formatAmount(
   const decimals = currencyDisplayDecimals(code);
   const maxDecimals = options.precise ? currencyScaleOrDefault(code) : decimals;
   const abs = Math.abs(amount);
-  const num = new Intl.NumberFormat(
-    "en-US",
-    options.compact
-      ? abs > 0 && abs < 1
-        ? { maximumSignificantDigits: 2 }
-        : { notation: "compact", maximumFractionDigits: abs >= 1000 ? 1 : 0 }
-      : { minimumFractionDigits: decimals, maximumFractionDigits: maxDecimals },
-  ).format(abs);
-  const negative = amount < 0 && roundForDisplay(abs, code) !== 0;
-  const sign = negative ? "-" : options.signed ? "+" : "";
+  const plain = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: maxDecimals,
+  }).format(abs);
+  if (!/[1-9]/.test(plain)) return options.compact ? "0" : plain;
+  const num = options.compact
+    ? new Intl.NumberFormat(
+        "en-US",
+        abs < 1
+          ? { maximumSignificantDigits: 2 }
+          : { notation: "compact", maximumFractionDigits: abs >= 1000 ? 1 : 0 },
+      ).format(abs)
+    : plain;
+  const sign = amount < 0 ? "-" : options.signed ? "+" : "";
   return `${sign}${num}`;
+}
+
+export function displaysAsZero(amount: number, code: string): boolean {
+  return !/[1-9]/.test(formatAmount(amount, code));
 }
 
 export function formatMoney(
@@ -278,25 +286,28 @@ export function isNegligible(amount: number): boolean {
 const STAT_MAX_CHARS = 9;
 const STAT_COMPACT_FROM = 1_000_000;
 
-export function formatStat(amount: number, code: string): string {
-  const full = formatMoney(amount, code);
+export function formatStat(
+  amount: number,
+  code: string,
+  options: Pick<FormatOptions, "signed"> = {},
+): string {
+  const unsigned = formatMoney(Math.abs(amount), code);
   const large =
     currencyDisplayDecimals(code) === 0 &&
     Math.abs(amount) >= STAT_COMPACT_FROM;
-  return large || full.length > STAT_MAX_CHARS
-    ? formatMoney(amount, code, { compact: true })
-    : full;
+  const compact = large || unsigned.length > STAT_MAX_CHARS;
+  return formatMoney(amount, code, { ...options, compact });
 }
 
 export function formatSignedStat(
   amount: number,
   code: string,
-  sign: "+" | "-",
+  direction: "in" | "out",
 ): { full: string; compact: string } {
-  const prefix = roundForDisplay(Math.abs(amount), code) === 0 ? "" : sign;
+  const value = direction === "out" ? -amount : amount;
   return {
-    full: `${prefix}${formatMoney(amount, code)}`,
-    compact: `${prefix}${formatStat(amount, code)}`,
+    full: formatMoney(value, code, { signed: true }),
+    compact: formatStat(value, code, { signed: true }),
   };
 }
 
@@ -304,7 +315,17 @@ export function formatSignedOrNull(
   amount: number,
   code: string,
 ): string | null {
-  return isNegligible(amount)
+  return displaysAsZero(amount, code)
     ? null
     : formatMoney(amount, code, { signed: true });
+}
+
+export function formatSignedStatOrNull(
+  amount: number,
+  code: string,
+  direction: "in" | "out",
+): string | null {
+  return displaysAsZero(amount, code)
+    ? null
+    : formatSignedStat(amount, code, direction).compact;
 }
