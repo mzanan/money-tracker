@@ -42,10 +42,12 @@ export function EntrySuggestionList({
                 className="w-full min-w-0 text-sm"
               >
                 <span className="min-w-0 truncate">{suggestion.note}</span>
-                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                  {kindSign(suggestion.kind)}
-                  {formatMoney(suggestion.amount, suggestion.currency)}
-                </span>
+                {suggestion.amount !== null && (
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    {kindSign(suggestion.kind)}
+                    {formatMoney(suggestion.amount, suggestion.currency)}
+                  </span>
+                )}
               </TappableRow>
             </li>
           ))}

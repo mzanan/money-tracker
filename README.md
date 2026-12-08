@@ -352,12 +352,16 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
 - **Categorías**: free-text, opcional, con autocomplete (datalist) de las
   recientes.
 - **Sugerencias de descripción** (QuickAdd y formulario de edición, duplicar y
-  pagar): al escribir la descripción se ofrecen hasta 4 entradas manuales
-  previas (`src/lib/entrySuggestions.ts`, sin IA). Elegir una completa la
+  pagar): al escribir la descripción se ofrecen hasta 4 entradas previas
+  (`src/lib/entrySuggestions.ts`, sin IA): manuales y pagos sincronizados de
+  Bybit cuya descripción se cambió (las que siguen empezando con "Bybit" no
+  cuentan). Si una descripción existe a mano y sincronizada, manda la última
+  manual; una sugerencia que viene solo de pagos sincronizados no completa
+  monto ni moneda. Elegir una completa la
   descripción; el tipo, salvo en filas bloqueadas, transacciones existentes y
   pagos de recordatorios; monto, moneda y tags solo si están vacíos o los puso
   una sugerencia anterior, y la moneda solo si la cuenta la acepta. Nunca cambia
-  la cuenta. Excluye transferencias, retiros, fees, CSV y filas sincronizadas.
+  la cuenta. Excluye transferencias, retiros, fees y CSV.
 - **Dos capas de aislamiento**: cada query pasa por `forUser(userId)`, que
   filtra `user_id`, y Postgres aplica Row-Level Security con el mismo dueño.
 

@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 
+import { SYNCED_DEFAULT_NOTE } from "@/lib/constants/sync";
+
 import type { IntegrationCreds, NormalizedTx } from "./index";
 
 export const BYBIT_API = "https://api.bybit.com";
@@ -170,14 +172,14 @@ function describe(row: FundingHistoryRow): string {
   // Renames win over descriptionEn — they're explicit user-facing labels.
   if (busi && LABEL_RENAMES[busi]) {
     const renamed = LABEL_RENAMES[busi];
-    return /^bybit\b/i.test(renamed) ? renamed : `Bybit ${renamed}`;
+    return SYNCED_DEFAULT_NOTE.test(renamed) ? renamed : `Bybit ${renamed}`;
   }
 
   // Otherwise prefer descriptionEn when it's more specific than busi
   // (e.g., busi="Earn" + detail="Easy Earn | Flexible Interest Distribution").
   const raw =
     detail && (!busi || detail.length > busi.length) ? detail : busi || "movement";
-  return /^bybit\b/i.test(raw) ? raw : `Bybit ${raw}`;
+  return SYNCED_DEFAULT_NOTE.test(raw) ? raw : `Bybit ${raw}`;
 }
 
 function externalIdFor(row: FundingHistoryRow): string {
