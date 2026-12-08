@@ -36,6 +36,7 @@ import {
   saveIntegrationSchema,
   type SaveIntegrationInput,
 } from "@/lib/schemas/integration";
+import { AUTO_SYNC_MIN_INTERVAL_MS } from "@/lib/constants/sync";
 import { getUser } from "@/lib/session";
 import type { ApiIntegrationUpdate, IntegrationProvider } from "@/types/db";
 
@@ -306,8 +307,6 @@ export async function syncIntegration(
   void skippedNoRate;
   return { ok: true, data: { imported, skipped, absorbed } };
 }
-
-const AUTO_SYNC_MIN_INTERVAL_MS = 15 * 60 * 1000;
 
 export async function autoSyncIntegrations(): Promise<
   ActionResult<{ imported: number }>

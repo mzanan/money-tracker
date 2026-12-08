@@ -4,18 +4,13 @@ import { useEffect } from "react";
 
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
-import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
-import { syncIntegration } from "@/lib/actions/integrations";
 import {
   homeHiddenSources,
-  kindOfSource,
   resolveSourceLabel,
   tabSourcesFrom,
   withoutArchived,
 } from "@/lib/constants/sources";
-import { syncSummary } from "@/lib/syncSummary";
-import type { IntegrationProvider } from "@/types/db";
 
 export function useSourceFilter({
   sources,
@@ -28,8 +23,6 @@ export function useSourceFilter({
 }) {
   const settings = useSettings();
   const accountLabels = useAccountLabels();
-  const { run, pending } = useServerAction();
-  const kind = selected === "all" ? null : kindOfSource(selected);
 
   const heldSources = useHeldSources();
   const hiddenSources = homeHiddenSources(
@@ -49,19 +42,9 @@ export function useSourceFilter({
     return resolveSourceLabel(source, accountLabels);
   }
 
-  function handleSync() {
-    if (kind !== "api") return;
-    run(() => syncIntegration(selected as IntegrationProvider), {
-      success: (data) => syncSummary(labelOf(selected), data),
-    });
-  }
-
   return {
-    kind,
-    pending,
     allTabSources,
     tabSources,
     labelOf,
-    handleSync,
   };
 }

@@ -141,13 +141,26 @@ export function BalanceHero({
           >
             <AmountWithCode amount={mask(totalSigned)} code={displayCurrency} />
           </p>
-          {pendingText && <BalanceHint text={mask(pendingText)} />}
-          {heldText && (
-            <BalanceHint
-              text={mask(heldText)}
-              onClick={() => setHeldOpen(true)}
-            />
-          )}
+          <div className="flex min-h-10 flex-col items-start">
+            {pendingText && <BalanceHint text={mask(pendingText)} />}
+            {heldText && (
+              <BalanceHint
+                text={mask(heldText)}
+                onClick={() => setHeldOpen(true)}
+              />
+            )}
+            {showBase && (
+              <p className="mt-1 h-4">
+                {totalInBase && (
+                  <RateEstimate
+                    value={mask(totalInBase)}
+                    showRate={false}
+                    variant="hint"
+                  />
+                )}
+              </p>
+            )}
+          </div>
           <OnHoldDrawer
             rows={heldRows}
             movements={lifetimeMovements}
@@ -155,17 +168,6 @@ export function BalanceHero({
             open={heldOpen}
             onOpenChange={setHeldOpen}
           />
-          {showBase && (
-            <p className="mt-1 h-4">
-              {totalInBase && (
-                <RateEstimate
-                  value={mask(totalInBase)}
-                  showRate={false}
-                  variant="hint"
-                />
-              )}
-            </p>
-          )}
 
           <div className="border-border mt-9 border-t pt-6">
             <div className="grid grid-cols-2 gap-3">

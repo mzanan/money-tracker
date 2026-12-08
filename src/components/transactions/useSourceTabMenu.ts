@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useDeferredMenuAction } from "@/hooks/useDeferredMenuAction";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
@@ -12,6 +14,7 @@ export function useSourceTabMenu(
   const settings = useSettings();
   const { run, pending } = useServerAction();
   const runAfterMenuClose = useDeferredMenuAction();
+  const router = useRouter();
 
   const onWithdraw = cashActions?.onWithdraw;
   const onExchange = cashActions?.onExchange;
@@ -37,5 +40,7 @@ export function useSourceTabMenu(
     pending,
     openWithdraw: onWithdraw ? () => runAfterMenuClose(onWithdraw) : undefined,
     openExchange: onExchange ? () => runAfterMenuClose(onExchange) : undefined,
+    openReimport: () =>
+      runAfterMenuClose(() => router.push("/settings?tab=accounts")),
   };
 }
