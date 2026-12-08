@@ -42,7 +42,11 @@ export function TextAction({
   );
   if (!compact || label === undefined) return button;
   return (
-    <Tooltip>
+    <Tooltip
+      onOpenChange={(open, details) => {
+        if (open && details.reason === "trigger-focus") details.cancel();
+      }}
+    >
       <TooltipTrigger render={button} />
       <TooltipContent>{props["aria-label"] ?? label}</TooltipContent>
     </Tooltip>
