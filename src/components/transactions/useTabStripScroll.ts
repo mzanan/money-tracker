@@ -1,14 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
+import { preferredScrollBehavior } from "@/lib/motion";
 import {
   tabStripRevealOffset,
   tabStripScrollEdges,
   tabStripScrollStep,
 } from "@/lib/tabStripOverflow";
-
-const REVEAL_MARGIN = 56;
 
 export function useTabStripScroll({
   scrollerRef,
@@ -64,26 +63,23 @@ export function useTabStripScroll({
     const target = tabStripRevealOffset({
       scrollLeft: scroller.scrollLeft,
       clientWidth: scroller.clientWidth,
-      itemStart:
-        item.left - scroller.getBoundingClientRect().left + scroller.scrollLeft,
+      scrollerLeft: scroller.getBoundingClientRect().left,
+      itemLeft: item.left,
       itemWidth: item.width,
-      margin: REVEAL_MARGIN,
     });
-    if (target !== null)
-      scroller.scrollTo({ left: target, behavior: "smooth" });
+    if (target !== null) {
+      scroller.scrollTo({ left: target, behavior: preferredScrollBehavior() });
+    }
   }, [scrollerRef, contentRef, selected, tabsSignature]);
 
-  const scrollBy = useCallback(
-    (direction: 1 | -1) => {
-      const scroller = scrollerRef.current;
-      if (!scroller) return;
-      scroller.scrollBy({
-        left: direction * tabStripScrollStep(scroller.clientWidth),
-        behavior: "smooth",
-      });
-    },
-    [scrollerRef],
-  );
+  function scrollBy(direction: 1 | -1) {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollBy({
+      left: direction * tabStripScrollStep(scroller.clientWidth),
+      behavior: preferredScrollBehavior(),
+    });
+  }
 
   return {
     ...edges,

@@ -9,8 +9,7 @@ import { SourceTab } from "./sourceTab";
 import { SourceTabMenu } from "./sourceTabMenu";
 import { TabStripArrow } from "./tabStripArrow";
 import { useSourceFilter } from "./useSourceFilter";
-import { useTabStripOverflow } from "./useTabStripOverflow";
-import { useTabStripScroll } from "./useTabStripScroll";
+import { useTabStrip } from "./useTabStrip";
 
 interface Props {
   sources: string[];
@@ -40,13 +39,8 @@ export function SourceFilter({
     accountLabelRef,
     importLabelRef,
     compact,
-  } = useTabStripOverflow();
-  const scroll = useTabStripScroll({
-    scrollerRef,
-    contentRef,
-    selected,
-    tabs: tabSources,
-  });
+    scroll,
+  } = useTabStrip({ selected, tabs: tabSources });
   const cash = useCashActionDrawer();
   const cashActions = {
     onWithdraw: withdrawalSources.length > 0 ? cash.openWithdraw : undefined,
