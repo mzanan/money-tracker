@@ -7,8 +7,10 @@ import { AddAccountTab } from "./addAccountTab";
 import { ImportFromImage } from "./importFromImage";
 import { SourceTab } from "./sourceTab";
 import { SourceTabMenu } from "./sourceTabMenu";
+import { TabStripArrow } from "./tabStripArrow";
 import { useSourceFilter } from "./useSourceFilter";
 import { useTabStripOverflow } from "./useTabStripOverflow";
+import { useTabStripScroll } from "./useTabStripScroll";
 
 interface Props {
   sources: string[];
@@ -39,6 +41,12 @@ export function SourceFilter({
     importLabelRef,
     compact,
   } = useTabStripOverflow();
+  const scroll = useTabStripScroll({
+    scrollerRef,
+    contentRef,
+    selected,
+    tabs: tabSources,
+  });
   const cash = useCashActionDrawer();
   const cashActions = {
     onWithdraw: withdrawalSources.length > 0 ? cash.openWithdraw : undefined,
@@ -51,36 +59,48 @@ export function SourceFilter({
         ref={rowRef}
         className="border-border/60 -mx-4 flex min-w-0 flex-1 border-b sm:mx-0"
       >
-        <div
-          ref={scrollerRef}
-          className="min-w-0 scrollbar-none overflow-x-auto overflow-y-hidden pl-4 sm:pl-0"
-        >
-          <div ref={contentRef} role="tablist" className="flex w-max gap-5">
-            <SourceTab
-              selected={selected === "all"}
-              onClick={() => onChange("all")}
-              menu={<SourceTabMenu source="all" label="All" />}
-            >
-              All
-            </SourceTab>
-            {tabSources.map((src) => (
+        <div className="relative min-w-0">
+          <div
+            ref={scrollerRef}
+            className="scrollbar-none overflow-x-auto overflow-y-hidden pl-4 sm:pl-0"
+          >
+            <div ref={contentRef} role="tablist" className="flex w-max gap-5">
               <SourceTab
-                key={src}
-                selected={selected === src}
-                onClick={() => onChange(src)}
-                menu={
-                  <SourceTabMenu
-                    source={src}
-                    label={labelOf(src)}
-                    cashActions={src === "manual" ? cashActions : undefined}
-                    reimport={csvSources.includes(src)}
-                  />
-                }
+                selected={selected === "all"}
+                onClick={() => onChange("all")}
+                menu={<SourceTabMenu source="all" label="All" />}
               >
-                {labelOf(src)}
+                All
               </SourceTab>
-            ))}
+              {tabSources.map((src) => (
+                <SourceTab
+                  key={src}
+                  selected={selected === src}
+                  onClick={() => onChange(src)}
+                  menu={
+                    <SourceTabMenu
+                      source={src}
+                      label={labelOf(src)}
+                      cashActions={src === "manual" ? cashActions : undefined}
+                      reimport={csvSources.includes(src)}
+                    />
+                  }
+                >
+                  {labelOf(src)}
+                </SourceTab>
+              ))}
+            </div>
           </div>
+          <TabStripArrow
+            direction="back"
+            visible={scroll.canScrollBack}
+            onClick={scroll.scrollBack}
+          />
+          <TabStripArrow
+            direction="forward"
+            visible={scroll.canScrollForward}
+            onClick={scroll.scrollForward}
+          />
         </div>
         <div
           ref={actionsRef}
