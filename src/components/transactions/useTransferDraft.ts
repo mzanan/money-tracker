@@ -16,7 +16,11 @@ import {
   creditedPreview,
   clampCreditDate,
   parseFeeDrafts,
+  sentPreview,
+  transferSideCurrencies,
 } from "@/lib/transfer";
+
+import type { TransactionKind } from "@/types/db";
 
 import type { FeeDraft } from "./transferFeeFields";
 
@@ -29,6 +33,7 @@ export function useTransferDraft({
   sentOn,
   active,
   pendingAllowed = true,
+  txKind = "expense",
 }: {
   txSource: string;
   txCurrency: string;
@@ -36,6 +41,7 @@ export function useTransferDraft({
   sentOn: string;
   active: boolean;
   pendingAllowed?: boolean;
+  txKind?: TransactionKind;
 }) {
   const { data: ratesData } = useRates();
   const accountCurrencies = useAccountCurrencies();
@@ -101,23 +107,36 @@ export function useTransferDraft({
     !notReceived && parsedReceived !== null && receivedCurrency !== txCurrency
       ? { amount: parsedReceived, currency: receivedCurrency }
       : null;
-  const destinationCurrency = received?.currency ?? txCurrency;
+  const counterpartCurrency =
+    !notReceived && (parsedReceived !== null || receivedRequired)
+      ? receivedCurrency
+      : txCurrency;
+  const { origin: originCurrency, destination: destinationCurrency } =
+    transferSideCurrencies(txKind, txCurrency, counterpartCurrency);
 
   const feeEntries = parseFeeDrafts(fees, parseAmountInput);
 
   const bySide = aggregateFeesBySide(
     feeEntries,
-    txCurrency,
+    originCurrency,
     destinationCurrency,
   );
-  const preview = creditedPreview({
-    debited: txAmount,
-    fees: bySide,
-    sourceCurrency: txCurrency,
-    destinationCurrency,
-    received,
-    rates: ratesData?.rates ?? null,
-  });
+  const preview =
+    txKind === "income"
+      ? sentPreview({
+          amount: txAmount,
+          currency: txCurrency,
+          fees: bySide,
+          sent: received,
+        })
+      : creditedPreview({
+          debited: txAmount,
+          fees: bySide,
+          sourceCurrency: txCurrency,
+          destinationCurrency: counterpartCurrency,
+          received,
+          rates: ratesData?.rates ?? null,
+        });
 
   return {
     sources,
@@ -129,6 +148,7 @@ export function useTransferDraft({
     setReceivedAmount,
     receivedCurrency,
     setReceivedCurrency,
+    originCurrency,
     destinationCurrency,
     received,
     receivedRequired: receivedRequired && !notReceived,

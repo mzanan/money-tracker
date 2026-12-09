@@ -140,6 +140,7 @@ export function useTransactionForm({
     sentOn: date,
     active: transferActive,
     pendingAllowed: kind === "expense",
+    txKind: kind,
   });
   const accountCurrencies = useAccountCurrencies();
   const withdrawalDraft = useWithdrawalDraft({
