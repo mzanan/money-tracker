@@ -13,6 +13,7 @@ export interface CandidateMatch {
   currency: string;
   kind: "income" | "expense";
   note: string | null;
+  synced: boolean;
 }
 
 export interface EditableItem {

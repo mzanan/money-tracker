@@ -117,6 +117,10 @@ export function kindOfSource(source: string): SourceKind {
   return "csv";
 }
 
+export function isSyncedSource(source: string): boolean {
+  return kindOfSource(source) === "api";
+}
+
 export function sourceForApp(app?: string | null): string {
   const a = (app ?? "").toLowerCase();
   if (a.includes("wise")) return "wise";
