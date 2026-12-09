@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeftIcon, ChevronDownIcon } from "lucide-react";
 
 import { AnalyticsConsentCard } from "@/components/settings/analyticsConsentCard";
+import { AppVersion } from "@/components/settings/appVersion";
 import { AssistantKeyCard } from "@/components/settings/assistantKeyCard";
 import { CalendarFeedCard } from "@/components/settings/calendarFeedCard";
 import { SheetImportCard } from "@/components/settings/sheetImportCard";
@@ -76,6 +77,9 @@ export default async function SettingsPage({
             </CollapsedSection>
             <Section title="Privacy" hint="Change your cookie choice anytime.">
               <AnalyticsConsentCard />
+            </Section>
+            <Section title="About" hint="The build this app is running.">
+              <AppVersion />
             </Section>
           </>
         }
