@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { useConfirm } from "@/components/providers/confirmProvider";
 
+import { thrownActionMessage } from "@/lib/thrownActionMessage";
+
 import type { ActionResult } from "@/lib/actions/transactions";
 
 interface RunOptions<T> {
@@ -52,8 +54,8 @@ export function useServerAction() {
         options.onSuccess?.(result.data);
         if (options.refresh !== false) router.refresh();
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Something went wrong";
+        console.error(error);
+        const message = thrownActionMessage(error, navigator.onLine);
         toast.error(message);
         options.onError?.(message);
       } finally {
