@@ -206,6 +206,18 @@ export function entryToast({
   return parts.join(" · ");
 }
 
+export function deleteConfirmText({
+  label,
+  amountText,
+  occurredOn,
+}: {
+  label: string;
+  amountText: string;
+  occurredOn: string;
+}): string {
+  return `Delete ${label} · ${amountText} · ${formatDateShort(occurredOn)}?`;
+}
+
 export function withdrawalToast(amount: number, currency: string): string {
   return `Withdrawal · ${formatMoney(amount, currency)}`;
 }

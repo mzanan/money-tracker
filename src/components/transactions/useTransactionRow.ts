@@ -41,6 +41,7 @@ import { isAllScope, movementAmount } from "@/lib/ledger/scope";
 import { amountInCurrency } from "@/lib/ledger/valuation";
 import {
   crossCurrencyTexts,
+  deleteConfirmText,
   exchangeText,
   rowAmountTexts,
   rowBadgeKind,
@@ -281,7 +282,11 @@ export function useTransactionRow(
   function handleDelete() {
     runAfterMenuClose(() =>
       remove.run(() => deleteTransaction(tx.id), {
-        confirm: "Delete this transaction?",
+        confirm: deleteConfirmText({
+          label: description || sourceLabel,
+          amountText,
+          occurredOn: tx.occurredOn,
+        }),
         success: "Deleted",
       }),
     );
