@@ -6,14 +6,13 @@ import { useMemo, useState } from "react";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useHeldAccounts, useHeldSources } from "@/hooks/useHeldAccounts";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import {
   formatMoney,
   formatSignedOrNull,
   formatSignedStat,
   formatSignedStatOrNull,
 } from "@/lib/currency";
-import { todayInTz } from "@/lib/dates";
 import { excludeCanceledPairs } from "@/lib/ledger/canceledPairs";
 import {
   heldBalance,
@@ -43,7 +42,6 @@ export function useBalanceHero({
   scope: MovementScope;
 }) {
   const settings = useSettings();
-  const timezone = useTimezone();
   const ratesByDate = useRatesByDate();
   const heldAccounts = useHeldAccounts();
   const heldSources = useHeldSources();
@@ -52,7 +50,7 @@ export function useBalanceHero({
   const base = settings.base_currency;
   const displayCurrency = useDisplayCurrency(lifetimeMovements, scope);
   const showBase = displayCurrency !== base;
-  const today = todayInTz(timezone);
+  const today = useToday();
 
   const accountScoped = !isAllScope(scope);
   const monthRows = useMemo(
