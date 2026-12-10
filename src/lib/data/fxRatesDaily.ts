@@ -1,4 +1,4 @@
-import { desc, lte } from "drizzle-orm";
+import { desc, lte, sql } from "drizzle-orm";
 
 import { shared } from "@/lib/db/scope";
 import { fx_rates_daily } from "@/lib/db/schema";
@@ -53,4 +53,21 @@ export async function listCompleteFxRatesDates(): Promise<Set<string>> {
       .filter((row) => !INCOMPLETE_DAILY_SOURCES.includes(row.source))
       .map((row) => row.date),
   );
+}
+
+export async function readFxRatesDailyFor(
+  currencies: ReadonlySet<string>,
+): Promise<Array<Pick<FxRatesDailyRow, "date" | "rates">>> {
+  if (currencies.size === 0) return [];
+  const codes = sql.join(
+    [...currencies].map((code) => sql`${code}`),
+    sql`, `,
+  );
+  return shared()
+    .select({
+      date: fx_rates_daily.date,
+      rates: sql<FxRates>`coalesce((select jsonb_object_agg(key, value) from jsonb_each(${fx_rates_daily.rates}) where key in (${codes})), '{}'::jsonb)`,
+    })
+    .from(fx_rates_daily)
+    .where(sql`jsonb_typeof(${fx_rates_daily.rates}) = 'object'`);
 }

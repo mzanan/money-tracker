@@ -1,11 +1,11 @@
 import { cache } from "react";
 
 import { parseAccountCurrencies } from "@/lib/accountCurrencies";
+import { readFxRatesDailyFor } from "@/lib/data/fxRatesDaily";
 import { getUserSettings } from "@/lib/data/userSettings";
-import { forUser, shared } from "@/lib/db/scope";
+import { forUser } from "@/lib/db/scope";
 import {
   accounts,
-  fx_rates_daily,
   ledger_accounts,
   ledger_entries,
   ledger_external_ids,
@@ -31,7 +31,6 @@ export const getLedgerData = cache(
       refRows,
       scaleOf,
       settings,
-      rateRows,
       declaredRows,
     ] = await Promise.all([
       scope.selectFrom(ledger_transactions),
@@ -46,9 +45,6 @@ export const getLedgerData = cache(
         .from(ledger_external_ids),
       getScaleOf(),
       getUserSettings(userId),
-      shared()
-        .select({ date: fx_rates_daily.date, rates: fx_rates_daily.rates })
-        .from(fx_rates_daily),
       scope.select({ currency: accounts.currency }).from(accounts),
     ]);
 
@@ -68,6 +64,8 @@ export const getLedgerData = cache(
       accountRows.map((account) => account.currency),
       declaredRows.flatMap((row) => parseAccountCurrencies(row.currency)),
     );
+
+    const rateRows = await readFxRatesDailyFor(currencies);
 
     return {
       movements,
