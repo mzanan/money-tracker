@@ -7,6 +7,8 @@ const headingVariants = cva("font-semibold tracking-tight", {
     size: {
       display: "text-5xl text-balance sm:text-7xl",
       section: "text-xl",
+      group: "text-lg font-medium tracking-[-0.02em]",
+      page: "text-2xl font-medium tracking-[-0.03em] lg:text-[1.75rem]",
     },
   },
   defaultVariants: {

@@ -2,6 +2,8 @@ import { ChevronRightIcon, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import { IconCircle } from "./iconCircle";
+
 export function NoticeBanner({
   icon: Icon,
   title,
@@ -19,22 +21,23 @@ export function NoticeBanner({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "rounded-card flex w-full items-center gap-3 px-4 py-3 text-left transition-colors",
-        tone === "destructive"
-          ? "bg-destructive/10 hover:bg-destructive/15"
-          : "bg-primary/10 hover:bg-primary/15",
-      )}
+      className="rounded-card bg-card shadow-card ring-border/70 hover:bg-accent/60 flex w-full items-center gap-3 px-4 py-3.5 text-left ring-1 transition-colors duration-300"
     >
-      <Icon
-        className={cn(
-          "size-5 shrink-0",
-          tone === "destructive" ? "text-destructive" : "text-primary",
-        )}
-      />
+      <IconCircle size="sm" tone={tone}>
+        <Icon className="size-[18px]" />
+      </IconCircle>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title}</p>
-        <p className="text-muted-foreground truncate text-xs">{detail}</p>
+        <p className="truncate text-sm font-medium">{title}</p>
+        <p
+          className={cn(
+            "truncate text-xs",
+            tone === "destructive"
+              ? "text-destructive"
+              : "text-muted-foreground",
+          )}
+        >
+          {detail}
+        </p>
       </div>
       <ChevronRightIcon className="text-muted-foreground size-4 shrink-0" />
     </button>

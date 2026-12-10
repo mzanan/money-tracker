@@ -1,17 +1,47 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-const twMerge = extendTailwindMerge({
+const twMerge = extendTailwindMerge<"account-card-tone">({
   extend: {
     theme: {
-      radius: ["card", "inset", "control", "fab"],
-      spacing: ["header", "bottom-nav", "consent-gap", "install-hint"],
-      animate: ["ticker", "row-in", "bar-grow", "sync-pending", "sync-done"],
+      radius: ["card", "inset", "control", "fab", "account-card"],
+      spacing: [
+        "header",
+        "bottom-nav",
+        "consent-gap",
+        "install-hint",
+        "sidebar",
+        "account-card",
+      ],
+      animate: [
+        "ticker",
+        "row-in",
+        "bar-grow",
+        "sync-pending",
+        "sync-done",
+        "enter",
+      ],
+      shadow: ["soft", "float", "card"],
+      ease: ["soft"],
     },
     classGroups: {
       "font-size": [{ text: ["micro", "caption", "meta", "eyebrow"] }],
       bottom: [{ bottom: ["fab", "consent"] }],
       "bg-image": [{ bg: ["glow"] }],
+      "ring-color": [{ ring: ["income", "expense"] }],
+      "account-card-tone": [
+        {
+          "account-card": [
+            "brand",
+            "graphite",
+            "forest",
+            "sand",
+            "ocean",
+            "bronze",
+            "plum",
+          ],
+        },
+      ],
     },
   },
 });

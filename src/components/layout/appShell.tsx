@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { BottomNav } from "@/components/layout/bottomNav";
 import { Header } from "@/components/layout/header";
+import { Sidebar } from "@/components/layout/sidebar";
 import { AnalyticsIdentify } from "@/components/providers/analyticsIdentify";
 import { AutoSync } from "@/components/providers/autoSync";
 import { ConfirmProvider } from "@/components/providers/confirmProvider";
@@ -64,9 +65,10 @@ export async function AppShell({
               <DayTotalsInAccountProvider initial={dayTotalsInAccount}>
                 <ConfirmProvider>
                   <AnalyticsIdentify userId={user.id} />
-                  <div className="mx-auto flex w-full max-w-xl flex-1 flex-col lg:max-w-6xl">
+                  <Sidebar />
+                  <div className="lg:pl-sidebar flex w-full flex-1 flex-col">
                     <Header />
-                    <main className="flex-1 px-4 pt-2 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:pb-8">
+                    <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
                       {children}
                     </main>
                   </div>

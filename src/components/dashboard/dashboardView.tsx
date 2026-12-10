@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/emptyState";
+import { Heading } from "@/components/ui/heading";
 import { Surface } from "@/components/ui/surface";
 import { TextAction } from "@/components/ui/textAction";
 import { CashActionDrawer } from "@/components/cash/cashActionDrawer";
@@ -45,9 +46,11 @@ export function DashboardView({
   const v = useDashboardView({ yearMonth, movements });
 
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-5 *:min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
+    <div className="mx-auto grid w-full max-w-xl gap-5 *:min-w-0 lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="flex items-center justify-between gap-2 lg:col-span-2 lg:mb-2">
+        <Heading as="h1" size="page">
+          Dashboard
+        </Heading>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
@@ -73,7 +76,7 @@ export function DashboardView({
         </div>
       </div>
 
-      <Surface padding="md" className="grid gap-3">
+      <Surface padding="md" className="grid gap-3 lg:col-span-2">
         <span className="text-eyebrow">Monthly trend</span>
         {v.hasAnyData ? (
           <div className="flex items-end justify-between gap-2">
@@ -96,10 +99,10 @@ export function DashboardView({
                 <span className="text-muted-foreground text-micro tabular-nums">
                   {month.hasData ? money(month.expense, { compact: true }) : ""}
                 </span>
-                <span className="flex h-24 w-full items-end justify-center">
+                <span className="flex h-24 w-full items-end justify-center lg:h-40">
                   <span
                     className={cn(
-                      "w-3/5 rounded-t-md transition-colors",
+                      "w-3/5 max-w-16 rounded-t-lg transition-colors duration-300",
                       !month.hasData
                         ? "bg-muted"
                         : month.month === v.visibleYearMonth
