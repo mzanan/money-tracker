@@ -197,7 +197,7 @@ src/
       home/, dashboard/       # inicio logueado; proyección de gasto y gastos inusuales
       month/[ym]/             # vista mensual
       screenshot-import/      # import desde screenshot (share target)
-      settings/               # tabs General y Accounts
+      settings/               # página continua, menú de secciones
     onboarding/               # primer setup (currencies + base)
     api/auth/[...all]/        # Better Auth route handler
     api/rates/                # proxy + cache de open.er-api.com

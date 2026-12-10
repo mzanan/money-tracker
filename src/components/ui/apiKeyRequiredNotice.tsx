@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KeyRoundIcon } from "lucide-react";
 
+import { settingsHref } from "@/lib/settingsNav";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,10 @@ export function ApiKeyRequiredNotice({
   className?: string;
 }) {
   return (
-    <Link href="/settings" className={cn(NOTICE_CLASSES, className)}>
+    <Link
+      href={settingsHref("assistant")}
+      className={cn(NOTICE_CLASSES, className)}
+    >
       <NoticeContent feature={feature} />
     </Link>
   );
@@ -64,7 +68,7 @@ export function ApiKeyRequiredDialog({
         </DialogHeader>
         <DialogFooter>
           <Button asChild>
-            <Link href="/settings?tab=general">Go to Settings</Link>
+            <Link href={settingsHref("assistant")}>Go to Settings</Link>
           </Button>
         </DialogFooter>
       </DialogContent>
