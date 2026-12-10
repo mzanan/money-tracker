@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   TAB_STRIP_REVEAL_MARGIN,
+  carouselStartOffset,
+  nearestCarouselItem,
   tabStripRevealOffset,
   tabStripScrollEdges,
   tabStripScrollStep,
@@ -86,5 +88,39 @@ describe("tabStripRevealOffset", () => {
         margin: 10,
       }),
     ).toBe(90);
+  });
+});
+
+describe("carouselStartOffset", () => {
+  it("aligns the item with the scroller padding edge", () => {
+    expect(
+      carouselStartOffset({
+        scrollLeft: 0,
+        scrollerLeft: 0,
+        paddingLeft: 16,
+        itemLeft: 330,
+      }),
+    ).toBe(314);
+  });
+
+  it("never scrolls before the start", () => {
+    expect(
+      carouselStartOffset({
+        scrollLeft: 0,
+        scrollerLeft: 0,
+        paddingLeft: 16,
+        itemLeft: 16,
+      }),
+    ).toBe(0);
+  });
+});
+
+describe("nearestCarouselItem", () => {
+  it("picks the item closest to the start edge", () => {
+    expect(nearestCarouselItem([-290, 20, 330], 16)).toBe(1);
+  });
+
+  it("returns -1 without items", () => {
+    expect(nearestCarouselItem([], 16)).toBe(-1);
   });
 });

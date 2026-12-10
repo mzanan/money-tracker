@@ -1,3 +1,4 @@
+import type { AccountCurrencies } from "@/lib/accountCurrencies";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { effectiveYearMonth } from "@/lib/dates";
 import {
@@ -234,6 +235,41 @@ function amountOf(
     currency: fallbackCurrency,
     lines,
   };
+}
+
+function soleAssetCurrency(
+  movements: ReadonlyArray<Movement>,
+  scope: MovementScope,
+): string | null {
+  if (isAllScope(scope)) return soleScopeCurrency(movements, scope);
+  const currencies = new Set(
+    movements.flatMap((movement) =>
+      assetLines(movement, scope).map((line) => line.currency),
+    ),
+  );
+  return currencies.size === 1 ? [...currencies][0] : null;
+}
+
+export function balanceDisplayCurrency(
+  movements: ReadonlyArray<Movement>,
+  scope: MovementScope,
+  accountCurrencies: AccountCurrencies,
+  baseCurrency: string,
+): string {
+  const declared = isAllScope(scope) ? undefined : accountCurrencies[scope];
+  if (declared?.length === 1) return declared[0];
+  return soleAssetCurrency(movements, scope) ?? baseCurrency;
+}
+
+export function scopeDisplayCurrency(
+  movements: ReadonlyArray<Movement>,
+  scope: MovementScope,
+  accountCurrencies: AccountCurrencies,
+  baseCurrency: string,
+): string {
+  const declared = isAllScope(scope) ? undefined : accountCurrencies[scope];
+  if (declared?.length === 1) return declared[0];
+  return soleScopeCurrency(movements, scope) ?? baseCurrency;
 }
 
 export function movementAmount(

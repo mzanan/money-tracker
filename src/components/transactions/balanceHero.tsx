@@ -2,14 +2,12 @@
 
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 
-import { AmountWithCode } from "@/components/ui/amountWithCode";
 import { RateEstimate } from "@/components/ui/rateEstimate";
 import { ResponsiveAmount } from "@/components/ui/responsiveAmount";
 import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatYearMonthShort } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
@@ -66,13 +64,8 @@ export function BalanceHero({
 }: Props) {
   const { mask } = useHideAmounts();
   const {
-    displayCurrency,
     incomeStat,
     expenseStat,
-    totalPositive,
-    totalSigned,
-    showBase,
-    totalInBase,
     pendingText,
     heldText,
     heldRows,
@@ -128,39 +121,22 @@ export function BalanceHero({
         <TabsContent value="monthly">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-eyebrow">Total balance</span>
+              <span className="text-eyebrow">This month</span>
               <AmountsToggle />
             </div>
             {onCurrentMonth && <TodayButton onClick={onCurrentMonth} />}
           </div>
-          <p
-            className={cn(
-              "font-heading text-[clamp(2rem,9vw,2.75rem)] leading-[1.05] font-semibold tracking-tight tabular-nums",
-              totalPositive ? "text-foreground" : "text-expense",
-            )}
-          >
-            <AmountWithCode amount={mask(totalSigned)} code={displayCurrency} />
-          </p>
-          <div className="flex min-h-10 flex-col items-start">
-            {pendingText && <BalanceHint text={mask(pendingText)} />}
-            {heldText && (
-              <BalanceHint
-                text={mask(heldText)}
-                onClick={() => setHeldOpen(true)}
-              />
-            )}
-            {showBase && (
-              <p className="mt-1 h-4">
-                {totalInBase && (
-                  <RateEstimate
-                    value={mask(totalInBase)}
-                    showRate={false}
-                    variant="hint"
-                  />
-                )}
-              </p>
-            )}
-          </div>
+          {(pendingText || heldText) && (
+            <div className="mt-1 flex flex-col items-start">
+              {pendingText && <BalanceHint text={mask(pendingText)} />}
+              {heldText && (
+                <BalanceHint
+                  text={mask(heldText)}
+                  onClick={() => setHeldOpen(true)}
+                />
+              )}
+            </div>
+          )}
           <OnHoldDrawer
             rows={heldRows}
             movements={lifetimeMovements}
@@ -169,8 +145,8 @@ export function BalanceHero({
             onOpenChange={setHeldOpen}
           />
 
-          <div className="border-border mt-9 border-t pt-6">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="mt-4">
+            <div className="grid grid-cols-2">
               <MiniStat
                 label="In"
                 value={
@@ -214,7 +190,7 @@ export function BalanceHero({
               />
             </div>
 
-            <div className="mt-4 grid gap-2">
+            <div className="border-border mt-5 grid gap-2 border-t pt-4">
               <BalanceLine
                 label="Net this month"
                 value={mask(monthSigned)}

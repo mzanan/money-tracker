@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  ImageUpIcon,
-  Loader2Icon,
-  ReceiptTextIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+import { ReceiptTextIcon, SmartphoneIcon } from "lucide-react";
 
-import type { Ref } from "react";
+import type { ReactElement } from "react";
 
 import type { ImageImportMode } from "@/lib/imageExtract";
 
@@ -23,7 +18,6 @@ import {
 } from "@/components/ui/drawer";
 import { IconCircle } from "@/components/ui/iconCircle";
 import { TappableRow } from "@/components/ui/tappableRow";
-import { TextAction } from "@/components/ui/textAction";
 import { ImageExtractLoading } from "@/components/screenshot/imageExtractLoading";
 import { ScreenshotImporter } from "@/components/screenshot/screenshotImporter";
 import { useSettings } from "@/hooks/useSettings";
@@ -52,12 +46,10 @@ const OPTIONS: Array<{
 
 export function ImportFromImage({
   existingSources,
-  compact = false,
-  labelRef,
+  trigger: renderTrigger,
 }: {
   existingSources: string[];
-  compact?: boolean;
-  labelRef?: Ref<HTMLSpanElement>;
+  trigger: (busy: boolean) => ReactElement;
 }) {
   const settings = useSettings();
   const {
@@ -74,20 +66,7 @@ export function ImportFromImage({
     handleFileChange,
   } = useImportFromImage();
 
-  const trigger = (
-    <TextAction
-      disabled={extracting}
-      label="Import from image"
-      compact={compact}
-      labelRef={labelRef}
-    >
-      {extracting ? (
-        <Loader2Icon className="size-3.5 animate-spin" />
-      ) : (
-        <ImageUpIcon className="size-3.5" />
-      )}
-    </TextAction>
-  );
+  const trigger = renderTrigger(extracting);
 
   if (!settings.hasAiKey) {
     return <ApiKeyRequiredDialog feature="Image import" trigger={trigger} />;

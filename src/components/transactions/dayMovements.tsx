@@ -5,6 +5,7 @@ import { ArrowUpDownIcon } from "lucide-react";
 
 import { LoadingText } from "@/components/ui/loadingText";
 import { TextAction } from "@/components/ui/textAction";
+import { cn } from "@/lib/utils";
 
 import { TransactionRow } from "./transactionRow";
 import { useDayReorder } from "./useDayReorder";
@@ -42,13 +43,14 @@ export function DayMovements({
 
   return (
     <>
-      {reorder.showToggle && (
+      {reorder.reservesToggle && (
         <div className="flex justify-end px-3">
           <TextAction
             size="xs"
             label={reorder.sorting ? "Done" : "Reorder"}
             onClick={reorder.toggleReordering}
             aria-pressed={reorder.sorting}
+            className={cn(!reorder.showToggle && "invisible")}
           >
             <ArrowUpDownIcon className="size-3.5" />
           </TextAction>

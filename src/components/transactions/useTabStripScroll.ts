@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { preferredScrollBehavior } from "@/lib/motion";
 import {
+  carouselStartOffset,
   tabStripRevealOffset,
   tabStripScrollEdges,
   tabStripScrollStep,
@@ -14,11 +15,13 @@ export function useTabStripScroll({
   contentRef,
   selected,
   tabs,
+  carousel = false,
 }: {
   scrollerRef: RefObject<HTMLDivElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
   selected: string;
   tabs: string[];
+  carousel?: boolean;
 }) {
   const tabsSignature = tabs.join("\u0000");
   const [edges, setEdges] = useState({
@@ -60,17 +63,25 @@ export function useTabStripScroll({
     );
     if (!scroller || !tab) return;
     const item = (tab.parentElement ?? tab).getBoundingClientRect();
-    const target = tabStripRevealOffset({
-      scrollLeft: scroller.scrollLeft,
-      clientWidth: scroller.clientWidth,
-      scrollerLeft: scroller.getBoundingClientRect().left,
-      itemLeft: item.left,
-      itemWidth: item.width,
-    });
-    if (target !== null) {
+    const scrollerLeft = scroller.getBoundingClientRect().left;
+    const target = carousel
+      ? carouselStartOffset({
+          scrollLeft: scroller.scrollLeft,
+          scrollerLeft,
+          paddingLeft: parseFloat(getComputedStyle(scroller).paddingLeft) || 0,
+          itemLeft: item.left,
+        })
+      : tabStripRevealOffset({
+          scrollLeft: scroller.scrollLeft,
+          clientWidth: scroller.clientWidth,
+          scrollerLeft,
+          itemLeft: item.left,
+          itemWidth: item.width,
+        });
+    if (target !== null && Math.abs(target - scroller.scrollLeft) > 1) {
       scroller.scrollTo({ left: target, behavior: preferredScrollBehavior() });
     }
-  }, [scrollerRef, contentRef, selected, tabsSignature]);
+  }, [scrollerRef, contentRef, selected, tabsSignature, carousel]);
 
   function scrollBy(direction: 1 | -1) {
     const scroller = scrollerRef.current;

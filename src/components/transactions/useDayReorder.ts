@@ -33,7 +33,8 @@ export function useDayReorder(
   if (optimistic && !current) setOptimistic(null);
   const ids = current ? optimistic.ids : baseIds;
   const items = reorderItems(movements, ids);
-  const showToggle = enabled && !txSelectMode && canReorderItems(items);
+  const reservesToggle = enabled && canReorderItems(items);
+  const showToggle = reservesToggle && !txSelectMode;
 
   function handleMove(activeId: string, overId: string) {
     if (pending) return;
@@ -55,6 +56,7 @@ export function useDayReorder(
   }
 
   return {
+    reservesToggle,
     showToggle,
     sorting: reordering && showToggle,
     toggleReordering: () => setReordering((on) => !on),

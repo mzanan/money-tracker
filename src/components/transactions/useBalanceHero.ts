@@ -8,7 +8,6 @@ import { useHeldAccounts, useHeldSources } from "@/hooks/useHeldAccounts";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import {
-  formatAmount,
   formatMoney,
   formatSignedOrNull,
   formatSignedStat,
@@ -23,7 +22,6 @@ import {
   linesInMonth,
   periodTotals,
   pendingIncoming,
-  scopeBalance,
 } from "@/lib/ledger/scope";
 
 import type { MovementScope } from "@/lib/ledger/scope";
@@ -74,26 +72,6 @@ export function useBalanceHero({
     [showBase, monthRows, scope, base, ratesByDate],
   );
 
-  const total = useMemo(
-    () =>
-      scopeBalance(
-        lifetimeMovements,
-        scope,
-        displayCurrency,
-        ratesByDate,
-        today,
-        heldSources,
-      ),
-    [
-      lifetimeMovements,
-      scope,
-      displayCurrency,
-      ratesByDate,
-      today,
-      heldSources,
-    ],
-  );
-
   const held = useMemo(
     () =>
       heldBalance(
@@ -113,21 +91,6 @@ export function useBalanceHero({
       heldSources,
     ],
   );
-  const totalBase = useMemo(
-    () =>
-      showBase
-        ? scopeBalance(
-            lifetimeMovements,
-            scope,
-            base,
-            ratesByDate,
-            today,
-            heldSources,
-          )
-        : null,
-    [showBase, lifetimeMovements, scope, base, ratesByDate, today, heldSources],
-  );
-
   const heldList = useMemo(
     () =>
       heldRows(
@@ -150,13 +113,11 @@ export function useBalanceHero({
     [pendingMovements, scope, displayCurrency, ratesByDate, today],
   );
 
-  const totalSigned = formatAmount(total, displayCurrency, { signed: true });
   const monthSigned = formatMoney(monthTotals.net, displayCurrency, {
     signed: true,
   });
 
   return {
-    displayCurrency,
     pendingText: pendingHint(pending, displayCurrency),
     heldText: heldHint(
       held,
@@ -169,11 +130,6 @@ export function useBalanceHero({
     monthTotals,
     incomeStat: formatSignedStat(monthTotals.income, displayCurrency, "in"),
     expenseStat: formatSignedStat(monthTotals.expense, displayCurrency, "out"),
-    totalPositive: !totalSigned.startsWith("-"),
-    totalSigned,
-    showBase,
-    totalInBase:
-      totalBase === null ? null : formatSignedOrNull(totalBase, base),
     incomeInBase: monthBase
       ? formatSignedStatOrNull(monthBase.income, base, "in")
       : null,
