@@ -17,6 +17,7 @@ import {
   CSV_PRESET_BY_ID,
   type CsvMapping,
 } from "@/lib/csv/presets";
+import { safeAction } from "@/lib/safeAction";
 
 type Mode = "file" | "paste";
 
@@ -97,7 +98,7 @@ export function useCsvImport(initial?: CsvInitialFile, onReset?: () => void) {
   }
 
   async function applyCutoff(presetSource: string) {
-    const result = await getLastImportDate(presetSource);
+    const result = await safeAction(() => getLastImportDate(presetSource));
     if (result.ok && result.data?.date) {
       const next = addOneDay(result.data.date);
       setMapping((m) => ({ ...m, sinceDate: next }));
@@ -237,7 +238,9 @@ export function useCsvImport(initial?: CsvInitialFile, onReset?: () => void) {
     }
 
     startTransition(async () => {
-      const result = await importCsvRows({ source, rows: normalized, replace });
+      const result = await safeAction(() =>
+        importCsvRows({ source, rows: normalized, replace }),
+      );
       if (!result.ok) {
         toast.error(result.error);
         return;

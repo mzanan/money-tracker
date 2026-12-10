@@ -23,6 +23,7 @@ import type { SheetRowCheck } from "@/lib/sheetImport/check";
 import { notReadLog } from "@/lib/sheetImport/log";
 import type { SheetRecipe } from "@/lib/sheetImport/recipe";
 import type { ReviewRow } from "@/lib/sheetImport/review";
+import { safeAction } from "@/lib/safeAction";
 
 export function useSheetSubmit({
   rows,
@@ -62,7 +63,9 @@ export function useSheetSubmit({
       currencyMap,
     );
     startTransition(async () => {
-      const started = await startSheetImport({ source, fileName });
+      const started = await safeAction(() =>
+        startSheetImport({ source, fileName }),
+      );
       if (!started.ok) {
         toast.error(started.error);
         return;
@@ -70,7 +73,9 @@ export function useSheetSubmit({
       const importId = started.data!.importId;
       let imported = 0;
       for (const part of chunk(toImport, SHEET_REQUEST_ROWS)) {
-        const result = await importSheetChunk({ importId, rows: part });
+        const result = await safeAction(() =>
+          importSheetChunk({ importId, rows: part }),
+        );
         if (!result.ok) {
           toast.error(partialImportText(result.error, imported));
           router.refresh();
@@ -78,11 +83,13 @@ export function useSheetSubmit({
         }
         imported += result.data!.imported;
       }
-      const finished = await finishSheetImport({
-        importId,
-        rows: [...skippedLogs, ...notRead.map(notReadLog)],
-        layouts: layoutsToSave(recipe, layoutKeys),
-      });
+      const finished = await safeAction(() =>
+        finishSheetImport({
+          importId,
+          rows: [...skippedLogs, ...notRead.map(notReadLog)],
+          layouts: layoutsToSave(recipe, layoutKeys),
+        }),
+      );
       if (!finished.ok) toast.error(finished.error);
       toast.success(importSuccessText(imported, skippedLogs.length));
       onDone();
