@@ -13,9 +13,11 @@ import {
   SETTINGS_NAV,
   SETTINGS_NAV_GROUP,
   SETTINGS_NAV_ITEM,
+  SETTINGS_NAV_LINK,
   SETTINGS_NAV_LIST,
 } from "@/lib/constants/settingsLayout";
 import { settingsHref } from "@/lib/settingsNav";
+import { cn } from "@/lib/utils";
 
 export function SettingsNav() {
   const { active: activeSlug, pinSection } =
@@ -35,7 +37,7 @@ export function SettingsNav() {
                   href={settingsHref(slug)}
                   aria-current={slug === activeSlug ? "location" : undefined}
                   onClick={() => pinSection(slug)}
-                  className={SETTINGS_NAV_ITEM}
+                  className={cn(SETTINGS_NAV_ITEM, SETTINGS_NAV_LINK)}
                 >
                   <IconCircle
                     tone="neutral"

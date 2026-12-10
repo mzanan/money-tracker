@@ -6,8 +6,13 @@ import {
   SETTINGS_SECTIONS,
 } from "@/lib/constants/settingsLayout";
 
-const PROFILE_CARDS = ["h-110", "h-40", "h-52"] as const;
-const DISPLAY_CARDS = ["h-25"] as const;
+const PROFILE_CARDS = [
+  "h-110.5 lg:h-105.5",
+  "h-41.5 lg:h-36.5",
+  "h-57 lg:h-47",
+  "h-11 rounded-lg",
+] as const;
+const DISPLAY_CARDS = ["h-33 lg:h-25"] as const;
 const NON_DAILY_CARDS = ["h-27"] as const;
 
 export default function Loading() {
@@ -20,7 +25,7 @@ export default function Loading() {
       <div className={SETTINGS_SECTIONS}>
         <SettingsSectionSkeleton cards={PROFILE_CARDS} />
         <SettingsSectionSkeleton cards={DISPLAY_CARDS} />
-        <SettingsSectionSkeleton cards={NON_DAILY_CARDS} />
+        <SettingsSectionSkeleton cards={NON_DAILY_CARDS} hintLines={2} />
       </div>
     </div>
   );

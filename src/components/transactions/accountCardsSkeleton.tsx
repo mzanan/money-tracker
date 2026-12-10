@@ -20,7 +20,7 @@ export function AccountCardsSkeleton() {
                 i === 0
                   ? ACCOUNT_CARD_WIDTH.featured
                   : cn(ACCOUNT_CARD_WIDTH.default, "scale-[0.97]"),
-                "surface-card flex flex-col justify-between p-5",
+                "surface-card flex flex-col justify-between p-5 shadow-none",
               )}
             >
               <Skeleton className="h-4 w-24" />

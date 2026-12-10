@@ -9,4 +9,6 @@ export const SETTINGS_NAV_GROUP = "grid gap-2 lg:gap-1";
 export const SETTINGS_NAV_LIST =
   "surface-card rounded-card divide-border/70 divide-y lg:divide-y-0 lg:bg-transparent lg:bg-none lg:shadow-none lg:ring-0";
 export const SETTINGS_NAV_ITEM =
-  "group flex items-center gap-3 px-4 py-3 transition-colors lg:rounded-inset lg:px-3 lg:py-2 lg:text-muted-foreground lg:hover:bg-surface-2/60 lg:hover:text-foreground lg:aria-[current=location]:bg-surface-2 lg:aria-[current=location]:text-foreground";
+  "flex items-center gap-3 px-4 py-3 lg:rounded-inset lg:px-3 lg:py-2";
+export const SETTINGS_NAV_LINK =
+  "group transition-colors lg:text-muted-foreground lg:hover:bg-surface-2/60 lg:hover:text-foreground lg:aria-[current=location]:bg-surface-2 lg:aria-[current=location]:text-foreground";
