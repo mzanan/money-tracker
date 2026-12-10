@@ -50,11 +50,7 @@ export function monthBounds(yearMonth: string): [string, string] {
 }
 
 export function daysBefore(dateStr: string, days: number): string {
-  return formatInTimeZone(
-    subDays(new Date(`${dateStr}T00:00:00Z`), days),
-    "UTC",
-    "yyyy-MM-dd",
-  );
+  return addUtcDays(dateStr, -days);
 }
 
 export function addUtcDays(dateStr: string, days: number): string {
