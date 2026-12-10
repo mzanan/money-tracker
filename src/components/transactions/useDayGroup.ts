@@ -4,11 +4,12 @@ import { useState } from "react";
 
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import { formatMoney } from "@/lib/currency";
 import { formatDayLong } from "@/lib/dates";
-import type { DayTotals } from "@/lib/ledger/days";
-
-const MIN_VISIBLE_TOTAL = 0.005;
+import {
+  dayEntryCount,
+  dayTotalLabels,
+  type DayTotals,
+} from "@/lib/ledger/days";
 
 interface Props {
   day: DayTotals;
@@ -31,21 +32,15 @@ export function useDayGroup({
   const today = useToday();
   const { mask } = useHideAmounts();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const totalsCurrency = currency ?? settings.base_currency;
-  const count = day.movements.length + day.pairs.length * 2;
+  const count = dayEntryCount(day);
+  const totals = dayTotalLabels(day, currency ?? settings.base_currency);
 
   return {
     open: openProp ?? internalOpen,
     toggle: onToggle ?? (() => setInternalOpen((current) => !current)),
     label: title ?? formatDayLong(day.date, today),
     countLabel: count === 1 ? "1 entry" : `${count} entries`,
-    incomeLabel:
-      day.income < MIN_VISIBLE_TOTAL
-        ? null
-        : mask(`+${formatMoney(day.income, totalsCurrency)}`),
-    expenseLabel:
-      day.expense < MIN_VISIBLE_TOTAL
-        ? null
-        : mask(`-${formatMoney(day.expense, totalsCurrency)}`),
+    incomeLabel: totals.income && mask(totals.income),
+    expenseLabel: totals.expense && mask(totals.expense),
   };
 }
