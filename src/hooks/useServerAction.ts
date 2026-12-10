@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { useConfirm } from "@/components/providers/confirmProvider";
 
-import { thrownActionMessage } from "@/lib/thrownActionMessage";
+import { safeAction } from "@/lib/safeAction";
 
 import type { ActionResult } from "@/lib/actions/transactions";
 
@@ -38,7 +38,7 @@ export function useServerAction() {
 
     startTransition(async () => {
       try {
-        const result = await action();
+        const result = await safeAction(action);
         if (!result.ok) {
           toast.error(result.error);
           options.onError?.(result.error);
@@ -53,11 +53,6 @@ export function useServerAction() {
         }
         options.onSuccess?.(result.data);
         if (options.refresh !== false) router.refresh();
-      } catch (error) {
-        console.error(error);
-        const message = thrownActionMessage(error, navigator.onLine);
-        toast.error(message);
-        options.onError?.(message);
       } finally {
         runningRef.current = false;
       }

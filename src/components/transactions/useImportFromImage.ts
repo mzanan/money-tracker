@@ -11,6 +11,7 @@ import {
   type CandidateMatch,
   type ImageImportMode,
 } from "@/lib/imageExtract";
+import { safeAction } from "@/lib/safeAction";
 
 export interface ImageImportPayload {
   mode: ImageImportMode;
@@ -29,7 +30,7 @@ async function loadCandidatesFor(
     currency: item.currency.toUpperCase(),
     kind: item.kind,
   }));
-  const result = await previewCandidatesAction(queries);
+  const result = await safeAction(() => previewCandidatesAction(queries));
   if (!result.ok || !result.data) return {};
   const map: Record<number, CandidateMatch[]> = {};
   for (const entry of result.data.candidates) {

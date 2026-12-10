@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
 import { saveOnboarding } from "@/lib/actions/settings";
+import { safeAction } from "@/lib/safeAction";
 
 export type Step = 1 | 2;
 
@@ -41,11 +42,13 @@ export function useOnboardingForm() {
 
   async function handleSubmit() {
     setLoading(true);
-    const result = await saveOnboarding({
-      currencies: selected,
-      baseCurrency: base,
-      timezone: tz.trim() || null,
-    });
+    const result = await safeAction(() =>
+      saveOnboarding({
+        currencies: selected,
+        baseCurrency: base,
+        timezone: tz.trim() || null,
+      }),
+    );
     if (!result.ok) {
       setLoading(false);
       toast.error(result.error);

@@ -56,7 +56,7 @@ export function TransferFeeFields({
               currency={currency}
             />
             {!originOnly && (
-              <div className="grid flex-1 gap-1.5">
+              <div className="grid min-w-0 flex-1 gap-1.5">
                 <Label htmlFor={`${idPrefix}-fee-payer-${index}`}>
                   Charged by
                 </Label>
@@ -69,14 +69,13 @@ export function TransferFeeFields({
                   <SelectTrigger
                     id={`${idPrefix}-fee-payer-${index}`}
                     variant="filled"
+                    className="w-full min-w-0"
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="origin">Origin account</SelectItem>
-                    <SelectItem value="destination">
-                      Destination account
-                    </SelectItem>
+                    <SelectItem value="origin">Origin</SelectItem>
+                    <SelectItem value="destination">Destination</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

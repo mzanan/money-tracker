@@ -53,6 +53,19 @@ export function convertOn(
   return (amount / fromRate) * toRate;
 }
 
+function valuationDateAsOf(
+  asOf: string,
+  ratesByDate: RatesByDate,
+): string | null {
+  if (ratesByDate[asOf]) return asOf;
+  return (
+    Object.keys(ratesByDate)
+      .filter((date) => date <= asOf)
+      .sort()
+      .pop() ?? null
+  );
+}
+
 export function convertAsOf(
   amount: number,
   from: string,
@@ -60,14 +73,21 @@ export function convertAsOf(
   asOf: string,
   ratesByDate: RatesByDate,
 ): number | null {
-  if (from === to || ratesByDate[asOf]) {
-    return convertOn(amount, from, to, asOf, ratesByDate);
-  }
-  const latest = Object.keys(ratesByDate)
-    .filter((date) => date <= asOf)
-    .sort()
-    .pop();
-  return latest ? convertOn(amount, from, to, latest, ratesByDate) : null;
+  if (from === to) return amount;
+  const date = valuationDateAsOf(asOf, ratesByDate);
+  return date ? convertOn(amount, from, to, date, ratesByDate) : null;
+}
+
+export function missingRates(
+  from: string,
+  to: string,
+  asOf: string,
+  ratesByDate: RatesByDate,
+): string[] {
+  if (from === to) return [];
+  const date = valuationDateAsOf(asOf, ratesByDate);
+  const rates = date ? ratesByDate[date] : undefined;
+  return [from, to].filter((code) => !rates?.[code]);
 }
 
 export function lineValue(

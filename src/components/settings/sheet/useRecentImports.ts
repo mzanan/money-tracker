@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/providers/confirmProvider";
 import { undoSheetImportAction } from "@/lib/actions/sheetImportLog";
 import type { SheetImportSummary } from "@/lib/data/sheetImports";
+import { safeAction } from "@/lib/safeAction";
 
 export function useRecentImports() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export function useRecentImports() {
     );
     if (!confirmed) return;
     startTransition(async () => {
-      const result = await undoSheetImportAction(item.id);
+      const result = await safeAction(() => undoSheetImportAction(item.id));
       if (!result.ok) {
         toast.error(result.error);
         return;

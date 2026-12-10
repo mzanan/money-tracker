@@ -17,6 +17,7 @@ export function AccountCard({
   amount,
   currency,
   inBase,
+  note,
   onSelect,
   menu,
 }: {
@@ -28,6 +29,7 @@ export function AccountCard({
   amount: string;
   currency: string;
   inBase: string | null;
+  note: string | null;
   onSelect: () => void;
   menu: ReactNode;
 }) {
@@ -73,7 +75,7 @@ export function AccountCard({
           />
         </p>
         <p className="mt-1.5 h-4 text-xs opacity-85">
-          {inBase && <RateEstimate value={inBase} showRate={false} />}
+          {note ?? (inBase && <RateEstimate value={inBase} showRate={false} />)}
         </p>
       </div>
     </div>

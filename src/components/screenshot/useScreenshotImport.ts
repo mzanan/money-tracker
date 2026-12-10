@@ -24,6 +24,7 @@ import {
   type EditableItem,
   type ImageImportMode,
 } from "@/lib/imageExtract";
+import { safeAction } from "@/lib/safeAction";
 
 const ROW_ERRORS: Record<Exclude<ScreenshotRowStatus, "imported">, string> = {
   duplicate: "Already imported before (duplicate).",
@@ -98,7 +99,7 @@ export function useScreenshotImport({
       currency: item.currency,
       kind: item.kind,
     }));
-    const result = await previewCandidatesAction(queries);
+    const result = await safeAction(() => previewCandidatesAction(queries));
     if (!result.ok) return;
     const map: Record<number, CandidateMatch[]> = {};
     for (const entry of result.data!.candidates) {
@@ -206,7 +207,7 @@ export function useScreenshotImport({
     }));
 
     startCommit(async () => {
-      const result = await importScreenshotRows({ rows });
+      const result = await safeAction(() => importScreenshotRows({ rows }));
       if (!result.ok) {
         toast.error(result.error);
         return;

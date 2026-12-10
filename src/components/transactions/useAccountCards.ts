@@ -17,7 +17,7 @@ import {
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { formatAmount, formatSignedOrNull } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
-import { accountCardBalances } from "@/lib/ledger/accountCards";
+import { accountCardBalances, unratedNote } from "@/lib/ledger/accountCards";
 
 import type { Movement } from "@/types/ledger";
 
@@ -109,6 +109,7 @@ export function useAccountCards({
       ),
       currency: balance.currency,
       inBase: inBase === null ? null : mask(inBase),
+      note: unratedNote(balance.unrated),
     };
   });
 
