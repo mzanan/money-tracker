@@ -1,12 +1,11 @@
-import { sql } from "drizzle-orm";
 import { cache } from "react";
 
 import { parseAccountCurrencies } from "@/lib/accountCurrencies";
+import { readFxRatesDailyFor } from "@/lib/data/fxRatesDaily";
 import { getUserSettings } from "@/lib/data/userSettings";
-import { forUser, shared } from "@/lib/db/scope";
+import { forUser } from "@/lib/db/scope";
 import {
   accounts,
-  fx_rates_daily,
   ledger_accounts,
   ledger_entries,
   ledger_external_ids,
@@ -20,7 +19,6 @@ import {
   valuationDates,
 } from "@/lib/ledger/valuation";
 import { DEFAULT_BASE_CURRENCY } from "@/lib/constants/currencies";
-import type { FxRates } from "@/types/db";
 import type { LedgerData } from "@/types/ledger";
 
 export const getLedgerData = cache(
@@ -67,7 +65,7 @@ export const getLedgerData = cache(
       declaredRows.flatMap((row) => parseAccountCurrencies(row.currency)),
     );
 
-    const rateRows = await readRatesFor(currencies);
+    const rateRows = await readFxRatesDailyFor(currencies);
 
     return {
       movements,
@@ -79,16 +77,3 @@ export const getLedgerData = cache(
     };
   },
 );
-
-function readRatesFor(currencies: ReadonlySet<string>) {
-  const codes = sql.join(
-    [...currencies].map((code) => sql`${code}`),
-    sql`, `,
-  );
-  return shared()
-    .select({
-      date: fx_rates_daily.date,
-      rates: sql<FxRates>`coalesce((select jsonb_object_agg(key, value) from jsonb_each(${fx_rates_daily.rates}) where key in (${codes})), '{}'::jsonb)`,
-    })
-    .from(fx_rates_daily);
-}
