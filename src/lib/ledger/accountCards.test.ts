@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LEDGER_KEYS } from "@/lib/ledger/accounts";
 import type { Movement, MovementLine } from "@/types/ledger";
 
-import { accountCardBalances } from "./accountCards";
+import { accountCardBalances, unratedNote } from "./accountCards";
 
 let id = 0;
 
@@ -52,13 +52,18 @@ const openingEur = movement([
   }),
 ]);
 
-function balances(movements: Movement[]) {
+function balances(
+  movements: Movement[],
+  ratesByDate: Record<string, Record<string, number>> = {
+    "2026-12-01": { USD: 1, EUR: 0.9 },
+  },
+) {
   return accountCardBalances({
     sources: ["wise"],
     movements,
     accountCurrencies: {},
     baseCurrency: "USD",
-    ratesByDate: { "2026-12-01": { USD: 1, EUR: 0.9 } },
+    ratesByDate,
     asOf: "2026-12-10",
     heldSources: new Set(),
   });
@@ -82,5 +87,24 @@ describe("accountCardBalances", () => {
     );
     expect(wise?.currency).toBe("USD");
     expect(wise?.totalInBase).toBeNull();
+  });
+
+  it("flags a currency it cannot convert instead of counting it as zero", () => {
+    const usdIncome = movement([
+      line({ key: "wise", currency: "USD", amount: 50 }),
+      line({ kind: "income", key: "salary", currency: "USD", amount: -50 }),
+    ]);
+    const wise = balances([openingEur, usdIncome], {}).find(
+      (row) => row.source === "wise",
+    );
+    expect(wise?.total).toBeCloseTo(50);
+    expect(wise?.unrated).toEqual(["EUR"]);
+    expect(unratedNote(wise?.unrated ?? [])).toBe("No rate for EUR");
+  });
+
+  it("has no note when every currency converts", () => {
+    const wise = balances([openingEur]).find((row) => row.source === "wise");
+    expect(wise?.unrated).toEqual([]);
+    expect(unratedNote([])).toBeNull();
   });
 });

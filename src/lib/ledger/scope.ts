@@ -104,13 +104,18 @@ export function periodTotals(
   return { income, expense, net: income - expense };
 }
 
+export interface ScopeBalance {
+  total: number;
+  unrated: string[];
+}
+
 function balanceWhere(
   movements: ReadonlyArray<Movement>,
   counts: (line: MovementLine) => boolean,
   displayCurrency: string,
   ratesByDate: RatesByDate,
   asOf: string,
-): number {
+): ScopeBalance {
   const native = new Map<string, number>();
   for (const movement of movements) {
     for (const line of assetLines(movement)) {
@@ -119,11 +124,33 @@ function balanceWhere(
     }
   }
   let total = 0;
+  const unrated: string[] = [];
   for (const [currency, amount] of native) {
-    total +=
-      convertAsOf(amount, currency, displayCurrency, asOf, ratesByDate) ?? 0;
+    const converted = convertAsOf(
+      amount,
+      currency,
+      displayCurrency,
+      asOf,
+      ratesByDate,
+    );
+    if (converted !== null) total += converted;
+    else if (!isNegligible(amount)) unrated.push(currency);
   }
-  return total;
+  return { total, unrated };
+}
+
+export function scopeBalanceDetail(
+  movements: ReadonlyArray<Movement>,
+  scope: MovementScope,
+  displayCurrency: string,
+  ratesByDate: RatesByDate,
+  asOf: string,
+  heldSources: ReadonlySet<string>,
+): ScopeBalance {
+  const counts = isAllScope(scope)
+    ? (line: MovementLine) => !heldSources.has(line.key)
+    : (line: MovementLine) => line.key === scope;
+  return balanceWhere(movements, counts, displayCurrency, ratesByDate, asOf);
 }
 
 export function scopeBalance(
@@ -134,10 +161,14 @@ export function scopeBalance(
   asOf: string,
   heldSources: ReadonlySet<string>,
 ): number {
-  const counts = isAllScope(scope)
-    ? (line: MovementLine) => !heldSources.has(line.key)
-    : (line: MovementLine) => line.key === scope;
-  return balanceWhere(movements, counts, displayCurrency, ratesByDate, asOf);
+  return scopeBalanceDetail(
+    movements,
+    scope,
+    displayCurrency,
+    ratesByDate,
+    asOf,
+    heldSources,
+  ).total;
 }
 
 export interface HeldItem {
@@ -191,7 +222,7 @@ export function heldBalance(
     displayCurrency,
     ratesByDate,
     asOf,
-  );
+  ).total;
 }
 
 export function soleScopeCurrency(

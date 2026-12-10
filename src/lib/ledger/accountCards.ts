@@ -3,6 +3,7 @@ import { ALL_SOURCES } from "@/lib/constants/sources";
 import {
   balanceDisplayCurrency,
   scopeBalance,
+  scopeBalanceDetail,
   scopedMovements,
 } from "@/lib/ledger/scope";
 import type { Movement, RatesByDate } from "@/types/ledger";
@@ -12,6 +13,7 @@ export interface AccountCardBalance {
   currency: string;
   total: number;
   totalInBase: number | null;
+  unrated: string[];
 }
 
 export function accountCardBalances({
@@ -39,13 +41,34 @@ export function accountCardBalances({
       accountCurrencies,
       baseCurrency,
     );
-    const balanceIn = (code: string) =>
-      scopeBalance(scoped, source, code, ratesByDate, asOf, heldSources);
+    const { total, unrated } = scopeBalanceDetail(
+      scoped,
+      source,
+      currency,
+      ratesByDate,
+      asOf,
+      heldSources,
+    );
     return {
       source,
       currency,
-      total: balanceIn(currency),
-      totalInBase: currency === baseCurrency ? null : balanceIn(baseCurrency),
+      total,
+      totalInBase:
+        currency === baseCurrency
+          ? null
+          : scopeBalance(
+              scoped,
+              source,
+              baseCurrency,
+              ratesByDate,
+              asOf,
+              heldSources,
+            ),
+      unrated,
     };
   });
+}
+
+export function unratedNote(codes: ReadonlyArray<string>): string | null {
+  return codes.length === 0 ? null : `No rate for ${codes.join(", ")}`;
 }
