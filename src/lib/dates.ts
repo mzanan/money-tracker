@@ -50,11 +50,7 @@ export function monthBounds(yearMonth: string): [string, string] {
 }
 
 export function daysBefore(dateStr: string, days: number): string {
-  return formatInTimeZone(
-    subDays(new Date(`${dateStr}T00:00:00Z`), days),
-    "UTC",
-    "yyyy-MM-dd",
-  );
+  return addUtcDays(dateStr, -days);
 }
 
 export function addUtcDays(dateStr: string, days: number): string {
@@ -112,12 +108,9 @@ export function shiftYearMonth(yearMonth: string, delta: number): string {
   return format(date, "yyyy-MM");
 }
 
-export function formatDayLong(yyyymmdd: string): string {
-  const today = format(new Date(), "yyyy-MM-dd");
+export function formatDayLong(yyyymmdd: string, today: string): string {
   if (yyyymmdd === today) return "Today";
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (yyyymmdd === format(yesterday, "yyyy-MM-dd")) return "Yesterday";
+  if (yyyymmdd === daysBefore(today, 1)) return "Yesterday";
   const date = parse(yyyymmdd, "yyyy-MM-dd", new Date());
   return format(date, "EEEE, MMMM d", { locale: enUS });
 }

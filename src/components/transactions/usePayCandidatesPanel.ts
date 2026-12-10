@@ -30,11 +30,7 @@ export function usePayCandidatesPanel({
   const yesterday = daysBefore(today, 1);
   const isToday = day === today;
   const isYesterday = day === yesterday;
-  const dayLabel = isToday
-    ? "Today"
-    : isYesterday
-      ? "Yesterday"
-      : formatDayLong(day);
+  const dayLabel = formatDayLong(day, today);
 
   function pickDay(next: string) {
     setMonth(parseYmd(next));

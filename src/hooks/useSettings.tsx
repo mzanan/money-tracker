@@ -4,6 +4,7 @@ import { createStrictContext } from "./createStrictContext";
 import { DeviceTimezoneProvider, useDeviceTimezone } from "./useDeviceTimezone";
 import { useDeviceTimezoneCookie } from "./useDeviceTimezoneCookie";
 
+import { todayInTz } from "@/lib/dates";
 import type { ClientSettings } from "@/types/db";
 
 const [SettingsValueProvider, useSettings] =
@@ -32,4 +33,8 @@ export function useTimezone(): string {
   const settings = useSettings();
   const deviceTimezone = useDeviceTimezone();
   return settings.timezone ?? deviceTimezone;
+}
+
+export function useToday(): string {
+  return todayInTz(useTimezone());
 }
