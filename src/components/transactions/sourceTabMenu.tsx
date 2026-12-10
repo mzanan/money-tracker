@@ -1,6 +1,6 @@
 "use client";
 
-import { TriangleIcon } from "lucide-react";
+import { EllipsisIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,21 +40,16 @@ export function SourceTabMenu({
         render={
           <Button
             variant="ghost"
-            size="icon-2xs"
+            size="icon-sm-touch"
             disabled={pending}
-            aria-label={`${label} tab options`}
-            className="text-muted-foreground hover:text-foreground"
+            aria-label={`${label} options`}
+            className="text-inherit opacity-70 hover:bg-transparent hover:text-inherit hover:opacity-100 aria-expanded:bg-transparent"
           >
-            <TriangleIcon
-              aria-hidden
-              className="size-2.5 rotate-180"
-              fill="currentColor"
-              strokeWidth={1}
-            />
+            <EllipsisIcon aria-hidden className="size-4.5" />
           </Button>
         }
       />
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="end">
         {isDefault ? (
           <DropdownMenuItem onSelect={clearDefault}>
             Remove as default

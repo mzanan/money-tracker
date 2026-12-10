@@ -34,25 +34,28 @@ export function MiniStat({
       onClick={onClick}
       aria-pressed={interactive ? active : undefined}
       className={cn(
-        "bg-background/60 dark:bg-surface-2 flex w-full items-center gap-3 rounded-inset px-3 py-2.5 text-left transition-all",
-        interactive &&
-          "hover:bg-background/80 dark:hover:bg-surface-2/80 cursor-pointer",
+        "border-border flex w-full items-center gap-3 px-1 py-1.5 text-left transition-all duration-300 not-first:border-l not-first:pl-5",
+        interactive && "cursor-pointer hover:opacity-80",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-        active &&
-          (tone === "income"
-            ? "ring-income/40 ring-2"
-            : "ring-expense/40 ring-2"),
-        dimmed && "opacity-50",
+        dimmed && "opacity-40",
       )}
     >
-      <IconCircle size="xs" tone={tone}>
+      <IconCircle
+        size="xs"
+        tone={tone}
+        className={cn(
+          "transition-shadow duration-300",
+          active &&
+            (tone === "income"
+              ? "ring-income ring-offset-card ring-2 ring-offset-2"
+              : "ring-expense ring-offset-card ring-2 ring-offset-2"),
+        )}
+      >
         {icon}
       </IconCircle>
       <div className="grid min-w-0">
-        <span className="text-muted-foreground text-micro tracking-wide uppercase">
-          {label}
-        </span>
-        <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+        <span className="text-muted-foreground text-xs">{label}</span>
+        <span className="text-[15px] font-medium whitespace-nowrap tabular-nums">
           {value}
         </span>
         {hint && (

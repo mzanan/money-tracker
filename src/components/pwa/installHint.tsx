@@ -16,7 +16,7 @@ export function InstallHint() {
     <Surface
       data-slot="install-hint"
       padding="sm"
-      className="fixed right-3 bottom-3 left-3 z-40 flex items-center gap-3 border shadow-lg sm:right-auto sm:left-3 sm:max-w-sm"
+      className="bottom-fab lg:ml-sidebar fixed right-3 left-3 z-40 flex items-center gap-3 border shadow-lg sm:right-auto sm:left-3 sm:max-w-sm lg:bottom-3"
     >
       <div className="flex-1 text-sm">
         {isAndroid ? (

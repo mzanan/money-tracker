@@ -4,7 +4,11 @@ import type { Location, RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
 
 import { UpcomingBanner } from "@/components/reminders/upcomingBanner";
+import { Heading } from "@/components/ui/heading";
+import { HOME_COLUMNS } from "@/lib/constants/accountCards";
+import { cn } from "@/lib/utils";
 
+import { AccountCards } from "./accountCards";
 import { AddEntryFab } from "./addEntryFab";
 import { AddEntryPanel } from "./addEntryPanel";
 import { BalanceHero } from "./balanceHero";
@@ -14,7 +18,7 @@ import { DashboardPanel } from "./dashboardPanel";
 import { DashboardToolbar } from "./dashboardToolbar";
 import { FiltersPanel } from "./filtersPanel";
 import { MonthView } from "./monthView";
-import { SourceFilter } from "./sourceFilter";
+import { QuickActions } from "./quickActions";
 import { TransitBanner } from "./transitBanner";
 import { TransitPanel } from "./transitPanel";
 import { useDayTotalsCurrency } from "./useDayTotalsCurrency";
@@ -69,6 +73,12 @@ export function MonthDashboard({
     inTransit,
     panelTitle,
     addSources,
+    addType,
+    openAdd,
+    quickActionsRef,
+    quickActionsVisible,
+    importSources,
+    listTitle,
   } = useMonthDashboard({
     yearMonth,
     movements,
@@ -83,47 +93,57 @@ export function MonthDashboard({
   );
 
   return (
-    <div className="mx-auto w-full max-w-xl pb-20 lg:pb-0">
-      <div className="grid min-w-0 gap-5 *:min-w-0">
-        <UpcomingBanner
-          reminders={reminders}
-          today={today}
-          onOpen={() => c.openPanel("calendar")}
-        />
-        <TransitBanner
-          movements={inTransit}
-          onOpen={() => c.openPanel("transit")}
-        />
-        <DashboardToolbar
-          panel={c.panel}
-          onToggle={c.togglePanel}
-          activeFilters={activeFilters}
-        />
-        <BalanceHero
-          yearMonth={visibleYearMonth}
-          movements={c.sourceFilteredMonth}
-          lifetimeMovements={c.sourceFilteredLifetime}
-          pendingMovements={inTransit}
-          scope={c.selectedSource}
-          selectedKind={c.selectedKind}
-          onKindChange={c.setSelectedKind}
-          hasOlder={hasOlder}
-          hasNewer={hasNewer}
-          onShiftMonth={shiftMonth}
-          onCurrentMonth={onCurrentMonth}
-          onToday={onToday}
-          view={view}
-          onViewChange={setView}
-          daySpend={daySpend}
-        />
-        <div className="grid min-h-[calc(100svh-var(--spacing-header))] min-w-0 content-start gap-5 *:min-w-0">
-          <SourceFilter
-            sources={sources}
-            csvSources={csvSources}
-            withdrawalSources={withdrawalSources}
-            selected={c.selectedSource}
-            onChange={c.setSelectedSource}
+    <div className="mx-auto w-full max-w-xl pb-20 lg:max-w-none lg:pb-0">
+      <AccountCards
+        sources={sources}
+        csvSources={csvSources}
+        withdrawalSources={withdrawalSources}
+        movements={movements}
+        selected={c.selectedSource}
+        onChange={c.setSelectedSource}
+      />
+      <div className={cn(HOME_COLUMNS, "mt-4 lg:mt-8")}>
+        <aside className="grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto lg:p-1">
+          <DashboardToolbar
+            panel={c.panel}
+            onToggle={c.togglePanel}
+            activeFilters={activeFilters}
           />
+          <BalanceHero
+            yearMonth={visibleYearMonth}
+            movements={c.sourceFilteredMonth}
+            lifetimeMovements={c.sourceFilteredLifetime}
+            pendingMovements={inTransit}
+            scope={c.selectedSource}
+            selectedKind={c.selectedKind}
+            onKindChange={c.setSelectedKind}
+            hasOlder={hasOlder}
+            hasNewer={hasNewer}
+            onShiftMonth={shiftMonth}
+            onCurrentMonth={onCurrentMonth}
+            onToday={onToday}
+            view={view}
+            onViewChange={setView}
+            daySpend={daySpend}
+          />
+          <QuickActions
+            ref={quickActionsRef}
+            canAdd={addSources.length > 0}
+            onAdd={openAdd}
+            importSources={importSources}
+          />
+          <UpcomingBanner
+            reminders={reminders}
+            today={today}
+            onOpen={() => c.openPanel("calendar")}
+          />
+          <TransitBanner
+            movements={inTransit}
+            onOpen={() => c.openPanel("transit")}
+          />
+        </aside>
+        <section className="grid min-h-[calc(100svh-var(--spacing-header))] min-w-0 content-start gap-3 *:min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:gap-5 lg:pt-1">
+          <Heading size="group">{listTitle}</Heading>
           <MonthView
             reorderable
             movements={feedMovements}
@@ -139,7 +159,7 @@ export function MonthDashboard({
                   : "No transactions this month."
             }
           />
-        </div>
+        </section>
       </div>
 
       {panelMounted && (
@@ -192,6 +212,8 @@ export function MonthDashboard({
             <TransitPanel movements={inTransit} />
           ) : shownPanel === "add" ? (
             <AddEntryPanel
+              key={addType}
+              initialEntryType={addType}
               addSources={addSources}
               selectedSource={c.selectedSource}
               recentTags={recentTags ?? []}
@@ -204,7 +226,10 @@ export function MonthDashboard({
       )}
 
       {addSources.length > 0 && (
-        <AddEntryFab onClick={() => c.openPanel("add")} />
+        <AddEntryFab
+          hidden={quickActionsVisible}
+          onClick={() => openAdd("expense")}
+        />
       )}
     </div>
   );

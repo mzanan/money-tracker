@@ -1,21 +1,3 @@
-export function tabStripNeedsCompact({
-  rowWidth,
-  leadingPadding,
-  tabsWidth,
-  actionsWidth,
-  hiddenLabelWidth,
-}: {
-  rowWidth: number;
-  leadingPadding: number;
-  tabsWidth: number;
-  actionsWidth: number;
-  hiddenLabelWidth: number;
-}): boolean {
-  return (
-    leadingPadding + tabsWidth + actionsWidth + hiddenLabelWidth > rowWidth
-  );
-}
-
 const EDGE_TOLERANCE = 1;
 const SCROLL_STEP_RATIO = 0.8;
 
@@ -62,4 +44,34 @@ export function tabStripRevealOffset({
     return itemEnd + margin - clientWidth;
   }
   return null;
+}
+
+export function carouselStartOffset({
+  scrollLeft,
+  scrollerLeft,
+  paddingLeft,
+  itemLeft,
+}: {
+  scrollLeft: number;
+  scrollerLeft: number;
+  paddingLeft: number;
+  itemLeft: number;
+}): number {
+  return Math.max(0, scrollLeft + itemLeft - scrollerLeft - paddingLeft);
+}
+
+export function nearestCarouselItem(
+  itemLefts: ReadonlyArray<number>,
+  startEdge: number,
+): number {
+  let nearest = -1;
+  let distance = Infinity;
+  itemLefts.forEach((left, index) => {
+    const next = Math.abs(left - startEdge);
+    if (next < distance) {
+      distance = next;
+      nearest = index;
+    }
+  });
+  return nearest;
 }

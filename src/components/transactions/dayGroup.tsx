@@ -53,7 +53,7 @@ export function DayGroup({
   };
 
   return (
-    <section className="grid min-w-0">
+    <section className="border-border/70 grid min-w-0 border-t first-of-type:border-t-0">
       <TappableRow
         type="button"
         justify="between"
@@ -64,7 +64,7 @@ export function DayGroup({
         <span className="flex min-w-0 items-center gap-2">
           <ChevronRightIcon
             className={cn(
-              "text-muted-foreground size-4 shrink-0 transition-transform",
+              "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-(--ease-soft)",
               open && "rotate-90",
             )}
           />
@@ -79,12 +79,12 @@ export function DayGroup({
         </span>
         <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
           {totals.income > 0 && (
-            <span className="text-income text-base font-semibold">
+            <span className="text-income text-[15px] font-medium">
               {mask(`+${formatMoney(totals.income, totalsCurrency)}`)}
             </span>
           )}
           {totals.expense > 0 && (
-            <span className="text-foreground text-base font-semibold">
+            <span className="text-foreground text-[15px] font-medium">
               {mask(`-${formatMoney(totals.expense, totalsCurrency)}`)}
             </span>
           )}

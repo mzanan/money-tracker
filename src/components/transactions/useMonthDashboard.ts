@@ -4,10 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
+import { useInView } from "@/hooks/useInView";
+import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useSettings } from "@/hooks/useSettings";
 import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
-import { onScopedDate } from "@/lib/ledger/scope";
-import { addableSources, homeHiddenSources } from "@/lib/constants/sources";
+import { isAllScope, onScopedDate } from "@/lib/ledger/scope";
+import {
+  addableSources,
+  homeHiddenSources,
+  resolveSourceLabel,
+  tabSourcesFrom,
+} from "@/lib/constants/sources";
 import { activeListFilterCount, listFilterChoices } from "@/lib/filters";
 import { detectRecurringNotes } from "@/lib/unusualExpenses";
 import {
@@ -23,6 +30,7 @@ import type { PanelMode } from "./useDashboardControls";
 import { useDaySpend } from "./useDaySpend";
 
 import type { HeroView } from "./balanceHero";
+import type { EntryType } from "@/lib/entryTypes";
 import type { Location, RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
 
@@ -189,6 +197,18 @@ export function useMonthDashboard({
 
   const inTransit = useMemo(() => pendingTransfers(movements), [movements]);
 
+  const [addType, setAddType] = useState<EntryType>("expense");
+  function openAdd(type: EntryType) {
+    setAddType(type);
+    c.openPanel("add");
+  }
+  const quickActions = useInView<HTMLDivElement>();
+  const importSources = useMemo(() => tabSourcesFrom(sources), [sources]);
+  const accountLabels = useAccountLabels();
+  const listTitle = isAllScope(c.selectedSource)
+    ? "All movements"
+    : `${resolveSourceLabel(c.selectedSource, accountLabels)} movements`;
+
   const recurringNotes = useMemo(
     () =>
       detectRecurringNotes(
@@ -224,5 +244,11 @@ export function useMonthDashboard({
     shownPanel,
     panelTitle: PANEL_TITLES[shownPanel],
     addSources,
+    addType,
+    openAdd,
+    quickActionsRef: quickActions.ref,
+    quickActionsVisible: quickActions.inView,
+    importSources,
+    listTitle,
   };
 }

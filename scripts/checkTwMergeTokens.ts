@@ -18,6 +18,7 @@ const THEME_NAMESPACES: Record<string, { prefix: string; base: string }[]> = {
   text: [{ prefix: "text", base: "text-sm" }],
   "text-shadow": [{ prefix: "text-shadow", base: "text-shadow-md" }],
   shadow: [{ prefix: "shadow", base: "shadow-md" }],
+  ease: [{ prefix: "ease", base: "ease-in" }],
 };
 
 const UTILITY_BASES: Record<string, string[]> = {
@@ -32,6 +33,12 @@ const UTILITY_BASES: Record<string, string[]> = {
   left: ["left-4"],
   right: ["right-4"],
   inset: ["inset-4"],
+  ring: ["ring-red-500"],
+};
+
+const CUSTOM_GROUP_BASES: Record<string, string> = {
+  "account-card": "account-card-brand",
+  surface: "surface-card",
 };
 
 const PROPERTY_BASES: Record<string, string> = {
@@ -96,6 +103,8 @@ function declaredBases(body: string): string[] {
 }
 
 function utilityBase(name: string, body: string): string | undefined {
+  const custom = longestPrefix(Object.keys(CUSTOM_GROUP_BASES), name);
+  if (custom) return CUSTOM_GROUP_BASES[custom];
   const prefix = longestPrefix(Object.keys(UTILITY_BASES), name);
   if (!prefix) return undefined;
   const declared = declaredBases(body);

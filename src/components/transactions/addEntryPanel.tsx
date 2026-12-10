@@ -1,5 +1,7 @@
 "use client";
 
+import type { EntryType } from "@/lib/entryTypes";
+
 import { QuickAddForm } from "./quickAddForm";
 import { useAddEntryPanel } from "./useAddEntryPanel";
 
@@ -8,11 +10,13 @@ export function AddEntryPanel({
   selectedSource,
   recentTags,
   onAdded,
+  initialEntryType,
 }: {
   addSources: string[];
   selectedSource: string;
   recentTags: string[];
   onAdded: () => void;
+  initialEntryType: EntryType;
 }) {
   const { source, setSource } = useAddEntryPanel({
     addSources,
@@ -29,6 +33,7 @@ export function AddEntryPanel({
       autoFocusAmount
       accountOptions={addSources}
       onSourceChange={setSource}
+      initialEntryType={initialEntryType}
     />
   );
 }

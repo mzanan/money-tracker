@@ -52,9 +52,14 @@ import type { Kind } from "./kindToggle";
 interface QuickAddFormOptions {
   source: string;
   onAdded?: () => void;
+  initialEntryType?: EntryType;
 }
 
-export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
+export function useQuickAddForm({
+  source,
+  onAdded,
+  initialEntryType = "expense",
+}: QuickAddFormOptions) {
   const settings = useSettings();
   const timezone = useTimezone();
   const ratesQuery = useRates();
@@ -77,7 +82,14 @@ export function useQuickAddForm({ source, onAdded }: QuickAddFormOptions) {
       fallbackCurrency,
     ) ?? fallbackCurrency;
 
-  const [entryType, setEntryTypeState] = useState<EntryType>("expense");
+  const [entryType, setEntryTypeState] = useState<EntryType>(() =>
+    availableEntryTypes(
+      transferAvailableFor(source),
+      withdrawalAvailableFor(source),
+    ).includes(initialEntryType)
+      ? initialEntryType
+      : "expense",
+  );
   const [amount, setAmount] = useState("");
   const [currencyState, setCurrency] = useState(initialCurrency);
   const [description, setDescription] = useState("");

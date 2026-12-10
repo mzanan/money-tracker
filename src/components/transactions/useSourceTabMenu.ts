@@ -6,6 +6,7 @@ import { useDeferredMenuAction } from "@/hooks/useDeferredMenuAction";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
 import { setDefaultSource, setSourceArchived } from "@/lib/actions/settings";
+import { settingsHref } from "@/lib/settingsNav";
 
 export function useSourceTabMenu(
   source: string,
@@ -41,6 +42,6 @@ export function useSourceTabMenu(
     openWithdraw: onWithdraw ? () => runAfterMenuClose(onWithdraw) : undefined,
     openExchange: onExchange ? () => runAfterMenuClose(onExchange) : undefined,
     openReimport: () =>
-      runAfterMenuClose(() => router.push("/settings?tab=accounts")),
+      runAfterMenuClose(() => router.push(settingsHref("accounts"))),
   };
 }

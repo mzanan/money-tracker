@@ -1,162 +1,89 @@
-import Link from "next/link";
-import { ArrowLeftIcon, ChevronDownIcon } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { AnalyticsConsentCard } from "@/components/settings/analyticsConsentCard";
 import { AppVersion } from "@/components/settings/appVersion";
 import { AssistantKeyCard } from "@/components/settings/assistantKeyCard";
 import { CalendarFeedCard } from "@/components/settings/calendarFeedCard";
-import { SheetImportCard } from "@/components/settings/sheetImportCard";
-import { getRecentSheetImports } from "@/lib/data/sheetImports";
 import { DayTotalsCard } from "@/components/settings/dayTotalsCard";
-import { NonDailyLabelsCard } from "@/components/settings/nonDailyLabelsCard";
 import { ImportedAccountsCard } from "@/components/settings/importedAccountsCard";
 import { IntegrationsCard } from "@/components/settings/integrationsCard";
+import { NonDailyLabelsCard } from "@/components/settings/nonDailyLabelsCard";
 import { SettingsForm } from "@/components/settings/settingsForm";
-import { SettingsTabs } from "@/components/settings/settingsTabs";
-import { Button } from "@/components/ui/button";
+import { SettingsGroup } from "@/components/settings/settingsGroup";
+import { SettingsNav } from "@/components/settings/settingsNav";
+import { SettingsPanel } from "@/components/settings/settingsPanel";
+import { SheetImportCard } from "@/components/settings/sheetImportCard";
+import { Heading } from "@/components/ui/heading";
 import { ON_HOLD_HINT } from "@/lib/accountPurpose";
+import {
+  SETTINGS_PAGE,
+  SETTINGS_SECTIONS,
+} from "@/lib/constants/settingsLayout";
+import { getRecentSheetImports } from "@/lib/data/sheetImports";
 import { getCsvSources } from "@/lib/data/sources";
 import { requireUser } from "@/lib/session";
+import { legacySettingsSlug, settingsHref } from "@/lib/settingsNav";
 
 export default async function SettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const legacy = legacySettingsSlug((await searchParams).tab);
+  if (legacy) redirect(settingsHref(legacy));
+
   const user = await requireUser();
-  const { tab } = await searchParams;
   const [existingSources, recentImports] = await Promise.all([
     getCsvSources(user.id),
     getRecentSheetImports(user.id),
   ]);
 
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-6">
-      <header className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back">
-          <Link href="/">
-            <ArrowLeftIcon />
-          </Link>
-        </Button>
-        <h1 className="text-lg font-semibold tracking-tight">Settings</h1>
-      </header>
-
-      <SettingsTabs
-        defaultTab={tab}
-        general={
-          <>
-            <Section
-              title="Profile"
-              hint="Currencies and timezone for new entries."
-            >
-              <SettingsForm />
-            </Section>
-            <Section
-              title="Display"
-              hint="How amounts are shown on account tabs."
-            >
-              <DayTotalsCard />
-            </Section>
-            <Section
-              title="Non-daily expenses"
-              hint="Any expense whose merchant matches these names counts as non-daily and is kept out of the daily average."
-            >
-              <NonDailyLabelsCard />
-            </Section>
-            <Section
-              title="Assistant"
-              hint="Model and API key for the chat assistant."
-            >
-              <AssistantKeyCard />
-            </Section>
-            <CollapsedSection
-              title="Calendar feed"
-              hint="Show your reminders inside Google / iOS / Outlook calendar."
-            >
-              <CalendarFeedCard />
-            </CollapsedSection>
-            <Section title="Privacy" hint="Change your cookie choice anytime.">
-              <AnalyticsConsentCard />
-            </Section>
-            <Section title="About" hint="The build this app is running.">
-              <AppVersion />
-            </Section>
-          </>
-        }
-        accounts={
-          <>
-            <Section
-              title="Accounts"
-              hint="Create, rename, remove or wipe an account."
-            >
-              <ImportedAccountsCard group="spendable" />
-            </Section>
-            <Section title="On hold" hint={ON_HOLD_HINT}>
-              <ImportedAccountsCard group="held" />
-            </Section>
-            <Section
-              title="Integrations"
-              hint="Sync transactions automatically from connected accounts."
-            >
-              <IntegrationsCard />
-            </Section>
-            <Section
-              title="Data import"
-              hint="One-off import of a spreadsheet or CSV from any bank or wallet."
-            >
-              <SheetImportCard
-                existingSources={existingSources}
-                recentImports={recentImports}
-              />
-            </Section>
-          </>
-        }
-      />
-    </div>
-  );
-}
-
-function CollapsedSection({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <details className="group grid gap-3">
-      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <h2 className="flex items-center gap-1 text-xs font-semibold tracking-wider uppercase">
-          {title}
-          <ChevronDownIcon className="text-muted-foreground size-3.5 transition-transform group-open:rotate-180" />
-        </h2>
-        {hint && <p className="text-muted-foreground mt-0.5 text-xs">{hint}</p>}
-      </summary>
-      <div className="mt-3">{children}</div>
-    </details>
-  );
-}
-
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="grid gap-3">
-      <div>
-        <h2 className="text-xs font-semibold tracking-wider uppercase">
-          {title}
-        </h2>
-        {hint && <p className="text-muted-foreground mt-0.5 text-xs">{hint}</p>}
+    <div className={SETTINGS_PAGE}>
+      <Heading as="h1" size="page" className="lg:col-span-2">
+        Settings
+      </Heading>
+      <aside className="lg:sticky lg:top-8 lg:self-start">
+        <SettingsNav />
+      </aside>
+      <div className={SETTINGS_SECTIONS}>
+        <SettingsPanel slug="profile">
+          <SettingsForm />
+        </SettingsPanel>
+        <SettingsPanel slug="display">
+          <DayTotalsCard />
+        </SettingsPanel>
+        <SettingsPanel slug="non-daily">
+          <NonDailyLabelsCard />
+        </SettingsPanel>
+        <SettingsPanel slug="assistant">
+          <AssistantKeyCard />
+        </SettingsPanel>
+        <SettingsPanel slug="calendar">
+          <CalendarFeedCard />
+        </SettingsPanel>
+        <SettingsPanel slug="privacy">
+          <AnalyticsConsentCard />
+        </SettingsPanel>
+        <SettingsPanel slug="about">
+          <AppVersion />
+        </SettingsPanel>
+        <SettingsPanel slug="accounts">
+          <ImportedAccountsCard group="spendable" />
+        </SettingsPanel>
+        <SettingsGroup title="On hold" hint={ON_HOLD_HINT}>
+          <ImportedAccountsCard group="held" />
+        </SettingsGroup>
+        <SettingsPanel slug="integrations">
+          <IntegrationsCard />
+        </SettingsPanel>
+        <SettingsPanel slug="import">
+          <SheetImportCard
+            existingSources={existingSources}
+            recentImports={recentImports}
+          />
+        </SettingsPanel>
       </div>
-      {children}
-    </section>
+    </div>
   );
 }

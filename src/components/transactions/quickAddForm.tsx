@@ -17,6 +17,8 @@ import { RepeatFields } from "@/components/reminders/repeatFields";
 
 import { AccountSelect } from "./accountSelect";
 import { EntrySuggestionList } from "./entrySuggestionList";
+import type { EntryType } from "@/lib/entryTypes";
+
 import { EntryTypeTabs } from "./entryTypeTabs";
 import { HeroAmountField } from "./heroAmountField";
 import { DateField } from "@/components/ui/dateField";
@@ -31,6 +33,7 @@ interface Props {
   autoFocusAmount?: boolean;
   accountOptions?: string[];
   onSourceChange?: (source: string) => void;
+  initialEntryType?: EntryType;
 }
 
 export function QuickAddForm({
@@ -40,6 +43,7 @@ export function QuickAddForm({
   autoFocusAmount = false,
   accountOptions = [],
   onSourceChange,
+  initialEntryType,
 }: Props) {
   const {
     entryType,
@@ -108,6 +112,7 @@ export function QuickAddForm({
   } = useQuickAddForm({
     source,
     onAdded,
+    initialEntryType,
   });
 
   const accountPicker =

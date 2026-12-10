@@ -12,6 +12,7 @@ const iconCircleVariants = cva(
         neutral: "bg-surface-2 text-foreground",
         muted: "bg-surface-2 text-muted-foreground",
         primary: "bg-primary/10 text-primary",
+        solid: "bg-primary text-primary-foreground",
         destructive: "bg-destructive/10 text-destructive",
         income: "bg-income text-income",
         expense: "bg-expense text-expense",
