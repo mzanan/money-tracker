@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const surfaceVariants = cva("rounded-card", {
   variants: {
     tone: {
-      filled: "bg-card shadow-card ring-border/70 ring-1",
+      filled: "surface-card",
       outline: "border",
     },
     padding: {

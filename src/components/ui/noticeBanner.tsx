@@ -21,7 +21,7 @@ export function NoticeBanner({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-card bg-card shadow-card ring-border/70 hover:bg-accent/60 flex w-full items-center gap-3 px-4 py-3.5 text-left ring-1 transition-colors duration-300"
+      className="rounded-card surface-card hover:bg-accent/60 flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-300"
     >
       <IconCircle size="sm" tone={tone}>
         <Icon className="size-[18px]" />

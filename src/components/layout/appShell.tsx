@@ -66,7 +66,7 @@ export async function AppShell({
                 <ConfirmProvider>
                   <AnalyticsIdentify userId={user.id} />
                   <Sidebar />
-                  <div className="lg:pl-sidebar flex w-full flex-1 flex-col">
+                  <div className="lg:pl-sidebar bg-app-glow flex w-full flex-1 flex-col">
                     <Header />
                     <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
                       {children}

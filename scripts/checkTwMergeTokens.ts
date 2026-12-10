@@ -38,6 +38,7 @@ const UTILITY_BASES: Record<string, string[]> = {
 
 const CUSTOM_GROUP_BASES: Record<string, string> = {
   "account-card": "account-card-brand",
+  surface: "surface-card",
 };
 
 const PROPERTY_BASES: Record<string, string> = {

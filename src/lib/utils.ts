@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-const twMerge = extendTailwindMerge<"account-card-tone">({
+const twMerge = extendTailwindMerge<"account-card-tone" | "surface">({
   extend: {
     theme: {
       radius: ["card", "inset", "control", "fab", "account-card"],
@@ -27,8 +27,9 @@ const twMerge = extendTailwindMerge<"account-card-tone">({
     classGroups: {
       "font-size": [{ text: ["micro", "caption", "meta", "eyebrow"] }],
       bottom: [{ bottom: ["fab", "consent"] }],
-      "bg-image": [{ bg: ["glow"] }],
       "ring-color": [{ ring: ["income", "expense"] }],
+      surface: [{ surface: ["card"] }],
+      "bg-image": [{ bg: ["glow", "app-glow"] }],
       "account-card-tone": [
         {
           "account-card": [
