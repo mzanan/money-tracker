@@ -5,7 +5,7 @@ import {
   roundToScale,
 } from "@/lib/currency";
 
-import type { FxRates } from "@/types/db";
+import type { FxRates, TransactionKind } from "@/types/db";
 
 export function transferFeeAmountsError({
   originFee,
@@ -164,6 +164,44 @@ export function creditedPreview({
   return {
     credited: roundToScale(converted - fees.destination, destinationCurrency),
     currency: destinationCurrency,
+    impliedRate: null,
+  };
+}
+
+export function transferSideCurrencies(
+  kind: TransactionKind,
+  ownCurrency: string,
+  counterpartCurrency: string,
+): { origin: string; destination: string } {
+  return kind === "income"
+    ? { origin: counterpartCurrency, destination: ownCurrency }
+    : { origin: ownCurrency, destination: counterpartCurrency };
+}
+
+export function sentPreview({
+  amount,
+  currency,
+  fees,
+  sent,
+}: {
+  amount: number;
+  currency: string;
+  fees: TransferFeesBySide;
+  sent?: ReceivedAmount | null;
+}): CreditedPreview | null {
+  if (!(amount > 0)) return null;
+  const landed = amount + fees.destination;
+  if (sent && sent.amount > 0) {
+    const leftOrigin = sent.amount - fees.origin;
+    return {
+      credited: roundToScale(sent.amount, sent.currency),
+      currency: sent.currency,
+      impliedRate: leftOrigin > 0 ? landed / leftOrigin : null,
+    };
+  }
+  return {
+    credited: roundToScale(landed + fees.origin, currency),
+    currency,
     impliedRate: null,
   };
 }

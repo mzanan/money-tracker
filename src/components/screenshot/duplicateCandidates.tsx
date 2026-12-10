@@ -41,12 +41,19 @@ export function DuplicateCandidates({
               {mask(formatMoney(match.amount, match.currency))}
             </span>
           </div>
-          <ChoiceButton
-            active={item.replaceId === match.id}
-            onClick={() => onChange({ selected: true, replaceId: match.id })}
-          >
-            Replace it with this import
-          </ChoiceButton>
+          {match.synced ? (
+            <span className="text-muted-foreground">
+              Synced from {labelForSource(match.source)}, can&apos;t be
+              replaced
+            </span>
+          ) : (
+            <ChoiceButton
+              active={item.replaceId === match.id}
+              onClick={() => onChange({ selected: true, replaceId: match.id })}
+            >
+              Replace it with this import
+            </ChoiceButton>
+          )}
         </div>
       ))}
       <div className="mt-1 flex flex-wrap gap-1.5">

@@ -1,3 +1,4 @@
+import { isSyncedSource } from "@/lib/constants/sources";
 import { EXTERNAL_ID_PREFIX } from "@/lib/externalIds";
 import { principalAssetLines, simpleFlow } from "@/lib/ledger/movements";
 import type { CandidateMatch } from "@/lib/imageExtract";
@@ -38,5 +39,6 @@ export function candidateMatchOf(candidate: FlowCandidate): CandidateMatch {
     currency: candidate.currency,
     kind: candidate.kind,
     note: candidate.note,
+    synced: isSyncedSource(candidate.source),
   };
 }

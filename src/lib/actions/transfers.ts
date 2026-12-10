@@ -51,6 +51,7 @@ import {
   type TransferFeeEntry,
   pairAmountDelta,
   INCOME_EXCEEDS_EXPENSE_ERROR,
+  transferSideCurrencies,
 } from "@/lib/transfer";
 import {
   buildCurrencyContext,
@@ -339,8 +340,8 @@ export async function markAsTransfer(
   if (received && !(received.amount > 0)) {
     return { ok: false, error: "Enter the amount received" };
   }
-  const originCurrency = isExpense ? flow.currency : mirrorCurrency;
-  const destinationCurrency = isExpense ? mirrorCurrency : flow.currency;
+  const { origin: originCurrency, destination: destinationCurrency } =
+    transferSideCurrencies(flow.kind, flow.currency, mirrorCurrency);
 
   const originFee =
     opts?.fees?.origin && opts.fees.origin > 0

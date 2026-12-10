@@ -9,6 +9,10 @@ import {
 import { securityHeaders } from "./src/lib/securityHeaders";
 
 const nextConfig: NextConfig = {
+  env: {
+    BUILD_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+    BUILD_TIME: new Date().toISOString(),
+  },
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return posthogRewrites;

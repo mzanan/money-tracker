@@ -227,7 +227,7 @@ export function TransactionFormFields({
             idPrefix="tx-form-transfer"
             fees={transferDraft.fees}
             onFeesChange={transferDraft.setFees}
-            sourceCurrency={currency}
+            sourceCurrency={transferDraft.originCurrency}
             destinationCurrency={transferDraft.destinationCurrency}
             currencies={currencies}
             receivedAmount={transferDraft.receivedAmount}

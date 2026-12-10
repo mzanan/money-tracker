@@ -22,6 +22,7 @@ import { candidateMatchOf } from "@/lib/ledger/candidates";
 import { flowLines } from "@/lib/ledger/builders";
 import { feeOnlyDraft, isSyncedMovement } from "@/lib/ledger/edits";
 import { simpleFlow } from "@/lib/ledger/movements";
+import type { CandidateMatch } from "@/lib/imageExtract";
 import type { LedgerDraft } from "@/lib/ledger/posting";
 import { hasStorageScale } from "@/lib/ledger/scale";
 import { userToday } from "@/lib/preferences.server";
@@ -202,15 +203,7 @@ export async function previewCandidatesAction(
   ActionResult<{
     candidates: Array<{
       index: number;
-      matches: Array<{
-        id: string;
-        source: string;
-        occurredOn: string;
-        amount: number;
-        currency: string;
-        kind: "income" | "expense";
-        note: string | null;
-      }>;
+      matches: CandidateMatch[];
     }>;
   }>
 > {
