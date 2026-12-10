@@ -94,9 +94,9 @@ describe("accountCardBalances", () => {
       line({ key: "wise", currency: "USD", amount: 50 }),
       line({ kind: "income", key: "salary", currency: "USD", amount: -50 }),
     ]);
-    const wise = balances([openingEur, usdIncome], {}).find(
-      (row) => row.source === "wise",
-    );
+    const wise = balances([openingEur, usdIncome], {
+      "2026-12-01": { USD: 1 },
+    }).find((row) => row.source === "wise");
     expect(wise?.total).toBeCloseTo(50);
     expect(wise?.unrated).toEqual(["EUR"]);
     expect(unratedNote(wise?.unrated ?? [])).toBe("No rate for EUR");
@@ -106,5 +106,37 @@ describe("accountCardBalances", () => {
     const wise = balances([openingEur]).find((row) => row.source === "wise");
     expect(wise?.unrated).toEqual([]);
     expect(unratedNote([])).toBeNull();
+  });
+
+  it("flags the missing rate behind the base estimate", () => {
+    const openingVnd = movement([
+      line({ key: "wise", currency: "VND", amount: 1_000_000 }),
+      line({
+        kind: "equity",
+        key: LEDGER_KEYS.opening,
+        currency: "VND",
+        amount: -1_000_000,
+      }),
+    ]);
+    const wise = balances([openingVnd], { "2026-12-01": { USD: 1 } }).find(
+      (row) => row.source === "wise",
+    );
+    expect(wise?.currency).toBe("VND");
+    expect(wise?.unrated).toEqual(["VND"]);
+  });
+
+  it("flags a small unrated crypto balance", () => {
+    const btc = movement([
+      line({ key: "wise", currency: "BTC", amount: 0.004 }),
+      line({ kind: "income", key: "salary", currency: "BTC", amount: -0.004 }),
+    ]);
+    const usd = movement([
+      line({ key: "wise", currency: "USD", amount: 100 }),
+      line({ kind: "income", key: "salary", currency: "USD", amount: -100 }),
+    ]);
+    const wise = balances([btc, usd], { "2026-12-01": { USD: 1 } }).find(
+      (row) => row.source === "wise",
+    );
+    expect(wise?.unrated).toEqual(["BTC"]);
   });
 });

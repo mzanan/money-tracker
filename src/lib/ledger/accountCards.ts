@@ -2,7 +2,6 @@ import type { AccountCurrencies } from "@/lib/accountCurrencies";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import {
   balanceDisplayCurrency,
-  scopeBalance,
   scopeBalanceDetail,
   scopedMovements,
 } from "@/lib/ledger/scope";
@@ -41,30 +40,16 @@ export function accountCardBalances({
       accountCurrencies,
       baseCurrency,
     );
-    const { total, unrated } = scopeBalanceDetail(
-      scoped,
-      source,
-      currency,
-      ratesByDate,
-      asOf,
-      heldSources,
-    );
+    const detailIn = (code: string) =>
+      scopeBalanceDetail(scoped, source, code, ratesByDate, asOf, heldSources);
+    const own = detailIn(currency);
+    const inBase = currency === baseCurrency ? null : detailIn(baseCurrency);
     return {
       source,
       currency,
-      total,
-      totalInBase:
-        currency === baseCurrency
-          ? null
-          : scopeBalance(
-              scoped,
-              source,
-              baseCurrency,
-              ratesByDate,
-              asOf,
-              heldSources,
-            ),
-      unrated,
+      total: own.total,
+      totalInBase: inBase?.total ?? null,
+      unrated: [...new Set([...own.unrated, ...(inBase?.unrated ?? [])])],
     };
   });
 }

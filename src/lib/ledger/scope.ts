@@ -12,7 +12,7 @@ import {
   touchesSource,
 } from "@/lib/ledger/movements";
 import { isNegligible } from "@/lib/currency";
-import { convertAsOf, lineValue } from "@/lib/ledger/valuation";
+import { convertAsOf, lineValue, missingRates } from "@/lib/ledger/valuation";
 import type {
   FlowKind,
   Money,
@@ -104,6 +104,8 @@ export function periodTotals(
   return { income, expense, net: income - expense };
 }
 
+const UNRATED_MIN_AMOUNT = 1e-9;
+
 export interface ScopeBalance {
   total: number;
   unrated: string[];
@@ -124,7 +126,7 @@ function balanceWhere(
     }
   }
   let total = 0;
-  const unrated: string[] = [];
+  const unrated = new Set<string>();
   for (const [currency, amount] of native) {
     const converted = convertAsOf(
       amount,
@@ -134,9 +136,18 @@ function balanceWhere(
       ratesByDate,
     );
     if (converted !== null) total += converted;
-    else if (!isNegligible(amount)) unrated.push(currency);
+    else if (Math.abs(amount) > UNRATED_MIN_AMOUNT) {
+      for (const code of missingRates(
+        currency,
+        displayCurrency,
+        asOf,
+        ratesByDate,
+      )) {
+        unrated.add(code);
+      }
+    }
   }
-  return { total, unrated };
+  return { total, unrated: [...unrated] };
 }
 
 export function scopeBalanceDetail(
