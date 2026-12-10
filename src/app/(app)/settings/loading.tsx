@@ -1,26 +1,26 @@
+import { SettingsNavSkeleton } from "@/components/settings/settingsNavSkeleton";
+import { SettingsSectionSkeleton } from "@/components/settings/settingsSectionSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SETTINGS_PAGE,
   SETTINGS_SECTIONS,
 } from "@/lib/constants/settingsLayout";
 
+const PROFILE_CARDS = ["h-110", "h-40", "h-52"] as const;
+const DISPLAY_CARDS = ["h-25"] as const;
+const NON_DAILY_CARDS = ["h-27"] as const;
+
 export default function Loading() {
   return (
     <div className={SETTINGS_PAGE}>
-      <Skeleton className="h-8 w-36 lg:col-span-2" />
-      <div className="grid gap-2">
-        <Skeleton className="rounded-card lg:rounded-inset h-72 w-full lg:h-64" />
+      <Skeleton className="h-8 w-36 lg:col-span-2 lg:h-9" />
+      <div className="lg:sticky lg:top-8 lg:self-start">
+        <SettingsNavSkeleton />
       </div>
       <div className={SETTINGS_SECTIONS}>
-        {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="grid gap-3">
-            <div className="grid gap-1.5">
-              <Skeleton className="h-6 w-32" />
-              <Skeleton className="h-4 w-60" />
-            </div>
-            <Skeleton className="rounded-card h-40 w-full" />
-          </div>
-        ))}
+        <SettingsSectionSkeleton cards={PROFILE_CARDS} />
+        <SettingsSectionSkeleton cards={DISPLAY_CARDS} />
+        <SettingsSectionSkeleton cards={NON_DAILY_CARDS} />
       </div>
     </div>
   );
