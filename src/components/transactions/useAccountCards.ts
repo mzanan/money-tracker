@@ -8,7 +8,7 @@ import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import {
   ACCOUNT_CAROUSEL_QUERY,
   ALL_ACCOUNTS_CARD_TONE,
@@ -16,7 +16,6 @@ import {
 } from "@/lib/constants/accountCards";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { formatAmount, formatSignedOrNull } from "@/lib/currency";
-import { todayInTz } from "@/lib/dates";
 import { accountCardBalances, unratedNote } from "@/lib/ledger/accountCards";
 
 import type { Movement } from "@/types/ledger";
@@ -39,7 +38,6 @@ export function useAccountCards({
   withdrawalSources: string[];
 }) {
   const settings = useSettings();
-  const timezone = useTimezone();
   const ratesByDate = useRatesByDate();
   const heldSources = useHeldSources();
   const accountCurrencies = useAccountCurrencies();
@@ -68,7 +66,7 @@ export function useAccountCards({
   });
   const cash = useCashActionDrawer();
   const base = settings.base_currency;
-  const today = todayInTz(timezone);
+  const today = useToday();
 
   const balances = useMemo(
     () =>

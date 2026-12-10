@@ -4,11 +4,10 @@ import { useState } from "react";
 
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
 import { useServerAction } from "@/hooks/useServerAction";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import { preferredAccountCurrency } from "@/lib/accountCurrencies";
 import { creditTransfer } from "@/lib/actions/transferCredit";
 import { parseAmountInput } from "@/lib/currency";
-import { todayInTz } from "@/lib/dates";
 import type { PendingTransfer } from "@/lib/ledger/movements";
 import {
   clampCreditDate,
@@ -24,7 +23,6 @@ export function useCreditTransfer({
   onDone: () => void;
 }) {
   const settings = useSettings();
-  const timezone = useTimezone();
   const accountCurrencies = useAccountCurrencies();
   const { run, pending } = useServerAction();
   const defaultCurrency =
@@ -33,7 +31,7 @@ export function useCreditTransfer({
       settings.currencies,
       transfer.currency,
     ) ?? transfer.currency;
-  const today = todayInTz(timezone);
+  const today = useToday();
   const [creditedOn, setCreditedOn] = useState(
     clampCreditDate(today, transfer.sentOn),
   );
