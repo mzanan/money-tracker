@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
 
 import { useHideAmounts } from "@/hooks/useHideAmounts";
-import { useSettings } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import { formatMoney } from "@/lib/currency";
 import { formatDayLong } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,7 @@ export function DayGroup({
   reorderable?: boolean;
 }) {
   const settings = useSettings();
+  const today = useToday();
   const totalsCurrency = currency ?? settings.base_currency;
   const { mask } = useHideAmounts();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -70,7 +71,7 @@ export function DayGroup({
           />
           <span className="grid min-w-0">
             <span className="text-foreground truncate text-sm font-medium">
-              {title ?? formatDayLong(day.date)}
+              {title ?? formatDayLong(day.date, today)}
             </span>
             <span className="text-muted-foreground text-meta">
               {count === 1 ? "1 entry" : `${count} entries`}
