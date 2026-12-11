@@ -6,7 +6,6 @@ function day(income: number, expense: number): DayTotals {
   return {
     date: "2026-12-10",
     movements: [],
-    pairs: [],
     income,
     expense,
   } as unknown as DayTotals;
@@ -30,8 +29,8 @@ describe("dayTotalLabels", () => {
 });
 
 describe("dayEntryCount", () => {
-  it("counts a canceled pair as two entries", () => {
-    const value = { ...day(0, 0), movements: [{}], pairs: [{}] };
-    expect(dayEntryCount(value as unknown as DayTotals)).toBe(3);
+  it("counts each movement as one entry", () => {
+    const value = { ...day(0, 0), movements: [{}, {}] };
+    expect(dayEntryCount(value as unknown as DayTotals)).toBe(2);
   });
 });

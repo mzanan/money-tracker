@@ -24,7 +24,6 @@ export function CarriedOverGroup({
         income: group.income,
         expense: group.expense,
         net: group.net,
-        pairs: group.pairs,
       }}
       title={`Carried over from ${formatMonthLong(group.month)}`}
       showRowDate

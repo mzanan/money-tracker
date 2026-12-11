@@ -1,6 +1,6 @@
 import { effectiveYearMonth, shiftYearMonth } from "@/lib/dates";
 import { isFixedTransaction, normalizeFixedLabel } from "@/lib/fixedExpenses";
-import { monthExpenseMovements } from "@/lib/ledger/canceledPairs";
+import { expenseMovements } from "@/lib/ledger/movements";
 import { movementSpend } from "@/lib/ledger/valuation";
 
 import type { Movement, RatesByDate } from "@/types/ledger";
@@ -45,7 +45,7 @@ export function detectRecurringNotes(
   const daysByNoteAndMonth = new Map<string, Map<string, Set<string>>>();
   const valuesByNote = new Map<string, number[]>();
   const lookbackValues: number[] = [];
-  for (const tx of monthExpenseMovements(windowed)) {
+  for (const tx of expenseMovements(windowed)) {
     const month = effectiveYearMonth(tx);
     if (!lookbackMonths.has(month)) continue;
     const value = movementSpend(tx, baseCurrency, ratesByDate);
@@ -89,7 +89,7 @@ export function findUnusualExpenses(
   ratesByDate: RatesByDate,
 ): Movement[] {
   const valued: { tx: Movement; value: number }[] = [];
-  for (const tx of monthExpenseMovements(monthMovements)) {
+  for (const tx of expenseMovements(monthMovements)) {
     const value = movementSpend(tx, baseCurrency, ratesByDate);
     if (value !== null) valued.push({ tx, value });
   }

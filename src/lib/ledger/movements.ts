@@ -121,25 +121,15 @@ export function splitLegsByDate(movement: Movement): Movement[] {
   });
 }
 
-const FEE_REMNANT_SUFFIX = ":fee";
-
-export function feeRemnant(movement: Movement): Movement[] {
-  const lines = movement.lines.filter((line) => !isPrincipalLine(line));
-  return lines.length === 0
-    ? []
-    : [{ ...movement, id: `${movement.id}${FEE_REMNANT_SUFFIX}`, lines }];
-}
-
-export function isFeeRemnant(movement: Movement): boolean {
-  return movement.id.endsWith(FEE_REMNANT_SUFFIX);
-}
-
 export function ledgerTransactionId(movement: Movement): string {
-  return (
-    movement.leg?.movementId ??
-    (isFeeRemnant(movement)
-      ? movement.id.slice(0, -FEE_REMNANT_SUFFIX.length)
-      : movement.id)
+  return movement.leg?.movementId ?? movement.id;
+}
+
+export function expenseMovements(
+  movements: ReadonlyArray<Movement>,
+): Movement[] {
+  return movements.filter((movement) =>
+    movement.lines.some((line) => line.kind === "expense"),
   );
 }
 
@@ -330,8 +320,7 @@ export function fullMovement(
 ): Movement {
   const id = ledgerTransactionId(movement);
   const parts = movements.filter(
-    (candidate) =>
-      !isFeeRemnant(candidate) && ledgerTransactionId(candidate) === id,
+    (candidate) => ledgerTransactionId(candidate) === id,
   );
   if (parts.length === 0) return movement;
   const lines = new Map<string, MovementLine>();

@@ -8,7 +8,6 @@ import type { MovementScope } from "@/lib/ledger/scope";
 
 import { TappableRow } from "@/components/ui/tappableRow";
 
-import { CanceledGroup } from "./canceledGroup";
 import { DayMovements } from "./dayMovements";
 import { useDayGroup } from "./useDayGroup";
 
@@ -38,7 +37,14 @@ export function DayGroup({
   reorderable?: boolean;
 }) {
   const { open, toggle, label, countLabel, incomeLabel, expenseLabel } =
-    useDayGroup({ day, defaultOpen, open: openProp, onToggle, title, currency });
+    useDayGroup({
+      day,
+      defaultOpen,
+      open: openProp,
+      onToggle,
+      title,
+      currency,
+    });
 
   return (
     <section className="border-border/70 grid min-w-0 border-t first-of-type:border-t-0">
@@ -88,15 +94,6 @@ export function DayGroup({
             recurringNotes={recurringNotes}
             reorderable={reorderable}
           />
-          {day.pairs.map((pair) => (
-            <CanceledGroup
-              key={pair.expense.id}
-              pair={pair}
-              scope={scope}
-              showBudgetMonthBadges={showBudgetMonthBadges}
-              recurringNotes={recurringNotes}
-            />
-          ))}
         </div>
       )}
     </section>

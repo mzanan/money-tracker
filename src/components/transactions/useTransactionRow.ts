@@ -31,7 +31,6 @@ import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import {
   crossCurrencyFlow,
   exchangeSides,
-  isFeeRemnant,
   pendingTransfer,
   transferEnds,
 } from "@/lib/ledger/movements";
@@ -88,9 +87,8 @@ export function useTransactionRow(
   const duplicate = useDialogState(runAfterMenuClose);
   const creditDialog = useDialogState(runAfterMenuClose);
   const detailDialog = useDialogState(runAfterMenuClose);
-  const inTransit = isFeeRemnant(movement) ? null : pendingTransfer(movement);
+  const inTransit = pendingTransfer(movement);
 
-  const readOnly = isFeeRemnant(movement);
   const isTransfer = tx.isTransfer;
   const isOpening = tx.isOpening;
   const isWithdrawal = isWithdrawalExternalId(tx.externalId);
@@ -236,7 +234,7 @@ export function useTransactionRow(
   }
 
   function toggleSelected() {
-    if (!readOnly && !isOpening) toggleTxSelected(tx);
+    if (!isOpening) toggleTxSelected(tx);
   }
 
   function handleToggleFixed() {
@@ -297,7 +295,6 @@ export function useTransactionRow(
     amountKind: shown.kind,
     txSelectMode,
     isSelected,
-    readOnly,
     avatarSeed,
     description,
     canDuplicate,

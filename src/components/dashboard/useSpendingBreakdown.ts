@@ -6,7 +6,7 @@ import { useMoney } from "@/hooks/useMoney";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings } from "@/hooks/useSettings";
 import { UNTAGGED_LABEL } from "@/lib/constants/tags";
-import { monthExpenseMovements } from "@/lib/ledger/canceledPairs";
+import { expenseMovements } from "@/lib/ledger/movements";
 import { movementSpend } from "@/lib/ledger/valuation";
 import { placeOf } from "@/lib/places";
 
@@ -49,7 +49,7 @@ export function useSpendingBreakdown({
   const breakdown = useMemo(() => {
     const totals = new Map<string, number>();
     let total = 0;
-    for (const tx of monthExpenseMovements(transactions)) {
+    for (const tx of expenseMovements(transactions)) {
       const value = movementSpend(tx, settings.base_currency, ratesByDate);
       if (value == null) continue;
       const keys =

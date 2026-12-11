@@ -7,9 +7,8 @@ import { useSettings } from "@/hooks/useSettings";
 import {
   groupCarriedOverByMonth,
   partitionCarriedOver,
-  splitCarriedOverPairs,
 } from "@/lib/ledger/carriedOver";
-import { dayTotalsWithPairs, mergeMovedOutIntoDays } from "@/lib/ledger/days";
+import { dayTotalsList, mergeMovedOutIntoDays } from "@/lib/ledger/days";
 import {
   MONTH_INITIAL_DAYS,
   MONTH_STEP_DAYS,
@@ -46,38 +45,17 @@ export function useMonthView(
     () => partitionCarriedOver(movements),
     [movements],
   );
-  const crossed = useMemo(
-    () =>
-      groupCarriedOver
-        ? splitCarriedOverPairs(
-            partitioned.native,
-            partitioned.carriedOver,
-            movedOut,
-          )
-        : { pairs: [], ...partitioned, displayOnly: movedOut },
-    [partitioned, movedOut, groupCarriedOver],
-  );
-  const native = crossed.native;
-  const carriedOver = crossed.carriedOver;
+  const { native, carriedOver } = partitioned;
   const carriedOverGroups = useMemo(
-    () =>
-      groupCarriedOver
-        ? groupCarriedOverByMonth(carriedOver, ctx, crossed.pairs)
-        : [],
-    [carriedOver, crossed.pairs, groupCarriedOver, ctx],
+    () => (groupCarriedOver ? groupCarriedOverByMonth(carriedOver, ctx) : []),
+    [carriedOver, groupCarriedOver, ctx],
   );
   const displayOnlyRows = useMemo(
-    () =>
-      groupCarriedOver
-        ? crossed.displayOnly
-        : [...crossed.displayOnly, ...carriedOver],
-    [crossed.displayOnly, carriedOver, groupCarriedOver],
+    () => (groupCarriedOver ? movedOut : [...movedOut, ...carriedOver]),
+    [movedOut, carriedOver, groupCarriedOver],
   );
 
-  const nativeDays = useMemo(
-    () => dayTotalsWithPairs(native, ctx, displayOnlyRows),
-    [native, ctx, displayOnlyRows],
-  );
+  const nativeDays = useMemo(() => dayTotalsList(native, ctx), [native, ctx]);
   const days = useMemo(
     () => mergeMovedOutIntoDays(nativeDays, displayOnlyRows, scope),
     [nativeDays, displayOnlyRows, scope],
