@@ -58,7 +58,6 @@ export function TransactionRow({
 }) {
   const {
     tx,
-    readOnly,
     amountKind,
     txSelectMode,
     isSelected,
@@ -281,92 +280,90 @@ export function TransactionRow({
           </span>
         )}
       </div>
-      {!readOnly && (
-        <div
-          className={cn(
-            "flex items-center gap-1",
-            txSelectMode && "pointer-events-none opacity-30",
-          )}
-        >
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="More actions"
-                  className="text-muted-foreground hover:text-foreground -mr-0.5"
-                >
-                  <EllipsisIcon />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={openEdit}>
-                <PencilLineIcon />
-                Edit
+      <div
+        className={cn(
+          "flex items-center gap-1",
+          txSelectMode && "pointer-events-none opacity-30",
+        )}
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="More actions"
+                className="text-muted-foreground hover:text-foreground -mr-0.5"
+              >
+                <EllipsisIcon />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={openEdit}>
+              <PencilLineIcon />
+              Edit
+            </DropdownMenuItem>
+            {canDuplicate && (
+              <DropdownMenuItem onSelect={openDuplicate}>
+                <CopyIcon />
+                Duplicate
               </DropdownMenuItem>
-              {canDuplicate && (
-                <DropdownMenuItem onSelect={openDuplicate}>
-                  <CopyIcon />
-                  Duplicate
-                </DropdownMenuItem>
-              )}
-              {inTransit && (
-                <DropdownMenuItem onSelect={openCredit}>
-                  <CircleCheckIcon />
-                  Mark as credited
-                </DropdownMenuItem>
-              )}
-              {canUndoMoveToCash && (
-                <DropdownMenuItem onSelect={handleUndoMoveToCash}>
-                  <WalletIcon />
-                  Undo move to Cash
-                </DropdownMenuItem>
-              )}
-              {canUndoTransfer && (
-                <DropdownMenuItem onSelect={handleUndoTransfer}>
-                  <BanknoteIcon />
-                  Undo transfer
-                </DropdownMenuItem>
-              )}
-              {canShiftMonth && (
-                <DropdownMenuItem onSelect={handleShiftBudgetMonth}>
-                  <CalendarArrowDownIcon />
-                  {budgetMonthLabel}
-                </DropdownMenuItem>
-              )}
-              {canSetReminder && (
-                <DropdownMenuItem onSelect={openSetReminder}>
-                  <BellPlusIcon />
-                  Set reminder
-                </DropdownMenuItem>
-              )}
-              {canEditReminder && (
-                <DropdownMenuItem onSelect={openEditReminder}>
-                  <BellIcon />
-                  Edit reminder
-                </DropdownMenuItem>
-              )}
-              {canToggleFixed && (
-                <DropdownMenuItem onSelect={handleToggleFixed}>
-                  <PinIcon />
-                  {resolvedFixed ? "Mark as daily" : "Mark as non-daily"}
-                </DropdownMenuItem>
-              )}
-              {canDelete && (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={handleDelete}
-                >
-                  <Trash2Icon />
-                  Delete
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
+            )}
+            {inTransit && (
+              <DropdownMenuItem onSelect={openCredit}>
+                <CircleCheckIcon />
+                Mark as credited
+              </DropdownMenuItem>
+            )}
+            {canUndoMoveToCash && (
+              <DropdownMenuItem onSelect={handleUndoMoveToCash}>
+                <WalletIcon />
+                Undo move to Cash
+              </DropdownMenuItem>
+            )}
+            {canUndoTransfer && (
+              <DropdownMenuItem onSelect={handleUndoTransfer}>
+                <BanknoteIcon />
+                Undo transfer
+              </DropdownMenuItem>
+            )}
+            {canShiftMonth && (
+              <DropdownMenuItem onSelect={handleShiftBudgetMonth}>
+                <CalendarArrowDownIcon />
+                {budgetMonthLabel}
+              </DropdownMenuItem>
+            )}
+            {canSetReminder && (
+              <DropdownMenuItem onSelect={openSetReminder}>
+                <BellPlusIcon />
+                Set reminder
+              </DropdownMenuItem>
+            )}
+            {canEditReminder && (
+              <DropdownMenuItem onSelect={openEditReminder}>
+                <BellIcon />
+                Edit reminder
+              </DropdownMenuItem>
+            )}
+            {canToggleFixed && (
+              <DropdownMenuItem onSelect={handleToggleFixed}>
+                <PinIcon />
+                {resolvedFixed ? "Mark as daily" : "Mark as non-daily"}
+              </DropdownMenuItem>
+            )}
+            {canDelete && (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={handleDelete}
+              >
+                <Trash2Icon />
+                Delete
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {edit.mounted && (
         <TransactionFormDialog
           key={edit.key}

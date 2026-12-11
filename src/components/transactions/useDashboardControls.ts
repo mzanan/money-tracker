@@ -8,7 +8,7 @@ import { useSettings, useTimezone } from "@/hooks/useSettings";
 import { ALL_SOURCES, homeHiddenSources } from "@/lib/constants/sources";
 import { todayInTz } from "@/lib/dates";
 import { applyListFilters, filterByAmount, initialSource } from "@/lib/filters";
-import { dayTotalsWithPairs } from "@/lib/ledger/days";
+import { dayTotalsList } from "@/lib/ledger/days";
 import { movedOutMovements } from "@/lib/ledger/carriedOver";
 import { monthMovements, scopedMovements } from "@/lib/ledger/scope";
 
@@ -182,7 +182,7 @@ export function useDashboardControls({
 
   const selectedDayGroup = useMemo<DayTotals | null>(() => {
     if (!selectedDay) return null;
-    const group = dayTotalsWithPairs(selectedDayRows, {
+    const group = dayTotalsList(selectedDayRows, {
       scope: ALL_SOURCES,
       currency: selectedDayCurrency,
       ratesByDate,
@@ -194,7 +194,6 @@ export function useDashboardControls({
         income: 0,
         expense: 0,
         net: 0,
-        pairs: [],
       }
     );
   }, [selectedDay, selectedDayRows, selectedDayCurrency, ratesByDate]);

@@ -6,7 +6,6 @@ import {
   matchesReminder,
   splitFixedVariable,
 } from "@/lib/fixedExpenses";
-import { excludeCanceledPairs } from "@/lib/ledger/canceledPairs";
 import { periodTotals } from "@/lib/ledger/scope";
 
 import type { FxRates, RecurringPayment } from "@/types/db";
@@ -27,9 +26,7 @@ export function monthElapsedTransactions(
   monthTransactions: Movement[],
   today: string,
 ): Movement[] {
-  return excludeCanceledPairs(monthTransactions).filter(
-    (tx) => tx.occurredOn <= today,
-  );
+  return monthTransactions.filter((tx) => tx.occurredOn <= today);
 }
 
 export const PROJECTION_OVERDUE_MONTHS = 1;
@@ -50,10 +47,8 @@ export function overdueUnpaidReminders({
   const dueInWindow = reminders.filter(
     (r) => r.next_due_on >= overdueFrom && r.next_due_on <= monthEnd,
   );
-  const paymentHistory = excludeCanceledPairs(
-    lifetimeMovements.filter(
-      (tx) => tx.occurredOn >= overdueFrom && tx.occurredOn <= monthEnd,
-    ),
+  const paymentHistory = lifetimeMovements.filter(
+    (tx) => tx.occurredOn >= overdueFrom && tx.occurredOn <= monthEnd,
   );
   return excludePaidReminders(dueInWindow, paymentHistory);
 }
@@ -64,9 +59,7 @@ export function monthScheduledFixed(
   fixedLabels: string[],
   recurringNotes: Set<string>,
 ): Movement[] {
-  const upcoming = excludeCanceledPairs(monthTransactions).filter(
-    (tx) => tx.occurredOn > today,
-  );
+  const upcoming = monthTransactions.filter((tx) => tx.occurredOn > today);
   return splitFixedVariable(upcoming, fixedLabels, recurringNotes).fixed;
 }
 

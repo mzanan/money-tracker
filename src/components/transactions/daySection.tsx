@@ -32,7 +32,7 @@ export function DaySection({
           <XIcon />
         </Button>
       </div>
-      {day.movements.length + day.pairs.length > 0 ? (
+      {day.movements.length > 0 ? (
         <DayGroup
           day={day}
           currency={currency}

@@ -1,9 +1,4 @@
 import {
-  pairedMovementIds,
-  splitCanceledPairsPreferring,
-  type CanceledPair,
-} from "@/lib/ledger/canceledPairs";
-import {
   byScopedDateDesc,
   periodTotals,
   scopedDate,
@@ -16,7 +11,6 @@ import type { Movement } from "@/types/ledger";
 export interface DayTotals extends TotalsBreakdown {
   date: string;
   movements: Movement[];
-  pairs: CanceledPair[];
 }
 
 export function dayTotalsList(
@@ -37,40 +31,13 @@ export function dayTotalsList(
       return {
         date,
         movements: dayMovements,
-        pairs: [],
         ...periodTotals(dayMovements, ctx.scope, ctx.currency, ctx.ratesByDate),
       };
     });
 }
 
 function emptyDay(date: string): DayTotals {
-  return { date, movements: [], income: 0, expense: 0, net: 0, pairs: [] };
-}
-
-export function dayTotalsWithPairs(
-  movements: ReadonlyArray<Movement>,
-  ctx: ValuationContext,
-  pairingOnly: ReadonlyArray<Movement> = [],
-): DayTotals[] {
-  const { pairs, rest } = splitCanceledPairsPreferring(movements, pairingOnly);
-  const pairingIds = new Set(pairingOnly.map((movement) => movement.id));
-  const counted =
-    pairingIds.size === 0
-      ? rest
-      : rest.filter((movement) => !pairingIds.has(movement.id));
-  const days = dayTotalsList(counted, ctx);
-  const byDate = new Map(days.map((day) => [day.date, day]));
-  for (const pair of pairs) {
-    const date = scopedDate(pair.expense, ctx.scope);
-    let day = byDate.get(date);
-    if (!day) {
-      day = emptyDay(date);
-      byDate.set(date, day);
-      days.push(day);
-    }
-    day.pairs.push(pair);
-  }
-  return days.sort((a, b) => (a.date > b.date ? -1 : 1));
+  return { date, movements: [], income: 0, expense: 0, net: 0 };
 }
 
 export function mergeMovedOutIntoDays(
@@ -78,16 +45,11 @@ export function mergeMovedOutIntoDays(
   displayOnly: ReadonlyArray<Movement>,
   scope: MovementScope,
 ): DayTotals[] {
-  const paired = pairedMovementIds(days);
-  const movedOut =
-    paired.size === 0
-      ? displayOnly
-      : displayOnly.filter((movement) => !paired.has(movement.id));
-  if (movedOut.length === 0) return days;
+  if (displayOnly.length === 0) return days;
   const byDate = new Map(
     days.map((day) => [day.date, { ...day, movements: [...day.movements] }]),
   );
-  for (const movement of movedOut) {
+  for (const movement of displayOnly) {
     const date = scopedDate(movement, scope);
     const existing = byDate.get(date);
     if (existing) existing.movements.push(movement);

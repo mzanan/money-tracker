@@ -14,7 +14,6 @@ import {
   formatSignedStatOrNull,
 } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
-import { excludeCanceledPairs } from "@/lib/ledger/canceledPairs";
 import {
   heldBalance,
   heldItemsInScope,
@@ -57,9 +56,7 @@ export function useBalanceHero({
   const accountScoped = !isAllScope(scope);
   const monthRows = useMemo(
     () =>
-      excludeCanceledPairs(
-        accountScoped ? linesInMonth(lifetimeMovements, yearMonth) : movements,
-      ),
+      accountScoped ? linesInMonth(lifetimeMovements, yearMonth) : movements,
     [accountScoped, lifetimeMovements, movements, yearMonth],
   );
 

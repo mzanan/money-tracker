@@ -7,7 +7,6 @@ import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings } from "@/hooks/useSettings";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { splitFixedVariable } from "@/lib/fixedExpenses";
-import { excludeCanceledPairs } from "@/lib/ledger/canceledPairs";
 import { periodTotals } from "@/lib/ledger/scope";
 import {
   computeSpendProjection,
@@ -79,7 +78,7 @@ export function useSpendProjection({
   const realTotal = useMemo(() => {
     if (isCurrentMonth) return null;
     return periodTotals(
-      excludeCanceledPairs(monthTransactions),
+      monthTransactions,
       ALL_SOURCES,
       settings.base_currency,
       ratesByDate,

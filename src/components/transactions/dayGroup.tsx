@@ -13,7 +13,6 @@ import type { MovementScope } from "@/lib/ledger/scope";
 
 import { TappableRow } from "@/components/ui/tappableRow";
 
-import { CanceledGroup } from "./canceledGroup";
 import { DayMovements } from "./dayMovements";
 
 export function DayGroup({
@@ -47,7 +46,7 @@ export function DayGroup({
   const { mask } = useHideAmounts();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = openProp ?? internalOpen;
-  const count = day.movements.length + day.pairs.length * 2;
+  const count = day.movements.length;
   const totals = {
     income: day.income < 0.005 ? 0 : day.income,
     expense: day.expense < 0.005 ? 0 : day.expense,
@@ -101,15 +100,6 @@ export function DayGroup({
             recurringNotes={recurringNotes}
             reorderable={reorderable}
           />
-          {day.pairs.map((pair) => (
-            <CanceledGroup
-              key={pair.expense.id}
-              pair={pair}
-              scope={scope}
-              showBudgetMonthBadges={showBudgetMonthBadges}
-              recurringNotes={recurringNotes}
-            />
-          ))}
         </div>
       )}
     </section>

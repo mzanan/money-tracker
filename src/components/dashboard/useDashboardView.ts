@@ -18,7 +18,7 @@ import {
   shiftYearMonth,
 } from "@/lib/dates";
 import { splitFixedVariable } from "@/lib/fixedExpenses";
-import { monthExpenseMovements } from "@/lib/ledger/canceledPairs";
+import { expenseMovements } from "@/lib/ledger/movements";
 import { assetLines } from "@/lib/ledger/movements";
 import { periodTotals } from "@/lib/ledger/scope";
 import { movementSpend } from "@/lib/ledger/valuation";
@@ -89,7 +89,7 @@ export function useDashboardView({
       const month = shiftYearMonth(yearMonth, -i);
       const hasData = oldestYearMonth !== null && month >= oldestYearMonth;
       let expense = 0;
-      for (const tx of monthExpenseMovements(
+      for (const tx of expenseMovements(
         lifetimeMovements.filter((t) => effectiveYearMonth(t) === month),
       )) {
         expense += movementSpend(tx, settings.base_currency, ratesByDate) ?? 0;
@@ -119,7 +119,7 @@ export function useDashboardView({
 
   const topMerchants = useMemo(() => {
     const byMerchant = new Map<string, { total: number; count: number }>();
-    for (const tx of monthExpenseMovements(monthTransactions)) {
+    for (const tx of expenseMovements(monthTransactions)) {
       const label = tx.note?.trim();
       if (!label) continue;
       const value = movementSpend(tx, settings.base_currency, ratesByDate);
@@ -148,7 +148,7 @@ export function useDashboardView({
 
   const timezone = useTimezone();
   const monthStats = useMemo(() => {
-    const rows = monthExpenseMovements(monthTransactions);
+    const rows = expenseMovements(monthTransactions);
     const { fixed, variable } = splitFixedVariable(
       rows,
       settings.fixed_labels,

@@ -5,7 +5,6 @@ import {
   assetLines,
   isOpeningMovement,
   isOwnMovement,
-  isFeeRemnant,
   isPrincipalLine,
   ledgerTransactionId,
   primaryAssetLine,
@@ -34,7 +33,7 @@ export function rowFacts(movement: Movement, scope: MovementScope): RowFacts {
     refs[0];
   const isTransfer = isOwnMovement(movement);
   return {
-    id: isFeeRemnant(movement) ? movement.id : ledgerTransactionId(movement),
+    id: ledgerTransactionId(movement),
     movementId: movement.id,
     kind: (line?.amount ?? 0) >= 0 ? "income" : "expense",
     source,
