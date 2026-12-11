@@ -1,12 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
 
-import { useHideAmounts } from "@/hooks/useHideAmounts";
-import { useSettings, useToday } from "@/hooks/useSettings";
-import { formatMoney } from "@/lib/currency";
-import { formatDayLong } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { DayTotals } from "@/lib/ledger/days";
 import type { MovementScope } from "@/lib/ledger/scope";
@@ -14,6 +9,7 @@ import type { MovementScope } from "@/lib/ledger/scope";
 import { TappableRow } from "@/components/ui/tappableRow";
 
 import { DayMovements } from "./dayMovements";
+import { useDayGroup } from "./useDayGroup";
 
 export function DayGroup({
   day,
@@ -40,24 +36,22 @@ export function DayGroup({
   scope: MovementScope;
   reorderable?: boolean;
 }) {
-  const settings = useSettings();
-  const today = useToday();
-  const totalsCurrency = currency ?? settings.base_currency;
-  const { mask } = useHideAmounts();
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = openProp ?? internalOpen;
-  const count = day.movements.length;
-  const totals = {
-    income: day.income < 0.005 ? 0 : day.income,
-    expense: day.expense < 0.005 ? 0 : day.expense,
-  };
+  const { open, toggle, label, countLabel, incomeLabel, expenseLabel } =
+    useDayGroup({
+      day,
+      defaultOpen,
+      open: openProp,
+      onToggle,
+      title,
+      currency,
+    });
 
   return (
     <section className="border-border/70 grid min-w-0 border-t first-of-type:border-t-0">
       <TappableRow
         type="button"
         justify="between"
-        onClick={onToggle ?? (() => setInternalOpen((current) => !current))}
+        onClick={toggle}
         aria-expanded={open}
         className="focus-visible:ring-ring w-full cursor-pointer focus-visible:ring-2 focus-visible:outline-none"
       >
@@ -70,22 +64,22 @@ export function DayGroup({
           />
           <span className="grid min-w-0">
             <span className="text-foreground truncate text-sm font-medium">
-              {title ?? formatDayLong(day.date, today)}
+              {label}
             </span>
             <span className="text-muted-foreground text-meta">
-              {count === 1 ? "1 entry" : `${count} entries`}
+              {countLabel}
             </span>
           </span>
         </span>
         <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
-          {totals.income > 0 && (
+          {incomeLabel && (
             <span className="text-income text-[15px] font-medium">
-              {mask(`+${formatMoney(totals.income, totalsCurrency)}`)}
+              {incomeLabel}
             </span>
           )}
-          {totals.expense > 0 && (
+          {expenseLabel && (
             <span className="text-foreground text-[15px] font-medium">
-              {mask(`-${formatMoney(totals.expense, totalsCurrency)}`)}
+              {expenseLabel}
             </span>
           )}
         </span>

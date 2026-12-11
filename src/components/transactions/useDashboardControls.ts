@@ -4,9 +4,8 @@ import { useMemo, useState } from "react";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import { ALL_SOURCES, homeHiddenSources } from "@/lib/constants/sources";
-import { todayInTz } from "@/lib/dates";
 import { applyListFilters, filterByAmount, initialSource } from "@/lib/filters";
 import { dayTotalsList } from "@/lib/ledger/days";
 import { movedOutMovements } from "@/lib/ledger/carriedOver";
@@ -49,9 +48,8 @@ export function useDashboardControls({
 }) {
   const settings = useSettings();
   const heldSources = useHeldSources();
-  const timezone = useTimezone();
   const ratesByDate = useRatesByDate();
-  const today = todayInTz(timezone);
+  const today = useToday();
 
   const [panel, setPanel] = useState<PanelMode>("none");
   const [selectedSource, setSelectedSource] = useState(() =>

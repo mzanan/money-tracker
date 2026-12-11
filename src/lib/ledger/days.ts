@@ -1,3 +1,4 @@
+import { formatMoney, isNegligible } from "@/lib/currency";
 import {
   byScopedDateDesc,
   periodTotals,
@@ -59,4 +60,26 @@ export function mergeMovedOutIntoDays(
   return [...byDate.values()]
     .map((day) => ({ ...day, movements: day.movements.sort(newestFirst) }))
     .sort((a, b) => (a.date > b.date ? -1 : 1));
+}
+
+export function dayEntryCount(day: DayTotals): number {
+  return day.movements.length;
+}
+
+function visibleTotal(amount: number): boolean {
+  return amount > 0 && !isNegligible(amount);
+}
+
+export function dayTotalLabels(
+  day: DayTotals,
+  currency: string,
+): { income: string | null; expense: string | null } {
+  return {
+    income: visibleTotal(day.income)
+      ? `+${formatMoney(day.income, currency)}`
+      : null,
+    expense: visibleTotal(day.expense)
+      ? `-${formatMoney(day.expense, currency)}`
+      : null,
+  };
 }

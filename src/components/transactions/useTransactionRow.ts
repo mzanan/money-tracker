@@ -8,7 +8,7 @@ import { useDeferredMenuAction } from "@/hooks/useDeferredMenuAction";
 import { useDialogState } from "@/hooks/useDialogState";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useServerAction } from "@/hooks/useServerAction";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import {
   deleteTransaction,
   setTransactionFixed,
@@ -20,7 +20,7 @@ import { isBudgetShiftable, timeEditLocked } from "@/lib/ledger/edits";
 import { kindOfSource, resolveSourceLabel } from "@/lib/constants/sources";
 import { computeNextDue, defaultReminderTitle } from "@/lib/reminders";
 import { legSign } from "@/lib/currency";
-import { formatMonthShort, todayInTz } from "@/lib/dates";
+import { formatMonthShort } from "@/lib/dates";
 import {
   isSingleLegWithdrawalExternalId,
   isSyncedExternalId,
@@ -70,7 +70,7 @@ export function useTransactionRow(
 ) {
   const settings = useSettings();
   const accountCurrencies = useAccountCurrencies();
-  const timezone = useTimezone();
+  const today = useToday();
   const accountLabels = useAccountLabels();
   const ratesByDate = useRatesByDate();
   const tx = rowFacts(movement, scope);
@@ -215,7 +215,7 @@ export function useTransactionRow(
     transferGroup: tx.transferGroup,
     externalId: tx.externalId,
   };
-  const duplicateSeed = { ...editSeed, occurredOn: todayInTz(timezone) };
+  const duplicateSeed = { ...editSeed, occurredOn: today };
   const editActions = {
     changeAccount: canChangeSource,
     markTransfer: canMarkTransfer,

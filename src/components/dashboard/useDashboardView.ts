@@ -4,8 +4,7 @@ import { useMemo, useState } from "react";
 import { format, parse } from "date-fns";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { useSettings, useTimezone } from "@/hooks/useSettings";
-import { todayInTz } from "@/lib/dates";
+import { useSettings, useToday } from "@/hooks/useSettings";
 import { getCurrency } from "@/lib/constants/currencies";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import { UNTAGGED_LABEL } from "@/lib/constants/tags";
@@ -146,7 +145,7 @@ export function useDashboardView({
     [lifetimeMovements, visibleYearMonth, settings.base_currency, ratesByDate],
   );
 
-  const timezone = useTimezone();
+  const today = useToday();
   const monthStats = useMemo(() => {
     const rows = expenseMovements(monthTransactions);
     const { fixed, variable } = splitFixedVariable(
@@ -168,7 +167,6 @@ export function useDashboardView({
     ).expense;
     const expense = variableExpense + fixedExpense;
 
-    const today = todayInTz(timezone);
     const [, end] = monthBounds(visibleYearMonth);
     const lastCounted = today < end ? today : end;
     const elapsedDays =
@@ -186,7 +184,7 @@ export function useDashboardView({
     settings.base_currency,
     settings.fixed_labels,
     recurringNotes,
-    timezone,
+    today,
     visibleYearMonth,
     ratesByDate,
   ]);
