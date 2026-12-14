@@ -18,6 +18,7 @@ const surfaceVariants = cva("rounded-card", {
       sm: "px-4 py-4",
       md: "px-5 py-5",
       lg: "px-6 py-6 lg:px-7 lg:py-7",
+      hero: "px-5 py-5 lg:px-7 lg:py-7",
     },
   },
   defaultVariants: {

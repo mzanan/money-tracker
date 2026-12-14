@@ -2,6 +2,7 @@ import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { Avatar } from "@/components/transactions/avatar";
 import { MiniStat } from "@/components/transactions/miniStat";
+import { MiniStatGroup } from "@/components/transactions/miniStatGroup";
 import { ListRow } from "@/components/ui/listRow";
 import { Surface } from "@/components/ui/surface";
 import { formatAmount, formatMoney, kindSign } from "@/lib/currency";
@@ -51,7 +52,7 @@ export function LandingPreview({ firstStep }: { firstStep: number }) {
             code={preview.currency}
           />
         </p>
-        <div className="border-border mt-9 grid grid-cols-2 gap-3 border-t pt-6">
+        <MiniStatGroup className="border-border mt-9 border-t pt-6">
           <MiniStat
             label="In"
             value={
@@ -76,7 +77,7 @@ export function LandingPreview({ firstStep }: { firstStep: number }) {
             icon={<ArrowUpRightIcon className="size-4" />}
             tone="expense"
           />
-        </div>
+        </MiniStatGroup>
       </Surface>
 
       <Surface

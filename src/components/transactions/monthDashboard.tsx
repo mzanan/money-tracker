@@ -6,7 +6,6 @@ import type { Movement } from "@/types/ledger";
 import { UpcomingBanner } from "@/components/reminders/upcomingBanner";
 import { Heading } from "@/components/ui/heading";
 import { HOME_COLUMNS } from "@/lib/constants/accountCards";
-import { REMINDER_BANNER_DAYS } from "@/lib/constants/reminders";
 import { cn } from "@/lib/utils";
 
 import { AccountCards } from "./accountCards";
@@ -137,7 +136,6 @@ export function MonthDashboard({
           <UpcomingBanner
             reminders={reminders}
             today={today}
-            withinDays={REMINDER_BANNER_DAYS}
             onOpen={() => c.openPanel("calendar")}
           />
           <TransitBanner

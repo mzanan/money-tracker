@@ -18,6 +18,7 @@ export const CAROUSEL_SETTLE_MS = 140;
 
 export const ACCOUNT_CARD_SIZE =
   "rounded-account-card h-28 w-account-card shrink-0 snap-start lg:h-40";
+export const ACCOUNT_CARD_PADDING = "px-5 py-4";
 export const ACCOUNT_CARD_WIDTH = {
   featured: "lg:w-72",
   default: "lg:w-52",

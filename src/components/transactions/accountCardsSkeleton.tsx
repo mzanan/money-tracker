@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  ACCOUNT_CARD_PADDING,
   ACCOUNT_CARD_SIZE,
   ACCOUNT_CARD_WIDTH,
 } from "@/lib/constants/accountCards";
@@ -20,7 +21,8 @@ export function AccountCardsSkeleton() {
                 i === 0
                   ? ACCOUNT_CARD_WIDTH.featured
                   : cn(ACCOUNT_CARD_WIDTH.default, "scale-[0.97]"),
-                "surface-card flex flex-col justify-between px-5 py-4 shadow-none",
+                ACCOUNT_CARD_PADDING,
+                "surface-card flex flex-col justify-between shadow-none",
               )}
             >
               <Skeleton className="h-4 w-24" />

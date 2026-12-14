@@ -3,7 +3,6 @@
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { RateEstimate } from "@/components/ui/rateEstimate";
-import { ResponsiveAmount } from "@/components/ui/responsiveAmount";
 import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
@@ -17,6 +16,7 @@ import { AmountsToggle } from "./amountsToggle";
 import { BalanceHint } from "./balanceHint";
 import { DaySpendView } from "./daySpendView";
 import { MiniStat } from "./miniStat";
+import { MiniStatGroup } from "./miniStatGroup";
 import { OnHoldDrawer } from "./onHoldDrawer";
 import { PeriodNav } from "./periodNav";
 import { TodayButton } from "./todayButton";
@@ -89,7 +89,7 @@ export function BalanceHero({
   }
 
   return (
-    <Surface padding="md" className="lg:px-7 lg:py-7">
+    <Surface padding="hero">
       <Tabs value={view} onValueChange={(v) => onViewChange(v as HeroView)}>
         <div className="mb-4 flex items-center justify-between gap-2 lg:mb-6">
           <TabsList>
@@ -160,15 +160,10 @@ export function BalanceHero({
             onOpenChange={setHeldOpen}
           />
 
-          <div className="border-border mt-4 grid grid-cols-2 border-t pt-3">
+          <MiniStatGroup className="border-border mt-4 border-t pt-3">
             <MiniStat
               label="In"
-              value={
-                <ResponsiveAmount
-                  full={mask(incomeStat.full)}
-                  compact={mask(incomeStat.compact)}
-                />
-              }
+              value={mask(incomeStat.full)}
               hint={
                 incomeInBase && (
                   <RateEstimate value={mask(incomeInBase)} showRate={false} />
@@ -182,12 +177,7 @@ export function BalanceHero({
             />
             <MiniStat
               label="Out"
-              value={
-                <ResponsiveAmount
-                  full={mask(expenseStat.full)}
-                  compact={mask(expenseStat.compact)}
-                />
-              }
+              value={mask(expenseStat.full)}
               hint={
                 expenseInBase && (
                   <RateEstimate value={mask(expenseInBase)} showRate={false} />
@@ -199,7 +189,7 @@ export function BalanceHero({
               dimmed={selectedKind === "income"}
               onClick={() => toggle("expense")}
             />
-          </div>
+          </MiniStatGroup>
         </TabsContent>
 
         <TabsContent value="daily">
