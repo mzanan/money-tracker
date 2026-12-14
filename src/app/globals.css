@@ -301,7 +301,7 @@
   @apply text-xs;
 }
 @utility surface-card {
-  @apply bg-card shadow-card ring-border/70 ring-1;
+  @apply bg-card shadow-card ring-border ring-1;
   background-image: var(--card-sheen);
 }
 @utility bg-app-glow {

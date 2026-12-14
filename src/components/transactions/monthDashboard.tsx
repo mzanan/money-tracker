@@ -6,6 +6,7 @@ import type { Movement } from "@/types/ledger";
 import { UpcomingBanner } from "@/components/reminders/upcomingBanner";
 import { Heading } from "@/components/ui/heading";
 import { HOME_COLUMNS } from "@/lib/constants/accountCards";
+import { REMINDER_BANNER_DAYS } from "@/lib/constants/reminders";
 import { cn } from "@/lib/utils";
 
 import { AccountCards } from "./accountCards";
@@ -102,7 +103,7 @@ export function MonthDashboard({
         selected={c.selectedSource}
         onChange={c.setSelectedSource}
       />
-      <div className={cn(HOME_COLUMNS, "mt-4 lg:mt-8")}>
+      <div className={cn(HOME_COLUMNS, "mt-3 lg:mt-8")}>
         <aside className="grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto lg:p-1">
           <DashboardToolbar
             panel={c.panel}
@@ -131,10 +132,12 @@ export function MonthDashboard({
             canAdd={addSources.length > 0}
             onAdd={openAdd}
             importSources={importSources}
+            className="max-lg:-order-1"
           />
           <UpcomingBanner
             reminders={reminders}
             today={today}
+            withinDays={REMINDER_BANNER_DAYS}
             onOpen={() => c.openPanel("calendar")}
           />
           <TransitBanner

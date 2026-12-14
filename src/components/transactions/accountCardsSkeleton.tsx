@@ -20,12 +20,12 @@ export function AccountCardsSkeleton() {
                 i === 0
                   ? ACCOUNT_CARD_WIDTH.featured
                   : cn(ACCOUNT_CARD_WIDTH.default, "scale-[0.97]"),
-                "surface-card flex flex-col justify-between p-5 shadow-none",
+                "surface-card flex flex-col justify-between px-5 py-4 shadow-none",
               )}
             >
               <Skeleton className="h-4 w-24" />
               <div className="grid gap-2">
-                <Skeleton className="h-8 w-2/3 lg:h-7" />
+                <Skeleton className="h-7 w-2/3" />
                 <Skeleton className="h-3 w-1/3" />
               </div>
             </div>

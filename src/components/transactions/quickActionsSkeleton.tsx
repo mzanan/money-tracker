@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 const LABEL_WIDTHS = ["w-14", "w-12", "w-14", "w-9"] as const;
 
-export function QuickActionsSkeleton() {
+export function QuickActionsSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden className="grid grid-cols-4 gap-2.5">
+    <div aria-hidden className={cn("grid grid-cols-4 gap-2.5", className)}>
       {LABEL_WIDTHS.map((width, i) => (
         <div
           key={i}

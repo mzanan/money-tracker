@@ -8,13 +8,13 @@ import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatYearMonthShort } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
 import { AmountsToggle } from "./amountsToggle";
 import { BalanceHint } from "./balanceHint";
-import { BalanceLine } from "./balanceLine";
 import { DaySpendView } from "./daySpendView";
 import { MiniStat } from "./miniStat";
 import { OnHoldDrawer } from "./onHoldDrawer";
@@ -89,9 +89,9 @@ export function BalanceHero({
   }
 
   return (
-    <Surface padding="lg">
+    <Surface padding="md" className="lg:px-7 lg:py-7">
       <Tabs value={view} onValueChange={(v) => onViewChange(v as HeroView)}>
-        <div className="mb-6 flex items-center justify-between gap-2">
+        <div className="mb-4 flex items-center justify-between gap-2 lg:mb-6">
           <TabsList>
             <TabsTrigger value="monthly">Monthly</TabsTrigger>
             <TabsTrigger value="daily">Daily</TabsTrigger>
@@ -121,11 +121,26 @@ export function BalanceHero({
         <TabsContent value="monthly">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-eyebrow">This month</span>
+              <span className="text-eyebrow">Net</span>
               <AmountsToggle />
             </div>
             {onCurrentMonth && <TodayButton onClick={onCurrentMonth} />}
           </div>
+          <p
+            className={cn(
+              "mt-1 text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums",
+              monthPositive ? "text-foreground" : "text-expense",
+            )}
+          >
+            {mask(monthSigned)}
+          </p>
+          {netInBase && (
+            <RateEstimate
+              value={mask(netInBase)}
+              showRate={false}
+              variant="hint"
+            />
+          )}
           {(pendingText || heldText) && (
             <div className="mt-1 flex flex-col items-start">
               {pendingText && <BalanceHint text={mask(pendingText)} />}
@@ -145,67 +160,45 @@ export function BalanceHero({
             onOpenChange={setHeldOpen}
           />
 
-          <div className="mt-4">
-            <div className="grid grid-cols-2">
-              <MiniStat
-                label="In"
-                value={
-                  <ResponsiveAmount
-                    full={mask(incomeStat.full)}
-                    compact={mask(incomeStat.compact)}
-                  />
-                }
-                hint={
-                  incomeInBase && (
-                    <RateEstimate value={mask(incomeInBase)} showRate={false} />
-                  )
-                }
-                icon={<ArrowDownRightIcon className="size-4" />}
-                tone="income"
-                active={selectedKind === "income"}
-                dimmed={selectedKind === "expense"}
-                onClick={() => toggle("income")}
-              />
-              <MiniStat
-                label="Out"
-                value={
-                  <ResponsiveAmount
-                    full={mask(expenseStat.full)}
-                    compact={mask(expenseStat.compact)}
-                  />
-                }
-                hint={
-                  expenseInBase && (
-                    <RateEstimate
-                      value={mask(expenseInBase)}
-                      showRate={false}
-                    />
-                  )
-                }
-                icon={<ArrowUpRightIcon className="size-4" />}
-                tone="expense"
-                active={selectedKind === "expense"}
-                dimmed={selectedKind === "income"}
-                onClick={() => toggle("expense")}
-              />
-            </div>
-
-            <div className="border-border mt-5 grid gap-2 border-t pt-4">
-              <BalanceLine
-                label="Net this month"
-                value={mask(monthSigned)}
-                positive={monthPositive}
-                hint={
-                  netInBase && (
-                    <RateEstimate
-                      value={mask(netInBase)}
-                      showRate={false}
-                      variant="hint"
-                    />
-                  )
-                }
-              />
-            </div>
+          <div className="border-border mt-4 grid grid-cols-2 border-t pt-3">
+            <MiniStat
+              label="In"
+              value={
+                <ResponsiveAmount
+                  full={mask(incomeStat.full)}
+                  compact={mask(incomeStat.compact)}
+                />
+              }
+              hint={
+                incomeInBase && (
+                  <RateEstimate value={mask(incomeInBase)} showRate={false} />
+                )
+              }
+              icon={<ArrowDownRightIcon className="size-4" />}
+              tone="income"
+              active={selectedKind === "income"}
+              dimmed={selectedKind === "expense"}
+              onClick={() => toggle("income")}
+            />
+            <MiniStat
+              label="Out"
+              value={
+                <ResponsiveAmount
+                  full={mask(expenseStat.full)}
+                  compact={mask(expenseStat.compact)}
+                />
+              }
+              hint={
+                expenseInBase && (
+                  <RateEstimate value={mask(expenseInBase)} showRate={false} />
+                )
+              }
+              icon={<ArrowUpRightIcon className="size-4" />}
+              tone="expense"
+              active={selectedKind === "expense"}
+              dimmed={selectedKind === "income"}
+              onClick={() => toggle("expense")}
+            />
           </div>
         </TabsContent>
 

@@ -258,8 +258,10 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
 - **Privacy toggle**: ojito al lado de "Total balance" / "Total spent"
   enmascara los aggregates. Persistido en cookie `mt_hide_amounts`
   (server-readable, sin flash al recargar).
-- **Reminders**: viven en el calendar panel (toolbar del dashboard) +
-  banner overdue arriba. El feed iCal (`/api/calendar/[token].ics`) los
+- **Reminders**: viven en el calendar panel (toolbar del dashboard). Una
+  campana en el header/sidebar muestra cuántos vencen en 7 días y abre el panel
+  (`/home?panel=calendar`); el banner del home lista solo vencidos, hoy y
+  mañana. El feed iCal (`/api/calendar/[token].ics`) los
   expone a Google/iOS/Outlook Calendar.
 - **Huso horario**: `occurred_on` es un `date` puro asignado al cargar (día del
   dispositivo, o del override en settings). Cambiar el huso **no** re-mapea

@@ -11,6 +11,7 @@ import {
 import type { Ref } from "react";
 
 import { ActionTile } from "@/components/ui/actionTile";
+import { cn } from "@/lib/utils";
 import { IconCircle } from "@/components/ui/iconCircle";
 import type { EntryType } from "@/lib/entryTypes";
 
@@ -21,14 +22,16 @@ export function QuickActions({
   onAdd,
   importSources,
   ref,
+  className,
 }: {
   canAdd: boolean;
   onAdd: (type: EntryType) => void;
   importSources: string[];
   ref?: Ref<HTMLDivElement>;
+  className?: string;
 }) {
   return (
-    <div ref={ref} className="grid grid-cols-4 gap-2.5">
+    <div ref={ref} className={cn("grid grid-cols-4 gap-2.5", className)}>
       {canAdd && (
         <>
           <ActionTile

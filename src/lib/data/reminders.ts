@@ -2,7 +2,9 @@ import { asc, eq } from "drizzle-orm";
 
 import { forUser, type UserScope } from "@/lib/db/scope";
 import { recurring_payments } from "@/lib/db/schema";
+import { REMINDER_BELL_DAYS } from "@/lib/constants/reminders";
 import { getUserSettings } from "@/lib/data/userSettings";
+import { dueSoon } from "@/lib/reminders";
 import { userToday } from "@/lib/preferences.server";
 import { requireUser } from "@/lib/session";
 import type { RecurringPayment, RecurringPaymentInsert } from "@/types/db";
@@ -19,6 +21,17 @@ export async function getActiveReminders(
   return forUser(userId)
     .selectFrom(recurring_payments, eq(recurring_payments.active, true))
     .orderBy(asc(recurring_payments.next_due_on));
+}
+
+export async function getDueSoonCount(
+  userId: string,
+  timezone: string | null | undefined,
+): Promise<number> {
+  const [reminders, today] = await Promise.all([
+    getActiveReminders(userId),
+    userToday(timezone),
+  ]);
+  return dueSoon(reminders, today, REMINDER_BELL_DAYS).length;
 }
 
 export async function getRemindersData(): Promise<RemindersData> {

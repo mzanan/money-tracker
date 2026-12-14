@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { cache } from "react";
 
 import { supportedOrDefault } from "@/lib/constants/currencies";
+import { isValidTimezone } from "@/lib/dates";
 import { findUserIdByCalendarToken } from "@/lib/db/preAuth";
 import { forUser } from "@/lib/db/scope";
 import { user_settings } from "@/lib/db/schema";
@@ -11,6 +12,10 @@ import type {
   UserSettingsInsert,
   UserSettingsUpdate,
 } from "@/types/db";
+
+function validTimezoneOrNull(timezone: string | null): string | null {
+  return timezone && isValidTimezone(timezone) ? timezone : null;
+}
 
 export const getUserSettings = cache(
   async (userId: string): Promise<ClientSettings | null> => {
@@ -39,6 +44,7 @@ export const getUserSettings = cache(
     return {
       ...rest,
       currencies: supportedOrDefault(rest.currencies),
+      timezone: validTimezoneOrNull(rest.timezone),
       hasAiKey: Boolean(ai_api_key),
     };
   },
@@ -56,7 +62,8 @@ export const getAssistantSettings = cache(
       })
       .from(user_settings)
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    return row ? { ...row, timezone: validTimezoneOrNull(row.timezone) } : null;
   },
 );
 
