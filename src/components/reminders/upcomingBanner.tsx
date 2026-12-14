@@ -3,6 +3,7 @@
 import { BellRingIcon } from "lucide-react";
 
 import { NoticeBanner } from "@/components/ui/noticeBanner";
+import { REMINDER_BANNER_DAYS } from "@/lib/constants/reminders";
 import { daysBetween, dueLabel, dueSoon } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 
@@ -10,7 +11,7 @@ export function UpcomingBanner({
   reminders,
   today,
   onOpen,
-  withinDays = 7,
+  withinDays = REMINDER_BANNER_DAYS,
 }: {
   reminders: RecurringPayment[];
   today: string;

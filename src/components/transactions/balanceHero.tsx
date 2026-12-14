@@ -89,7 +89,7 @@ export function BalanceHero({
   }
 
   return (
-    <Surface padding="md" className="lg:px-7 lg:py-7">
+    <Surface padding="hero">
       <Tabs value={view} onValueChange={(v) => onViewChange(v as HeroView)}>
         <div className="mb-4 flex items-center justify-between gap-2 lg:mb-6">
           <TabsList>

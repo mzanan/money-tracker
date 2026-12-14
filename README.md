@@ -260,7 +260,7 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
   (server-readable, sin flash al recargar).
 - **Reminders**: viven en el calendar panel (toolbar del dashboard). Una
   campana en el header/sidebar muestra cuántos vencen en 7 días y abre el panel
-  (`/home?panel=calendar`); el banner del home lista solo vencidos, hoy y
+  (`/?panel=calendar`); el banner del home lista solo vencidos, hoy y
   mañana. El feed iCal (`/api/calendar/[token].ics`) los
   expone a Google/iOS/Outlook Calendar.
 - **Huso horario**: `occurred_on` es un `date` puro asignado al cargar (día del

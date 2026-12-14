@@ -5,7 +5,7 @@ import { MiniStatSkeleton } from "./miniStatSkeleton";
 
 export function BalanceHeroSkeleton() {
   return (
-    <Surface padding="md" className="lg:px-7 lg:py-7" aria-hidden>
+    <Surface padding="hero" aria-hidden>
       <div className="mb-4 flex items-center justify-between gap-2 lg:mb-6">
         <Skeleton className="rounded-control h-8 w-30" />
         <Skeleton className="h-7 w-36" />

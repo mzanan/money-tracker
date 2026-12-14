@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AmountWithCode } from "@/components/ui/amountWithCode";
 import { RateEstimate } from "@/components/ui/rateEstimate";
 import {
+  ACCOUNT_CARD_PADDING,
   ACCOUNT_CARD_SIZE,
   ACCOUNT_CARD_WIDTH,
 } from "@/lib/constants/accountCards";
@@ -39,7 +40,8 @@ export function AccountCard({
       data-carousel-item={source}
       className={cn(
         ACCOUNT_CARD_SIZE,
-        "relative flex flex-col justify-between px-5 py-4 transition-[opacity,scale] duration-500 ease-(--ease-soft)",
+        ACCOUNT_CARD_PADDING,
+        "relative flex flex-col justify-between transition-[opacity,scale] duration-500 ease-(--ease-soft)",
         featured ? ACCOUNT_CARD_WIDTH.featured : ACCOUNT_CARD_WIDTH.default,
         tone,
         selected
