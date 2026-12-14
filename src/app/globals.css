@@ -158,7 +158,7 @@
 
 :root {
   --consent-offset: 1rem;
-  --background: oklch(0.962 0.004 285);
+  --background: oklch(0.982 0.003 285);
   --foreground: oklch(0.19 0.014 285);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.19 0.014 285);
