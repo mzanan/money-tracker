@@ -27,7 +27,7 @@ export async function readDeviceTimezoneCookie(): Promise<string> {
 export async function resolveTimezone(
   saved: string | null | undefined,
 ): Promise<string> {
-  if (saved) return saved;
+  if (saved && isValidTimezone(saved)) return saved;
   return readDeviceTimezoneCookie();
 }
 

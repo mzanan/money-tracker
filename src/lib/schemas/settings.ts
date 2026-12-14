@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { AI_PROVIDER_IDS } from "@/lib/constants/aiProviders";
 import { isSupportedCurrency } from "@/lib/constants/currencies";
+import { isValidTimezone } from "@/lib/dates";
 
 const currencyList = z
   .array(z.string())
@@ -13,11 +14,20 @@ const currencyList = z
     message: "Duplicate currencies",
   });
 
+const timezoneField = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .refine((tz) => !tz || isValidTimezone(tz), {
+    message: "Unknown time zone. Pick one from the list.",
+  });
+
 export const onboardingSchema = z
   .object({
     currencies: currencyList,
     baseCurrency: z.string().min(1, "Pick a base currency"),
-    timezone: z.string().trim().nullable().optional(),
+    timezone: timezoneField,
   })
   .refine((data) => data.currencies.includes(data.baseCurrency), {
     message: "Base currency must be one of the selected currencies",
@@ -30,7 +40,7 @@ export const updateSettingsSchema = z
   .object({
     currencies: currencyList,
     baseCurrency: z.string().min(1, "Pick a base currency"),
-    timezone: z.string().trim().nullable().optional(),
+    timezone: timezoneField,
   })
   .refine((data) => data.currencies.includes(data.baseCurrency), {
     message: "Base currency must be one of the selected currencies",
