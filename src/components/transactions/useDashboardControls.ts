@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
@@ -18,6 +18,7 @@ import type { Movement } from "@/types/ledger";
 import type { KindFilter } from "./balanceHero";
 
 import { useDayTotalsCurrency } from "./useDayTotalsCurrency";
+import { usePanelFromUrl } from "./usePanelFromUrl";
 
 export type PanelMode =
   | "none"
@@ -78,6 +79,9 @@ export function useDashboardControls({
   function openPanel(mode: Exclude<PanelMode, "none">) {
     setPanel(mode);
   }
+
+  const openCalendar = useCallback(() => setPanel("calendar"), []);
+  usePanelFromUrl(openCalendar);
 
   function closePanel() {
     setPanel("none");

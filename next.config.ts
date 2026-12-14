@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     BUILD_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
     BUILD_TIME: new Date().toISOString(),
   },
+  devIndicators: false,
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return posthogRewrites;
