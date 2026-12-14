@@ -34,7 +34,7 @@ export function MiniStat({
       onClick={onClick}
       aria-pressed={interactive ? active : undefined}
       className={cn(
-        "border-border flex w-full items-center gap-3 px-1 py-1.5 text-left transition-all duration-300 not-first:border-l not-first:pl-5",
+        "border-border flex w-full items-center gap-3 px-1 py-1.5 text-left transition-all duration-300 @lg:not-first:border-l @lg:not-first:pl-5",
         interactive && "cursor-pointer hover:opacity-80",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
         dimmed && "opacity-40",

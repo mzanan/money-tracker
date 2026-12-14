@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 
+import { MiniStatGroup } from "./miniStatGroup";
 import { MiniStatSkeleton } from "./miniStatSkeleton";
 
 export function BalanceHeroSkeleton() {
@@ -18,10 +19,10 @@ export function BalanceHeroSkeleton() {
       <div className="mt-2 flex h-5 items-center">
         <Skeleton className="h-3 w-48" />
       </div>
-      <div className="border-border mt-4 grid grid-cols-2 border-t pt-3">
+      <MiniStatGroup className="border-border mt-4 border-t pt-3">
         <MiniStatSkeleton />
         <MiniStatSkeleton />
-      </div>
+      </MiniStatGroup>
     </Surface>
   );
 }
