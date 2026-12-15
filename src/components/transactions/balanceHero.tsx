@@ -6,14 +6,18 @@ import { RateEstimate } from "@/components/ui/rateEstimate";
 import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
-import { formatYearMonthShort } from "@/lib/dates";
-import { cn } from "@/lib/utils";
+import {
+  DAY_LABEL_SIZERS,
+  formatYearMonthShort,
+  MONTH_LABEL_SIZERS,
+} from "@/lib/dates";
 
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
-import { AmountsToggle } from "./amountsToggle";
+import { BalanceHeroHeader } from "./balanceHeroHeader";
 import { BalanceHint } from "./balanceHint";
+import { BalanceLine } from "./balanceLine";
 import { DaySpendView } from "./daySpendView";
 import { MiniStat } from "./miniStat";
 import { MiniStatGroup } from "./miniStatGroup";
@@ -91,76 +95,57 @@ export function BalanceHero({
   return (
     <Surface padding="hero">
       <Tabs value={view} onValueChange={(v) => onViewChange(v as HeroView)}>
-        <div className="mb-4 flex items-center justify-between gap-2 lg:mb-6">
-          <TabsList>
-            <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            <TabsTrigger value="daily">Daily</TabsTrigger>
-          </TabsList>
-          {view === "monthly" ? (
-            <PeriodNav
-              label={formatYearMonthShort(yearMonth)}
-              canPrev={hasOlder}
-              canNext={hasNewer}
-              onShift={onShiftMonth}
-              prevLabel="Previous month"
-              nextLabel="Next month"
-              tabular
-            />
-          ) : (
-            <PeriodNav
-              label={daySpend.dayLabel}
-              canPrev={daySpend.canPrev}
-              canNext={daySpend.canNext}
-              onShift={daySpend.shift}
-              prevLabel="Previous day"
-              nextLabel="Next day"
-            />
-          )}
-        </div>
+        <BalanceHeroHeader
+          tabs={
+            <TabsList className="@hero-nav:w-fit w-full">
+              <TabsTrigger value="monthly">Monthly</TabsTrigger>
+              <TabsTrigger value="daily">Daily</TabsTrigger>
+            </TabsList>
+          }
+          today={
+            view === "monthly"
+              ? onCurrentMonth && (
+                  <TodayButton
+                    day={daySpend.todayDay}
+                    label="Back to this month"
+                    onClick={onCurrentMonth}
+                  />
+                )
+              : onToday && (
+                  <TodayButton
+                    day={daySpend.todayDay}
+                    label="Back to today"
+                    onClick={onToday}
+                  />
+                )
+          }
+          nav={
+            view === "monthly" ? (
+              <PeriodNav
+                label={formatYearMonthShort(yearMonth)}
+                canPrev={hasOlder}
+                canNext={hasNewer}
+                onShift={onShiftMonth}
+                prevLabel="Previous month"
+                nextLabel="Next month"
+                sizers={MONTH_LABEL_SIZERS}
+              />
+            ) : (
+              <PeriodNav
+                label={daySpend.dayLabel}
+                canPrev={daySpend.canPrev}
+                canNext={daySpend.canNext}
+                onShift={daySpend.shift}
+                prevLabel="Previous day"
+                nextLabel="Next day"
+                sizers={DAY_LABEL_SIZERS}
+              />
+            )
+          }
+        />
 
         <TabsContent value="monthly">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="text-eyebrow">Net</span>
-              <AmountsToggle />
-            </div>
-            {onCurrentMonth && <TodayButton onClick={onCurrentMonth} />}
-          </div>
-          <p
-            className={cn(
-              "mt-1 text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums",
-              monthPositive ? "text-foreground" : "text-expense",
-            )}
-          >
-            {mask(monthSigned)}
-          </p>
-          {netInBase && (
-            <RateEstimate
-              value={mask(netInBase)}
-              showRate={false}
-              variant="hint"
-            />
-          )}
-          {(pendingText || heldText) && (
-            <div className="mt-1 flex flex-col items-start">
-              {pendingText && <BalanceHint text={mask(pendingText)} />}
-              {heldText && (
-                <BalanceHint
-                  text={mask(heldText)}
-                  onClick={() => setHeldOpen(true)}
-                />
-              )}
-            </div>
-          )}
-          <OnHoldDrawer
-            rows={heldRows}
-            movements={lifetimeMovements}
-            mask={mask}
-            open={heldOpen}
-            onOpenChange={setHeldOpen}
-          />
-
-          <MiniStatGroup className="border-border mt-4 border-t pt-3">
+          <MiniStatGroup>
             <MiniStat
               label="In"
               value={mask(incomeStat.compact)}
@@ -190,10 +175,45 @@ export function BalanceHero({
               onClick={() => toggle("expense")}
             />
           </MiniStatGroup>
+
+          <div className="border-border mt-3 border-t pt-3">
+            <BalanceLine
+              label={onCurrentMonth ? "Net" : "Net this month"}
+              value={mask(monthSigned)}
+              positive={monthPositive}
+              hint={
+                netInBase && (
+                  <RateEstimate
+                    value={mask(netInBase)}
+                    showRate={false}
+                    variant="hint"
+                  />
+                )
+              }
+            />
+            {(pendingText || heldText) && (
+              <div className="flex flex-col items-start">
+                {pendingText && <BalanceHint text={mask(pendingText)} />}
+                {heldText && (
+                  <BalanceHint
+                    text={mask(heldText)}
+                    onClick={() => setHeldOpen(true)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+          <OnHoldDrawer
+            rows={heldRows}
+            movements={lifetimeMovements}
+            mask={mask}
+            open={heldOpen}
+            onOpenChange={setHeldOpen}
+          />
         </TabsContent>
 
         <TabsContent value="daily">
-          <DaySpendView daySpend={daySpend} onToday={onToday} />
+          <DaySpendView daySpend={daySpend} />
         </TabsContent>
       </Tabs>
     </Surface>

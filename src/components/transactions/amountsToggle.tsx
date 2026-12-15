@@ -11,11 +11,15 @@ export function AmountsToggle() {
   return (
     <Button
       variant="ghost"
-      size="icon-xs"
+      size="icon-sm-touch"
       onClick={toggleHideAmounts}
       aria-label={hideAmounts ? "Show amounts" : "Hide amounts"}
     >
-      {hideAmounts ? <EyeOffIcon /> : <EyeIcon />}
+      {hideAmounts ? (
+        <EyeOffIcon className="size-4" />
+      ) : (
+        <EyeIcon className="size-4" />
+      )}
     </Button>
   );
 }

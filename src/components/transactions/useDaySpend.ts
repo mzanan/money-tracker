@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { monthBounds } from "@/lib/dates";
+import { DAY_LABEL_FORMAT, dayOfMonth, monthBounds } from "@/lib/dates";
 import { dayTotalsList } from "@/lib/ledger/days";
 import { movementAmount } from "@/lib/ledger/scope";
 import { useSettings } from "@/hooks/useSettings";
@@ -138,7 +138,7 @@ export function useDaySpend({
   const isToday = selectedDate === today;
   const dayLabel = isToday
     ? "Today"
-    : format(parseISO(selectedDate), "EEE LLL d");
+    : format(parseISO(selectedDate), DAY_LABEL_FORMAT);
 
   return {
     displayCurrency,
@@ -152,6 +152,7 @@ export function useDaySpend({
     maxExpense,
     todayInMonth,
     today,
+    todayDay: dayOfMonth(today),
     canPrev,
     canNext,
     shift,

@@ -232,3 +232,26 @@ export function getDeviceTimezone(): string {
     return "UTC";
   }
 }
+
+export function dayOfMonth(yyyymmdd: string): number {
+  return Number(yyyymmdd.slice(8, 10));
+}
+
+export const DAY_LABEL_FORMAT = "EEE LLL d";
+
+export const MONTH_LABEL_SIZERS: readonly string[] = Array.from(
+  { length: 12 },
+  (_, month) =>
+    formatYearMonthShort(`2000-${String(month + 1).padStart(2, "0")}`),
+);
+
+export const DAY_LABEL_SIZERS: readonly string[] = [
+  "Today",
+  ...Array.from({ length: 12 }, (_, month) =>
+    Array.from({ length: 7 }, (_, offset) =>
+      format(new Date(2000, month, 22 + offset), DAY_LABEL_FORMAT, {
+        locale: enUS,
+      }),
+    ),
+  ).flat(),
+];

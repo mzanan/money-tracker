@@ -6,9 +6,6 @@ import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
-import { AmountsToggle } from "./amountsToggle";
-import { TodayButton } from "./todayButton";
-
 import type { useDaySpend } from "./useDaySpend";
 
 const CHART_HEIGHT = 56;
@@ -16,10 +13,9 @@ const MIN_BAR_HEIGHT = 2;
 
 interface Props {
   daySpend: ReturnType<typeof useDaySpend>;
-  onToday?: () => void;
 }
 
-export function DaySpendView({ daySpend, onToday }: Props) {
+export function DaySpendView({ daySpend }: Props) {
   const { mask } = useHideAmounts();
   const {
     displayCurrency,
@@ -37,13 +33,7 @@ export function DaySpendView({ daySpend, onToday }: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-eyebrow">Total spent</span>
-          <AmountsToggle />
-        </div>
-        {onToday && <TodayButton onClick={onToday} />}
-      </div>
+      <p className="text-eyebrow">Total spent</p>
       <p
         className={cn(
           "font-heading text-[clamp(2rem,9vw,2.75rem)] leading-[1.05] font-semibold tracking-tight tabular-nums",
@@ -102,7 +92,7 @@ export function DaySpendView({ daySpend, onToday }: Props) {
             );
           })}
         </div>
-        <div className="text-muted-foreground mt-1.5 flex justify-between text-micro tabular-nums">
+        <div className="text-muted-foreground text-micro mt-1.5 flex justify-between tabular-nums">
           <span>1</span>
           <span>{daysInMonth.length}</span>
         </div>
