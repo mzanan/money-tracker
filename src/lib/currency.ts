@@ -283,19 +283,14 @@ export function isNegligible(amount: number): boolean {
   return Math.abs(amount) < 0.005;
 }
 
-const STAT_MAX_CHARS = 9;
-const STAT_COMPACT_FROM = 1_000_000;
+const STAT_COMPACT_FROM = 1_000;
 
 export function formatStat(
   amount: number,
   code: string,
   options: Pick<FormatOptions, "signed"> = {},
 ): string {
-  const unsigned = formatMoney(Math.abs(amount), code);
-  const large =
-    currencyDisplayDecimals(code) === 0 &&
-    Math.abs(amount) >= STAT_COMPACT_FROM;
-  const compact = large || unsigned.length > STAT_MAX_CHARS;
+  const compact = Math.abs(amount) >= STAT_COMPACT_FROM;
   return formatMoney(amount, code, { ...options, compact });
 }
 

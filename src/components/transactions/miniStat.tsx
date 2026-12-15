@@ -34,7 +34,7 @@ export function MiniStat({
       onClick={onClick}
       aria-pressed={interactive ? active : undefined}
       className={cn(
-        "border-border flex w-full items-center gap-3 px-1 py-1.5 text-left transition-all duration-300 @lg:not-first:border-l @lg:not-first:pl-5",
+        "border-border flex w-full min-w-0 items-center gap-2.5 py-1.5 text-left transition-all duration-300",
         interactive && "cursor-pointer hover:opacity-80",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
         dimmed && "opacity-40",
@@ -53,13 +53,11 @@ export function MiniStat({
       >
         {icon}
       </IconCircle>
-      <div className="grid min-w-0">
+      <div className="grid min-w-0 flex-1">
         <span className="text-muted-foreground text-xs">{label}</span>
-        <span className="text-[15px] font-medium whitespace-nowrap tabular-nums">
-          {value}
-        </span>
+        <span className="text-[15px] font-medium tabular-nums">{value}</span>
         {hint && (
-          <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {hint}
           </span>
         )}

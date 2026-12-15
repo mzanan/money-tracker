@@ -11,7 +11,7 @@ export function MiniStatGroup({
 }) {
   return (
     <div className={cn("@container", className)}>
-      <div className="grid grid-cols-1 gap-1 @lg:grid-cols-2 @lg:gap-0">
+      <div className="divide-border grid grid-cols-1 gap-1 @[17rem]:grid-cols-2 @[17rem]:gap-0 @[17rem]:divide-x @[17rem]:*:not-first:pl-3 @[17rem]:*:not-last:pr-3">
         {children}
       </div>
     </div>
