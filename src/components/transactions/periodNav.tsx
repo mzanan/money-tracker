@@ -3,7 +3,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export function PeriodNav({
   label,
@@ -12,7 +11,7 @@ export function PeriodNav({
   onShift,
   prevLabel,
   nextLabel,
-  tabular,
+  sizers,
 }: {
   label: string;
   canPrev: boolean;
@@ -20,7 +19,7 @@ export function PeriodNav({
   onShift: (delta: number) => void;
   prevLabel: string;
   nextLabel: string;
-  tabular?: boolean;
+  sizers: readonly string[];
 }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -33,13 +32,17 @@ export function PeriodNav({
       >
         <ChevronLeftIcon />
       </Button>
-      <span
-        className={cn(
-          "text-foreground min-w-[5.5rem] truncate text-center text-sm font-medium",
-          tabular && "tabular-nums",
-        )}
-      >
-        {label}
+      <span className="text-foreground grid px-1 text-center text-sm font-medium whitespace-nowrap tabular-nums">
+        <span className="col-start-1 row-start-1">{label}</span>
+        {sizers.map((sizer) => (
+          <span
+            key={sizer}
+            aria-hidden
+            className="invisible col-start-1 row-start-1"
+          >
+            {sizer}
+          </span>
+        ))}
       </span>
       <Button
         variant="ghost"

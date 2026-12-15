@@ -5,6 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  --container-hero-nav: 19.5rem;
   --spacing-header: 3.5rem;
   --spacing-bottom-nav: 4.75rem;
   --spacing-sidebar: 15rem;

@@ -9,6 +9,8 @@ import {
 } from "@/lib/constants/accountCards";
 import { cn } from "@/lib/utils";
 
+import { AmountsToggle } from "./amountsToggle";
+
 export function AccountCard({
   source,
   label,
@@ -58,7 +60,12 @@ export function AccountCard({
         className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
       />
       <div className="pointer-events-none relative flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-semibold">{label}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate text-sm font-semibold">{label}</span>
+          <span className="pointer-events-auto -my-1">
+            <AmountsToggle />
+          </span>
+        </span>
         <span className="pointer-events-auto -my-1 -mr-1.5">{menu}</span>
       </div>
       <div className="pointer-events-none relative min-w-0">
