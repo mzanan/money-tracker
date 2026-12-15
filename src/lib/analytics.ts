@@ -34,6 +34,9 @@ export const posthogPrivacyOptions = {
   },
 };
 
+export const isProductionDeployment =
+  process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
+
 const NO_TRACK_KEY = "notrack";
 
 export function isTrackingDisabled(): boolean {
@@ -57,7 +60,7 @@ export async function captureServerEvent(
   distinctId: string | null,
 ) {
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-  if (!token || process.env.NODE_ENV !== "production") return;
+  if (!token || !isProductionDeployment) return;
   try {
     await fetch(`${POSTHOG_INGEST_HOST}/i/v0/e/`, {
       method: "POST",
