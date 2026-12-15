@@ -2,7 +2,11 @@ import "server-only";
 
 import { PostHog } from "posthog-node";
 
-import { POSTHOG_INGEST_HOST, siteHostProperty } from "@/lib/analytics";
+import {
+  POSTHOG_INGEST_HOST,
+  isProductionDeployment,
+  siteHostProperty,
+} from "@/lib/analytics";
 import { scrubError } from "@/lib/errorScrub";
 
 let client: PostHog | null | undefined;
@@ -11,7 +15,7 @@ function serverClient(): PostHog | null {
   if (client !== undefined) return client;
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   client =
-    token && process.env.NODE_ENV === "production"
+    token && isProductionDeployment
       ? new PostHog(token, {
           host: POSTHOG_INGEST_HOST,
           flushAt: 1,
