@@ -104,11 +104,6 @@ export function MonthDashboard({
       />
       <div className={cn(HOME_COLUMNS, "mt-3 lg:mt-8")}>
         <aside className="grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto lg:p-1">
-          <DashboardToolbar
-            panel={c.panel}
-            onToggle={c.togglePanel}
-            activeFilters={activeFilters}
-          />
           <BalanceHero
             yearMonth={visibleYearMonth}
             movements={c.sourceFilteredMonth}
@@ -144,7 +139,18 @@ export function MonthDashboard({
           />
         </aside>
         <section className="grid min-h-[calc(100svh-var(--spacing-header))] min-w-0 content-start gap-3 *:min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:gap-5 lg:pt-1">
-          <Heading size="group">{listTitle}</Heading>
+          <div className="@container">
+            <div className="flex items-center justify-between gap-3">
+              <Heading size="group" className="min-w-0 truncate">
+                {listTitle}
+              </Heading>
+              <DashboardToolbar
+                panel={c.panel}
+                onToggle={c.togglePanel}
+                activeFilters={activeFilters}
+              />
+            </div>
+          </div>
           <MonthView
             reorderable
             movements={feedMovements}

@@ -4,7 +4,10 @@ import { format, parseISO } from "date-fns";
 
 import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatMoney } from "@/lib/currency";
+import { DAY_LABEL_FORMAT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+
+import { BalanceLine } from "./balanceLine";
 
 import type { useDaySpend } from "./useDaySpend";
 
@@ -33,30 +36,7 @@ export function DaySpendView({ daySpend }: Props) {
 
   return (
     <div>
-      <p className="text-eyebrow">Total spent</p>
-      <p
-        className={cn(
-          "font-heading text-[clamp(2rem,9vw,2.75rem)] leading-[1.05] font-semibold tracking-tight tabular-nums",
-          expense > 0 ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        {mask(formatMoney(expense, displayCurrency))}
-      </p>
-      <p className="text-muted-foreground mt-1 text-xs">
-        {count === 0
-          ? "No expenses"
-          : count === 1
-            ? "1 expense"
-            : `${count} expenses`}
-        {income > 0 && (
-          <span className="text-income font-medium">
-            {" · "}
-            {mask(`+${formatMoney(income, displayCurrency)}`)} in
-          </span>
-        )}
-      </p>
-
-      <div className="border-border mt-6 border-t pt-5">
+      <div>
         <div className="flex gap-px" style={{ height: CHART_HEIGHT }}>
           {daysInMonth.map((date) => {
             const data = byDay.get(date);
@@ -71,7 +51,7 @@ export function DaySpendView({ daySpend }: Props) {
                 type="button"
                 onClick={() => !isAfterToday && setSelectedDate(date)}
                 disabled={isAfterToday}
-                aria-label={format(parseISO(date), "EEE LLL d")}
+                aria-label={format(parseISO(date), DAY_LABEL_FORMAT)}
                 className={cn(
                   "group flex min-w-0 flex-1 flex-col justify-end",
                   isAfterToday && "cursor-not-allowed",
@@ -96,6 +76,28 @@ export function DaySpendView({ daySpend }: Props) {
           <span>1</span>
           <span>{daysInMonth.length}</span>
         </div>
+      </div>
+      <div className="border-border mt-3 border-t pt-3">
+        <BalanceLine
+          label="Total spent"
+          value={mask(formatMoney(expense, displayCurrency))}
+          positive
+          hint={
+            <p className="text-muted-foreground mt-1 text-xs">
+              {count === 0
+                ? "No expenses"
+                : count === 1
+                  ? "1 expense"
+                  : `${count} expenses`}
+              {income > 0 && (
+                <span className="text-income font-medium">
+                  {" · "}
+                  {mask(`+${formatMoney(income, displayCurrency)}`)} in
+                </span>
+              )}
+            </p>
+          }
+        />
       </div>
     </div>
   );

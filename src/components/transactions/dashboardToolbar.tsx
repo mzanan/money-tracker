@@ -22,17 +22,21 @@ export function DashboardToolbar({
   activeFilters?: number;
 }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex shrink-0 gap-2">
       <Button
         variant="outline"
         size="sm"
+        className="relative after:absolute after:-inset-x-1 after:-inset-y-2"
         aria-pressed={panel === "filters"}
+        aria-label={
+          activeFilters > 0 ? `Filters, ${activeFilters} active` : "Filters"
+        }
         onClick={() => onToggle("filters")}
       >
         <SlidersHorizontalIcon />
-        Filters
+        <span className="hidden @[24rem]:inline">Filters</span>
         {activeFilters > 0 && (
-          <Badge size="xs" aria-label={`${activeFilters} active`}>
+          <Badge size="xs" aria-hidden>
             {activeFilters}
           </Badge>
         )}
@@ -40,21 +44,25 @@ export function DashboardToolbar({
       <Button
         variant="outline"
         size="sm"
+        className="relative after:absolute after:-inset-x-1 after:-inset-y-2"
         aria-pressed={panel === "calendar"}
+        aria-label="Calendar"
         onClick={() => onToggle("calendar")}
       >
         <CalendarDaysIcon />
-        Calendar
+        <span className="hidden @[24rem]:inline">Calendar</span>
       </Button>
       {BUDGET_ENABLED && (
         <Button
           variant="outline"
           size="sm"
+          className="relative after:absolute after:-inset-x-1 after:-inset-y-2"
           aria-pressed={panel === "budget"}
+          aria-label="Budget"
           onClick={() => onToggle("budget")}
         >
           <PiggyBankIcon />
-          Budget
+          <span className="hidden @[24rem]:inline">Budget</span>
         </Button>
       )}
     </div>
