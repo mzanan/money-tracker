@@ -11,7 +11,7 @@ import type { HeldItem } from "@/lib/ledger/scope";
 import type { RecurringFrequency } from "@/types/db";
 import type { CrossCurrencyFlow, Movement } from "@/types/ledger";
 
-export const ESTIMATE_PREFIX = "≈ ";
+export const ESTIMATE_PREFIX = "≈\u00a0";
 
 export function rowAmountTexts({
   amount,

@@ -5,7 +5,12 @@ import { MiniStat } from "@/components/transactions/miniStat";
 import { MiniStatGroup } from "@/components/transactions/miniStatGroup";
 import { ListRow } from "@/components/ui/listRow";
 import { Surface } from "@/components/ui/surface";
-import { formatAmount, formatMoney, kindSign } from "@/lib/currency";
+import {
+  formatAmount,
+  formatMoney,
+  formatSignedStat,
+  kindSign,
+} from "@/lib/currency";
 
 import { AmountWithCode } from "@/components/ui/amountWithCode";
 import { ROW_STAGGER_MS, enterUpClasses, staggerDelay } from "@/lib/motion";
@@ -58,7 +63,9 @@ export function LandingPreview({ firstStep }: { firstStep: number }) {
             value={
               <Ticker
                 items={preview.months.map(
-                  (month) => `+${formatMoney(month.income, preview.currency)}`,
+                  (month) =>
+                    formatSignedStat(month.income, preview.currency, "in")
+                      .compact,
                 )}
               />
             }
@@ -70,7 +77,9 @@ export function LandingPreview({ firstStep }: { firstStep: number }) {
             value={
               <Ticker
                 items={preview.months.map(
-                  (month) => `-${formatMoney(month.expense, preview.currency)}`,
+                  (month) =>
+                    formatSignedStat(month.expense, preview.currency, "out")
+                      .compact,
                 )}
               />
             }

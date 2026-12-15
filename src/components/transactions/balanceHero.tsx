@@ -163,7 +163,7 @@ export function BalanceHero({
           <MiniStatGroup className="border-border mt-4 border-t pt-3">
             <MiniStat
               label="In"
-              value={mask(incomeStat.full)}
+              value={mask(incomeStat.compact)}
               hint={
                 incomeInBase && (
                   <RateEstimate value={mask(incomeInBase)} showRate={false} />
@@ -177,7 +177,7 @@ export function BalanceHero({
             />
             <MiniStat
               label="Out"
-              value={mask(expenseStat.full)}
+              value={mask(expenseStat.compact)}
               hint={
                 expenseInBase && (
                   <RateEstimate value={mask(expenseInBase)} showRate={false} />
