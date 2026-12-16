@@ -101,6 +101,7 @@ export function useAccountCards({
       label: isAll ? "All accounts" : labelOf(balance.source),
       tone: isAll ? ALL_ACCOUNTS_CARD_TONE : accountCardTone(index - 1),
       featured: isAll,
+      amountsToggle: isAll,
       selected: balance.source === selected,
       amount: mask(
         formatAmount(balance.total, balance.currency, { signed: true }),

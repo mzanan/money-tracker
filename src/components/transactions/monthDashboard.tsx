@@ -5,7 +5,13 @@ import type { Movement } from "@/types/ledger";
 
 import { UpcomingBanner } from "@/components/reminders/upcomingBanner";
 import { Heading } from "@/components/ui/heading";
-import { HOME_COLUMNS } from "@/lib/constants/accountCards";
+import {
+  HOME_COLUMNS,
+  HOME_LIST_BODY,
+  HOME_LIST_COLUMN,
+  HOME_LIST_HEADER,
+  HOME_SIDE,
+} from "@/lib/constants/accountCards";
 import { cn } from "@/lib/utils";
 
 import { AccountCards } from "./accountCards";
@@ -103,7 +109,12 @@ export function MonthDashboard({
         onChange={c.setSelectedSource}
       />
       <div className={cn(HOME_COLUMNS, "mt-3 lg:mt-8")}>
-        <aside className="grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto lg:p-1">
+        <aside
+          className={cn(
+            HOME_SIDE,
+            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
+          )}
+        >
           <BalanceHero
             yearMonth={visibleYearMonth}
             movements={c.sourceFilteredMonth}
@@ -138,8 +149,13 @@ export function MonthDashboard({
             onOpen={() => c.openPanel("transit")}
           />
         </aside>
-        <section className="grid min-h-[calc(100svh-var(--spacing-header))] min-w-0 content-start gap-3 *:min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:gap-5 lg:pt-1">
-          <div className="@container">
+        <section
+          className={cn(
+            HOME_LIST_COLUMN,
+            "min-h-[calc(100svh-var(--spacing-header))]",
+          )}
+        >
+          <div className={HOME_LIST_HEADER}>
             <div className="flex items-center justify-between gap-3">
               <Heading size="group" className="min-w-0 truncate">
                 {listTitle}
@@ -151,21 +167,23 @@ export function MonthDashboard({
               />
             </div>
           </div>
-          <MonthView
-            reorderable
-            movements={feedMovements}
-            dayTotalsCurrency={dayTotalsCurrency}
-            movedOut={feedMovedOut}
-            scope={c.selectedSource}
-            recurringNotes={recurringNotes}
-            emptyLabel={
-              activeFilters > 0
-                ? "No transactions match these filters."
-                : isDaily
-                  ? "No transactions this day."
-                  : "No transactions this month."
-            }
-          />
+          <div className={HOME_LIST_BODY}>
+            <MonthView
+              reorderable
+              movements={feedMovements}
+              dayTotalsCurrency={dayTotalsCurrency}
+              movedOut={feedMovedOut}
+              scope={c.selectedSource}
+              recurringNotes={recurringNotes}
+              emptyLabel={
+                activeFilters > 0
+                  ? "No transactions match these filters."
+                  : isDaily
+                    ? "No transactions this day."
+                    : "No transactions this month."
+              }
+            />
+          </div>
         </section>
       </div>
 

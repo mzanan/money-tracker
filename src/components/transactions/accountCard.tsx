@@ -16,6 +16,7 @@ export function AccountCard({
   label,
   tone,
   featured,
+  amountsToggle,
   selected,
   amount,
   currency,
@@ -28,6 +29,7 @@ export function AccountCard({
   label: string;
   tone: string;
   featured: boolean;
+  amountsToggle: boolean;
   selected: boolean;
   amount: string;
   currency: string;
@@ -62,9 +64,11 @@ export function AccountCard({
       <div className="pointer-events-none relative flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1">
           <span className="truncate text-sm font-semibold">{label}</span>
-          <span className="pointer-events-auto -my-1">
-            <AmountsToggle />
-          </span>
+          {amountsToggle && (
+            <span className="pointer-events-auto -my-1">
+              <AmountsToggle />
+            </span>
+          )}
         </span>
         <span className="pointer-events-auto -my-1 -mr-1.5">{menu}</span>
       </div>
