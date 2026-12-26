@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { adjacentActivityDates } from "@/lib/data/adjacentActivityDates";
+import { historyPage } from "@/lib/data/historyPage";
 import { postLedgerTransactions } from "@/lib/data/ledgerWrites";
 import { monthlyLedger } from "@/lib/data/monthlyLedger";
 import { datesBetween } from "@/lib/dates";
@@ -131,6 +132,22 @@ it("returns one date per outside cell, including receipts and standalone fees", 
   expect(await adjacentActivityDates(forUser(bob), "2026-11")).toEqual([
     "2026-12-02",
   ]);
+});
+
+it("includes the sent side even when only the receipt matches a history page", async () => {
+  const page = await historyPage(
+    alice,
+    "2026-12-26",
+    "USD",
+    { source: "manual", flow: "all" },
+    "2026-11-22",
+  );
+  expect(page.next).toBe("2026-11-01");
+  expect(page.movements.map((m) => m.occurredOn)).toEqual([
+    "2026-11-01",
+    "2026-10-31",
+  ]);
+  expect(page.matches).toEqual([page.movements[0].id]);
 });
 
 it("uses the first and last displayed weeks across a year boundary", async () => {

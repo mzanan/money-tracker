@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { forUser } from "@/lib/db/scope";
 import { ledger_transactions } from "@/lib/db/schema";
@@ -15,7 +15,11 @@ export async function listTransactionTags(
   userId: string,
 ): Promise<Array<{ tags: string[] }>> {
   return forUser(userId)
-    .select({ tags: ledger_transactions.tags })
+    .select({
+      tags: sql<string[]>`array(
+ select tag from ledger_transactions t cross join lateral jsonb_array_elements_text(t.tags) tag
+ where t.user_id=${userId} group by tag order by max(t.occurred_on) desc,tag)`,
+    })
     .from(ledger_transactions)
-    .orderBy(desc(ledger_transactions.occurred_on));
+    .limit(1);
 }
