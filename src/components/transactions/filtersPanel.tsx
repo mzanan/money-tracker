@@ -11,6 +11,8 @@ import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
 import { ListFilterSelect } from "./listFilterSelect";
+import { HistoryResults } from "./historyResults";
+import type { HistoryFilter } from "@/lib/data/historyPage";
 import { MonthView } from "./monthView";
 import type { FilterScope } from "./useDashboardControls";
 
@@ -25,6 +27,7 @@ export function FiltersPanel({
   onClear,
   amountActive,
   results,
+  historyFilter,
   movementScope,
   tagOptions,
   selectedTag,
@@ -43,6 +46,7 @@ export function FiltersPanel({
   onClear: () => void;
   amountActive: boolean;
   results: Movement[];
+  historyFilter: HistoryFilter | null;
   movementScope: MovementScope;
   tagOptions: string[];
   selectedTag: string | null;
@@ -127,12 +131,16 @@ export function FiltersPanel({
       </Surface>
 
       <Reveal open={amountActive}>
-        <MonthView
-          movements={results}
-          scope={movementScope}
-          groupCarriedOver={scope === "month"}
-          emptyLabel="No transactions match these filters."
-        />
+        {historyFilter ? (
+          <HistoryResults filter={historyFilter} />
+        ) : (
+          <MonthView
+            movements={results}
+            scope={movementScope}
+            groupCarriedOver={scope === "month"}
+            emptyLabel="No transactions match these filters."
+          />
+        )}
       </Reveal>
       <Reveal open={!amountActive}>
         <Surface

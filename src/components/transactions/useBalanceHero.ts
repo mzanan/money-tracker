@@ -25,6 +25,7 @@ import {
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
+import { useMonthly } from "@/hooks/useMonthly";
 import { useDisplayCurrency } from "./useDisplayCurrency";
 
 export function useBalanceHero({
@@ -47,7 +48,8 @@ export function useBalanceHero({
   const [heldOpen, setHeldOpen] = useState(false);
   const accountLabels = useAccountLabels();
   const base = settings.base_currency;
-  const displayCurrency = useDisplayCurrency(lifetimeMovements, scope);
+  const { ledger } = useMonthly();
+  const displayCurrency = useDisplayCurrency(ledger, scope);
   const showBase = displayCurrency !== base;
   const today = useToday();
 
@@ -70,30 +72,23 @@ export function useBalanceHero({
   const held = useMemo(
     () =>
       heldBalance(
-        lifetimeMovements,
+        ledger,
         scope,
         displayCurrency,
         ratesByDate,
         today,
         heldSources,
       ),
-    [
-      lifetimeMovements,
-      scope,
-      displayCurrency,
-      ratesByDate,
-      today,
-      heldSources,
-    ],
+    [ledger, scope, displayCurrency, ratesByDate, today, heldSources],
   );
   const heldList = useMemo(
     () =>
       heldRows(
-        heldItemsInScope(lifetimeMovements, scope, heldSources),
+        heldItemsInScope(ledger, scope, heldSources),
         heldAccounts,
         accountLabels,
       ),
-    [scope, lifetimeMovements, heldSources, heldAccounts, accountLabels],
+    [scope, ledger, heldSources, heldAccounts, accountLabels],
   );
 
   const pending = useMemo(

@@ -5,19 +5,17 @@ import { useCallback, useMemo, useState } from "react";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import { ALL_SOURCES, homeHiddenSources } from "@/lib/constants/sources";
+import { homeHiddenSources } from "@/lib/constants/sources";
 import { applyListFilters, filterByAmount, initialSource } from "@/lib/filters";
-import { dayTotalsList } from "@/lib/ledger/days";
+
 import { movedOutMovements } from "@/lib/ledger/carriedOver";
 import { monthMovements, scopedMovements } from "@/lib/ledger/scope";
 
-import type { DayTotals } from "@/lib/ledger/days";
 import type { Location, RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
 
 import type { KindFilter } from "./balanceHero";
 
-import { useDayTotalsCurrency } from "./useDayTotalsCurrency";
 import { usePanelFromUrl } from "./usePanelFromUrl";
 
 export type PanelMode =
@@ -31,7 +29,9 @@ export type FilterScope = "month" | "all";
 
 function parseAmount(input: string): number | undefined {
   const value = Number(input.replace(",", "."));
-  return input.trim() && !Number.isNaN(value) && value > 0 ? value : undefined;
+  return input.trim() && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
 }
 
 export function useDashboardControls({
@@ -132,7 +132,8 @@ export function useDashboardControls({
   );
 
   const filterResults = useMemo(() => {
-    const base = scope === "all" ? sourceFilteredLifetime : sourceFilteredMonth;
+    if (scope === "all") return [];
+    const base = sourceFilteredMonth;
     const byKind = applyListFilters(base, {
       ...listOptions,
       tag: null,
@@ -149,7 +150,6 @@ export function useDashboardControls({
     );
   }, [
     scope,
-    sourceFilteredLifetime,
     sourceFilteredMonth,
     listOptions,
     min,
@@ -159,49 +159,12 @@ export function useDashboardControls({
     ratesByDate,
   ]);
 
-  const activityDates = useMemo(
-    () => new Set(lifetimeMovements.map((movement) => movement.occurredOn)),
-    [lifetimeMovements],
-  );
   const reminderDates = useMemo(
     () => new Set(reminders.map((reminder) => reminder.next_due_on)),
     [reminders],
   );
 
-  const selectedDayRows = useMemo(
-    () =>
-      selectedDay
-        ? lifetimeMovements.filter(
-            (movement) => movement.occurredOn === selectedDay,
-          )
-        : [],
-    [selectedDay, lifetimeMovements],
-  );
-  const selectedDayCurrency = useDayTotalsCurrency(
-    selectedSource,
-    selectedDayRows,
-  );
-
-  const selectedDayGroup = useMemo<DayTotals | null>(() => {
-    if (!selectedDay) return null;
-    const group = dayTotalsList(selectedDayRows, {
-      scope: ALL_SOURCES,
-      currency: selectedDayCurrency,
-      ratesByDate,
-    }).find((day) => day.date === selectedDay);
-    return (
-      group ?? {
-        date: selectedDay,
-        movements: [],
-        income: 0,
-        expense: 0,
-        net: 0,
-      }
-    );
-  }, [selectedDay, selectedDayRows, selectedDayCurrency, ratesByDate]);
-
   return {
-    selectedDayCurrency,
     panel,
     togglePanel,
     openPanel,
@@ -227,10 +190,13 @@ export function useDashboardControls({
     sourceFilteredLifetime,
     monthList,
     movedOutList,
+    historyFilter:
+      panel === "filters" && scope === "all" && amountActive
+        ? { min, max, source: selectedSource, flow: selectedKind }
+        : null,
     filterResults,
-    activityDates,
+
     reminderDates,
     today,
-    selectedDayGroup,
   };
 }

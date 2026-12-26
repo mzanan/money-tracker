@@ -18,6 +18,7 @@ interface Args {
   movements: Movement[];
   scope: MovementScope;
   today: string;
+  changingMonth: boolean;
   hasOlderMonth: boolean;
   hasNewerMonth: boolean;
   onShiftMonth: (delta: number) => void;
@@ -28,6 +29,7 @@ export function useDaySpend({
   movements,
   scope,
   today,
+  changingMonth,
   hasOlderMonth,
   hasNewerMonth,
   onShiftMonth,
@@ -118,6 +120,7 @@ export function useDaySpend({
     : selectedDate < monthEnd || hasNewerMonth;
 
   function shift(delta: number) {
+    if (changingMonth) return;
     const next = format(addDays(parseISO(selectedDate), delta), "yyyy-MM-dd");
     if (next < monthStart) {
       if (!hasOlderMonth) return;
@@ -153,8 +156,8 @@ export function useDaySpend({
     todayInMonth,
     today,
     todayDay: dayOfMonth(today),
-    canPrev,
-    canNext,
+    canPrev: canPrev && !changingMonth,
+    canNext: canNext && !changingMonth,
     shift,
     dayLabel,
   };

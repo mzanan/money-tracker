@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatYm, monthBounds, parseYmd } from "@/lib/dates";
 
-import type { DayTotals } from "@/lib/ledger/days";
+import { dayTotalsList, type DayTotals } from "@/lib/ledger/days";
+import { ALL_SOURCES } from "@/lib/constants/sources";
+import { useDayTotalsCurrency } from "./useDayTotalsCurrency";
+import { useCalendarMonth } from "@/hooks/useMonthly";
 import type { RecurringPayment } from "@/types/db";
 
 import { useDrawerStep } from "./drawerStepContext";
@@ -16,7 +19,7 @@ export function useCalendarPanel({
   open,
   yearMonth,
   selectedDay,
-  selectedDayGroup,
+  selectedSource,
   reminders,
   completedReminders,
   today,
@@ -24,7 +27,7 @@ export function useCalendarPanel({
   open: boolean;
   yearMonth: string;
   selectedDay: string | null;
-  selectedDayGroup: DayTotals | null;
+  selectedSource: string;
   reminders: RecurringPayment[];
   completedReminders: RecurringPayment[];
   today: string;
@@ -62,6 +65,50 @@ export function useCalendarPanel({
     });
   }, [stepApi]);
 
+  const visibleLedger = useCalendarMonth(visibleYearMonth, open);
+  const activityDates = useMemo(() => {
+    const dates = new Set(visibleLedger?.adjacentActivityDates);
+    for (const movement of visibleLedger?.movements ?? []) {
+      dates.add(movement.occurredOn);
+    }
+    return dates;
+  }, [visibleLedger]);
+  const dayLedger = useCalendarMonth(
+    selectedDay?.slice(0, 7) ?? visibleYearMonth,
+    open && !!selectedDay,
+  );
+  const selectedDayRows = useMemo(
+    () =>
+      selectedDay
+        ? (dayLedger?.movements.filter(
+            (movement) => movement.occurredOn === selectedDay,
+          ) ?? [])
+        : [],
+    [selectedDay, dayLedger],
+  );
+  const selectedDayCurrency = useDayTotalsCurrency(
+    selectedSource,
+    selectedDayRows,
+  );
+
+  const selectedDayGroup = useMemo<DayTotals | null>(() => {
+    if (!selectedDay || !dayLedger) return null;
+    const group = dayTotalsList(selectedDayRows, {
+      scope: ALL_SOURCES,
+      currency: selectedDayCurrency,
+      ratesByDate: dayLedger.ratesByDate,
+    }).find((day) => day.date === selectedDay);
+    return (
+      group ?? {
+        date: selectedDay,
+        movements: [],
+        income: 0,
+        expense: 0,
+        net: 0,
+      }
+    );
+  }, [selectedDay, selectedDayRows, selectedDayCurrency, dayLedger]);
+
   const [shownDay, setShownDay] = useState<DayTotals | null>(selectedDayGroup);
   if (selectedDayGroup && selectedDayGroup !== shownDay) {
     setShownDay(selectedDayGroup);
@@ -87,6 +134,10 @@ export function useCalendarPanel({
     visibleYearMonth,
     payFlow,
     shownDay,
+    dayLedger,
+    activityDates,
+    selectedDayGroup,
+    selectedDayCurrency,
     shownReminders,
   };
 }

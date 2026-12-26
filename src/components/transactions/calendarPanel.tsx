@@ -8,7 +8,8 @@ import { CompletedReminderRow } from "@/components/reminders/completedReminderRo
 import { ReminderRow } from "@/components/reminders/reminderRow";
 import { formatYearMonthLong, formatYmd } from "@/lib/dates";
 
-import type { DayTotals } from "@/lib/ledger/days";
+import { LedgerMovementsProvider } from "@/hooks/useLedgerMovements";
+import { RatesByDateProvider } from "@/hooks/useRatesByDate";
 import type { RecurringPayment } from "@/types/db";
 
 import { DaySection } from "./daySection";
@@ -19,11 +20,10 @@ import { useCalendarPanel } from "./useCalendarPanel";
 export function CalendarPanel({
   open,
   yearMonth,
-  activityDates,
+
   reminderDates,
   selectedDay,
-  selectedDayGroup,
-  selectedDayCurrency,
+  selectedSource,
   onSelectDay,
   reminders,
   completedReminders,
@@ -31,11 +31,10 @@ export function CalendarPanel({
 }: {
   open: boolean;
   yearMonth: string;
-  activityDates: Set<string>;
+
   reminderDates: Set<string>;
   selectedDay: string | null;
-  selectedDayGroup: DayTotals | null;
-  selectedDayCurrency?: string;
+  selectedSource: string;
   onSelectDay: (day: string | null) => void;
   reminders: RecurringPayment[];
   completedReminders: RecurringPayment[];
@@ -50,12 +49,16 @@ export function CalendarPanel({
     visibleYearMonth,
     payFlow,
     shownDay,
+    dayLedger,
+    activityDates,
+    selectedDayGroup,
+    selectedDayCurrency,
     shownReminders,
   } = useCalendarPanel({
     open,
     yearMonth,
     selectedDay,
-    selectedDayGroup,
+    selectedSource,
     reminders,
     completedReminders,
     today,
@@ -129,12 +132,16 @@ export function CalendarPanel({
           </Surface>
 
           <Reveal open={Boolean(selectedDayGroup)}>
-            {shownDay && (
-              <DaySection
-                day={shownDay}
-                currency={selectedDayCurrency}
-                onClose={() => onSelectDay(null)}
-              />
+            {shownDay && dayLedger && (
+              <LedgerMovementsProvider value={dayLedger.movements}>
+                <RatesByDateProvider value={dayLedger.ratesByDate}>
+                  <DaySection
+                    day={shownDay}
+                    currency={selectedDayCurrency}
+                    onClose={() => onSelectDay(null)}
+                  />
+                </RatesByDateProvider>
+              </LedgerMovementsProvider>
             )}
           </Reveal>
 

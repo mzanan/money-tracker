@@ -1,29 +1,25 @@
-import { getHomePageData } from "@/lib/data/homeData";
+import { listLocations } from "@/lib/data/locations";
 import { getRemindersData } from "@/lib/data/reminders";
+import { requireUser } from "@/lib/session";
 
-import { MonthDashboard } from "./monthDashboard";
-import { LedgerProviders } from "./ledgerProviders";
+import { MonthlyView } from "./monthlyView";
 
-export async function HomeDashboard() {
-  const [data, remindersData] = await Promise.all([
-    getHomePageData(),
+export async function HomeDashboard({ month }: { month?: string }) {
+  const user = await requireUser();
+  const [reminders, places] = await Promise.all([
     getRemindersData(),
+    listLocations(user.id),
   ]);
-
+  const initial = month ?? reminders.today.slice(0, 7);
   return (
-    <LedgerProviders ledger={data.ledger}>
-      <MonthDashboard
-        yearMonth={data.yearMonth}
-        movements={data.ledger.movements}
-        sources={data.sources}
-        csvSources={data.csvSources}
-        withdrawalSources={data.withdrawalSources}
-        places={data.places}
-        reminders={remindersData.reminders}
-        completedReminders={remindersData.completedReminders}
-        today={remindersData.today}
-        recentTags={data.recentTags}
-      />
-    </LedgerProviders>
+    <MonthlyView
+      key={initial}
+      session={user.ledgerSession}
+      initial={initial}
+      home={!month}
+      places={places}
+      reminders={reminders.reminders}
+      completedReminders={reminders.completedReminders}
+    />
   );
 }

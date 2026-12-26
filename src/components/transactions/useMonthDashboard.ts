@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { useMonthly } from "@/hooks/useMonthly";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useInView } from "@/hooks/useInView";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
@@ -15,12 +16,8 @@ import {
   tabSourcesFrom,
 } from "@/lib/constants/sources";
 import { activeListFilterCount, listFilterChoices } from "@/lib/filters";
-import {
-  forwardMonthCap,
-  newestYearMonthFrom,
-  oldestYearMonthFrom,
-  shiftYearMonth,
-} from "@/lib/dates";
+
+import { forwardMonthCap, shiftYearMonth } from "@/lib/dates";
 
 import { useDashboardControls } from "./useDashboardControls";
 import { pendingTransfers } from "@/lib/ledger/movements";
@@ -41,7 +38,7 @@ const PANEL_TITLES: Record<Exclude<PanelMode, "none">, string> = {
 };
 
 export function useMonthDashboard({
-  yearMonth,
+  yearMonth: visibleYearMonth,
   movements,
   places,
   reminders,
@@ -57,20 +54,10 @@ export function useMonthDashboard({
 }) {
   const settings = useSettings();
   const heldSources = useHeldSources();
-  const [selectedYearMonth, setSelectedYearMonth] = useState(yearMonth);
-
+  const { ledger, changingMonth, select: setSelectedYearMonth } = useMonthly();
+  const { oldest: oldestYearMonth, newest: newestYearMonth } = ledger;
   const todayYearMonth = today.slice(0, 7);
-  const oldestYearMonth = useMemo(
-    () => oldestYearMonthFrom(movements),
-    [movements],
-  );
-  const newestYearMonth = useMemo(
-    () => newestYearMonthFrom(movements),
-    [movements],
-  );
   const forwardCap = forwardMonthCap(todayYearMonth, newestYearMonth);
-  const visibleYearMonth =
-    selectedYearMonth > forwardCap ? forwardCap : selectedYearMonth;
 
   const hasOlder =
     oldestYearMonth !== null &&
@@ -80,9 +67,8 @@ export function useMonthDashboard({
   function shiftMonth(delta: number) {
     setSelectedYearMonth((current) => {
       const next = shiftYearMonth(current, delta);
-      if (delta < 0 && oldestYearMonth !== null && next < oldestYearMonth) {
+      if (delta < 0 && oldestYearMonth !== null && next < oldestYearMonth)
         return current;
-      }
       if (delta > 0 && next > forwardCap) return current;
       return next;
     });
@@ -108,6 +94,7 @@ export function useMonthDashboard({
     movements: c.sourceFilteredMonth,
     scope: c.selectedSource,
     today,
+    changingMonth,
     hasOlderMonth: hasOlder,
     hasNewerMonth: hasNewer,
     onShiftMonth: shiftMonth,

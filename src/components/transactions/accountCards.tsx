@@ -3,8 +3,6 @@
 import { CashActionDrawer } from "@/components/cash/cashActionDrawer";
 import { cn } from "@/lib/utils";
 
-import type { Movement } from "@/types/ledger";
-
 import { AccountCard } from "./accountCard";
 import { AddAccountCard } from "./addAccountCard";
 import { SourceTabMenu } from "./sourceTabMenu";
@@ -15,14 +13,13 @@ export function AccountCards({
   sources,
   csvSources,
   withdrawalSources,
-  movements,
   selected,
   onChange,
 }: {
   sources: string[];
   csvSources: string[];
   withdrawalSources: string[];
-  movements: Movement[];
+
   selected: string;
   onChange: (source: string) => void;
 }) {
@@ -36,7 +33,6 @@ export function AccountCards({
     cashActions,
   } = useAccountCards({
     sources,
-    movements,
     selected,
     onChange,
     withdrawalSources,
@@ -44,6 +40,7 @@ export function AccountCards({
 
   return (
     <div>
+      <p className="text-muted-foreground text-xs">Current balance</p>
       <div className="relative -mx-4 sm:-mx-1.5">
         <div
           ref={scrollerRef}

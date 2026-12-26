@@ -103,7 +103,6 @@ export function MonthDashboard({
         sources={sources}
         csvSources={csvSources}
         withdrawalSources={withdrawalSources}
-        movements={movements}
         selected={c.selectedSource}
         onChange={c.setSelectedSource}
       />
@@ -111,7 +110,7 @@ export function MonthDashboard({
         <aside
           className={cn(
             HOME_SIDE,
-            "scrollbar-none grid min-w-0 gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
+            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
           )}
         >
           <BalanceHero
@@ -214,6 +213,7 @@ export function MonthDashboard({
               selectedPlace={c.selectedPlace}
               onSelectPlace={c.setSelectedPlace}
               amountActive={c.amountActive}
+              historyFilter={c.historyFilter}
               results={c.filterResults}
               movementScope={c.selectedSource}
             />
@@ -221,11 +221,9 @@ export function MonthDashboard({
             <CalendarPanel
               open={drawerOpen}
               yearMonth={visibleYearMonth}
-              activityDates={c.activityDates}
+              selectedSource={c.selectedSource}
               reminderDates={c.reminderDates}
               selectedDay={c.selectedDay}
-              selectedDayGroup={c.selectedDayGroup}
-              selectedDayCurrency={c.selectedDayCurrency}
               onSelectDay={c.setSelectedDay}
               reminders={reminders}
               completedReminders={completedReminders}

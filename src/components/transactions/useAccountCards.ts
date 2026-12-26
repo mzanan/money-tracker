@@ -18,25 +18,24 @@ import { ALL_SOURCES } from "@/lib/constants/sources";
 import { formatAmount, formatSignedOrNull } from "@/lib/currency";
 import { accountCardBalances, unratedNote } from "@/lib/ledger/accountCards";
 
-import type { Movement } from "@/types/ledger";
-
+import { useMonthly } from "@/hooks/useMonthly";
 import { useCarouselSelect } from "./useCarouselSelect";
 import { useSourceFilter } from "./useSourceFilter";
 import { useTabStripScroll } from "./useTabStripScroll";
 
 export function useAccountCards({
   sources,
-  movements,
   selected,
   onChange,
   withdrawalSources,
 }: {
   sources: string[];
-  movements: Movement[];
+
   selected: string;
   onChange: (source: string) => void;
   withdrawalSources: string[];
 }) {
+  const { ledger } = useMonthly();
   const settings = useSettings();
   const ratesByDate = useRatesByDate();
   const heldSources = useHeldSources();
@@ -72,7 +71,7 @@ export function useAccountCards({
     () =>
       accountCardBalances({
         sources: tabSources,
-        movements,
+        movements: ledger,
         accountCurrencies,
         baseCurrency: base,
         ratesByDate,
@@ -81,7 +80,7 @@ export function useAccountCards({
       }),
     [
       tabSources,
-      movements,
+      ledger,
       accountCurrencies,
       base,
       ratesByDate,

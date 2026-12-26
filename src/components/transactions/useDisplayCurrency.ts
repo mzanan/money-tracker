@@ -5,10 +5,10 @@ import { useSettings } from "@/hooks/useSettings";
 import { scopeDisplayCurrency } from "@/lib/ledger/scope";
 
 import type { MovementScope } from "@/lib/ledger/scope";
-import type { Movement } from "@/types/ledger";
+import type { BalanceInput } from "@/lib/ledger/scope";
 
 export function useDisplayCurrency(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
 ): string {
   const settings = useSettings();
