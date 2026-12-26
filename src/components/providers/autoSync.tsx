@@ -1,4 +1,5 @@
 "use client";
+import { ledgerChanged } from "@/lib/monthlyClient";
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,7 @@ export function AutoSync() {
           toast.success(
             `Auto-synced ${imported} ${imported === 1 ? "transaction" : "transactions"}`,
           );
+          ledgerChanged();
           router.refresh();
         }
       } finally {

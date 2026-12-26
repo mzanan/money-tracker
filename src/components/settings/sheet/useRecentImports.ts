@@ -1,4 +1,5 @@
 "use client";
+import { ledgerChanged } from "@/lib/monthlyClient";
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ export function useRecentImports() {
         return;
       }
       toast.success(`Removed ${result.data!.removed} transactions`);
+      ledgerChanged();
       router.refresh();
     });
   }

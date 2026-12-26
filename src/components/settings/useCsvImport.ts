@@ -1,4 +1,5 @@
 "use client";
+import { ledgerChanged } from "@/lib/monthlyClient";
 
 import type { CsvRow } from "@/lib/csv/types";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -252,6 +253,7 @@ export function useCsvImport(initial?: CsvInitialFile, onReset?: () => void) {
           (errors > 0 ? `, ${errors} errors` : ""),
       );
       reset();
+      ledgerChanged();
       router.refresh();
     });
   }

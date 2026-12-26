@@ -1,4 +1,5 @@
 "use client";
+import { ledgerChanged } from "@/lib/monthlyClient";
 
 import {
   useCallback,
@@ -222,6 +223,7 @@ export function useScreenshotImport({
       if (failedById.size === 0) {
         toast.success(`Imported ${imported}`);
         reset();
+        ledgerChanged();
         router.refresh();
         if (onDone) onDone();
         else router.push("/");
@@ -230,6 +232,7 @@ export function useScreenshotImport({
 
       if (imported > 0) {
         toast.success(`Imported ${imported}`);
+        ledgerChanged();
         router.refresh();
       }
       toast.error(

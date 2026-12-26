@@ -1,4 +1,5 @@
 "use client";
+import { ledgerChanged } from "@/lib/monthlyClient";
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -78,6 +79,7 @@ export function useSheetSubmit({
         );
         if (!result.ok) {
           toast.error(partialImportText(result.error, imported));
+          ledgerChanged();
           router.refresh();
           return;
         }
@@ -93,6 +95,7 @@ export function useSheetSubmit({
       if (!finished.ok) toast.error(finished.error);
       toast.success(importSuccessText(imported, skippedLogs.length));
       onDone();
+      ledgerChanged();
       router.refresh();
     });
   }
