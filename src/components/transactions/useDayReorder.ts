@@ -11,7 +11,7 @@ import {
   reorderItems,
   transactionIdAt,
 } from "@/lib/ledger/reorder";
-import { useUiStore } from "@/stores/uiStore";
+import { useSelection } from "@/hooks/useSelection";
 
 import type { Movement } from "@/types/ledger";
 
@@ -20,7 +20,7 @@ export function useDayReorder(
   enabled: boolean,
 ) {
   const timezone = useTimezone();
-  const txSelectMode = useUiStore((state) => state.txSelectMode);
+  const { txSelectMode } = useSelection();
   const { run, pending } = useServerAction();
   const [reordering, setReordering] = useState(false);
   const [optimistic, setOptimistic] = useState<{

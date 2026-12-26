@@ -7,6 +7,7 @@ import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useDeferredMenuAction } from "@/hooks/useDeferredMenuAction";
 import { useDialogState } from "@/hooks/useDialogState";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
+import { useLedgerMovements } from "@/hooks/useLedgerMovements";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useToday } from "@/hooks/useSettings";
 import {
@@ -31,6 +32,7 @@ import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import {
   crossCurrencyFlow,
   exchangeSides,
+  fullMovement,
   pendingTransfer,
   transferEnds,
 } from "@/lib/ledger/movements";
@@ -49,7 +51,7 @@ import {
   transferLabel,
 } from "@/lib/transactionDisplay";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { useUiStore } from "@/stores/uiStore";
+import { useSelection } from "@/hooks/useSelection";
 
 import { useLinkedReminder } from "@/components/reminders/useLinkedReminder";
 import type { ReminderSeed } from "@/components/reminders/useReminderForm";
@@ -70,6 +72,7 @@ export function useTransactionRow(
   const today = useToday();
   const accountLabels = useAccountLabels();
   const ratesByDate = useRatesByDate();
+  const movements = useLedgerMovements();
   const tx = rowFacts(movement, scope);
   const remove = useServerAction();
   const transfer = useServerAction();
@@ -135,9 +138,7 @@ export function useTransactionRow(
     ? `Move back to ${formatMonthShort(realMonth)}`
     : "Move to next month";
 
-  const txSelectMode = useUiStore((s) => s.txSelectMode);
-  const selectedTxs = useUiStore((s) => s.selectedTxs);
-  const toggleTxSelected = useUiStore((s) => s.toggleTxSelected);
+  const { txSelectMode, selectedTxs, toggleTxSelected } = useSelection();
   const isSelected = selectedTxs.some((t) => t.id === tx.id);
 
   const shown = movementAmount(
@@ -214,6 +215,10 @@ export function useTransactionRow(
     markTransfer: canMarkTransfer,
     moveToCash: canMoveToCash,
   };
+
+  function getDetailMovement() {
+    return movement.leg ? fullMovement(movements, movement) : movement;
+  }
 
   function handleRowClick(
     event: MouseEvent<HTMLDivElement>,
@@ -295,6 +300,7 @@ export function useTransactionRow(
     canEditReminder,
     canToggleFixed,
     canUndoTransfer,
+    getDetailMovement,
     handleRowClick,
     amountText,
     convertedText,

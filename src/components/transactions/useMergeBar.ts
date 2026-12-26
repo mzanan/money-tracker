@@ -4,13 +4,11 @@ import { useState } from "react";
 
 import { useServerAction } from "@/hooks/useServerAction";
 import { mergeTransactions } from "@/lib/actions/transactions";
-import { useUiStore } from "@/stores/uiStore";
+import { useSelection } from "@/hooks/useSelection";
 import type { RowFacts } from "@/types/ledger";
 
 export function useMergeBar() {
-  const txSelectMode = useUiStore((s) => s.txSelectMode);
-  const selectedTxs = useUiStore((s) => s.selectedTxs);
-  const setTxSelectMode = useUiStore((s) => s.setTxSelectMode);
+  const { txSelectMode, selectedTxs, setTxSelectMode } = useSelection();
   const [choosing, setChoosing] = useState(false);
   const [markingTransfer, setMarkingTransfer] = useState(false);
   const { run, pending } = useServerAction();

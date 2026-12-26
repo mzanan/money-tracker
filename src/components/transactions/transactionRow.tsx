@@ -66,6 +66,7 @@ export function TransactionRow({
     canEditReminder,
     canToggleFixed,
     canUndoTransfer,
+    getDetailMovement,
     handleRowClick,
     amountText,
     convertedText,
@@ -208,7 +209,7 @@ export function TransactionRow({
         key: `detail-${tx.id}`,
         content: (
           <TransactionDetailStep
-            movement={movement}
+            movement={getDetailMovement()}
             chips={chips}
             onBack={stepApi.pop}
           />
@@ -396,7 +397,7 @@ export function TransactionRow({
       )}
       {detailDialog.mounted && (
         <TransactionDetailDialog
-          movement={movement}
+          movement={getDetailMovement()}
           chips={chips}
           open={detailDialog.open}
           onOpenChange={detailDialog.setOpen}
