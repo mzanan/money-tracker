@@ -4,7 +4,7 @@ import { MonthDashboard } from "@/components/transactions/monthDashboard";
 import { LedgerProviders } from "@/components/transactions/ledgerProviders";
 import { cashWithdrawalSourcesByUsage } from "@/lib/filters";
 import { listAccountSources } from "@/lib/data/accounts";
-import { getMonthPageData } from "@/lib/data/monthData";
+import { getLegacyMonthPageData } from "@/lib/data/monthData";
 import { collectSources, csvSourcesFrom } from "@/lib/transactions";
 import { getRemindersData } from "@/lib/data/reminders";
 import { isValidYearMonth } from "@/lib/dates";
@@ -22,7 +22,7 @@ export default async function MonthPage({
 
   const user = await requireUser();
   const [data, remindersData, accountSources] = await Promise.all([
-    getMonthPageData(ym),
+    getLegacyMonthPageData(ym),
     getRemindersData(),
     listAccountSources(user.id),
   ]);

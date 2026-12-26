@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDynamicServerError } from "next/dist/client/components/hooks-server-context";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,6 +9,8 @@ import { auth } from "@/lib/auth";
 export interface SessionUser {
   id: string;
   email: string;
+  ledgerSession: string;
+  expires: number;
   name: string | null;
 }
 
@@ -19,7 +22,10 @@ export type SessionResult =
 export const getSessionResult = cache(async (): Promise<SessionResult> => {
   let session;
   try {
-    session = await auth.api.getSession({ headers: await headers() });
+    session = await auth.api.getSession({
+      headers: await headers(),
+      query: { disableCookieCache: true },
+    });
   } catch (error) {
     if (isDynamicServerError(error)) throw error;
     console.error("getSessionResult: auth.api.getSession failed", error);
@@ -30,6 +36,10 @@ export const getSessionResult = cache(async (): Promise<SessionResult> => {
     status: "ok",
     user: {
       id: session.user.id,
+      ledgerSession: createHash("sha256")
+        .update(JSON.stringify([session.user.id, session.session.id]))
+        .digest("hex"),
+      expires: session.session.expiresAt.getTime(),
       email: session.user.email,
       name: session.user.name ?? null,
     },

@@ -27,10 +27,15 @@ export async function proxy(request: NextRequest) {
   if (sessionCookie && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/home";
-    return NextResponse.rewrite(url);
+    const response = NextResponse.rewrite(url);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (sessionCookie && (pathname === "/home" || pathname.startsWith("/month/")))
+    response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
 export const config = {

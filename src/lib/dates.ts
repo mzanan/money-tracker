@@ -146,7 +146,7 @@ export function formatYearMonthShort(yearMonth: string): string {
 }
 
 export function isValidYearMonth(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+  return !value.startsWith("0000") && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
 
 export function isValidCalendarDate(value: string): boolean {

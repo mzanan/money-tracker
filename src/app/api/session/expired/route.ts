@@ -9,7 +9,10 @@ type SessionCheck = "none" | "valid" | "error";
 
 async function checkSession(request: NextRequest): Promise<SessionCheck> {
   try {
-    const session = await auth.api.getSession({ headers: request.headers });
+    const session = await auth.api.getSession({
+      headers: request.headers,
+      query: { disableCookieCache: true },
+    });
     return session ? "valid" : "none";
   } catch (error) {
     console.error("session/expired: auth.api.getSession failed", error);
