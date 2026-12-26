@@ -11,6 +11,7 @@ import { transferPosting } from "@/lib/ledger/builders";
 import { splitLegsByDate } from "@/lib/ledger/movements";
 import { emptyDraft } from "@/lib/ledger/posting";
 import { scaleResolver } from "@/lib/ledger/scale";
+import type { RecurringPayment } from "@/types/db";
 
 import { CalendarPanel } from "./calendarPanel";
 import { DrawerStepContext, type DrawerStep } from "./drawerStepContext";
@@ -22,6 +23,10 @@ const { month, history, click } = vi.hoisted(() => ({
   click: vi.fn(),
 }));
 vi.mock("@/hooks/useMonthly", () => ({ useCalendarMonth: month }));
+vi.mock("@/components/reminders/reminderRow", () => ({
+  ReminderRow: ({ reminder }: { reminder: RecurringPayment }) =>
+    createElement("li", null, reminder.label),
+}));
 vi.mock("@/hooks/useHistoryPage", () => ({ useHistoryPage: history }));
 vi.mock("@/lib/session", () => ({}));
 vi.mock("@/hooks/useAccountLabels", () => ({ useAccountLabels: () => ({}) }));
@@ -90,15 +95,22 @@ function renderInDecember(children: ReactNode, hide = false) {
   );
 }
 
-function calendar(selectedDay: string | null) {
+function calendar(
+  selectedDay: string | null,
+  yearMonth = "2026-11",
+  reminders: RecurringPayment[] = [],
+) {
   return createElement(CalendarPanel, {
     open: true,
-    yearMonth: "2026-11",
-    reminderDates: new Set(["2026-12-02"]),
+    yearMonth,
+    reminderDates: new Set([
+      "2026-12-02",
+      ...reminders.map((r) => r.next_due_on),
+    ]),
     selectedDay,
     selectedSource: ALL_SOURCES,
     onSelectDay: vi.fn(),
-    reminders: [],
+    reminders,
     completedReminders: [],
     today: "2026-12-26",
   });
@@ -111,6 +123,68 @@ beforeEach(() => {
     ratesByDate: {},
     adjacentActivityDates: ["2026-12-01"],
   });
+});
+
+function due(label: string, date: string): RecurringPayment {
+  return {
+    id: label,
+    label,
+    next_due_on: date,
+    user_id: "user",
+    active: true,
+    frequency: "MONTHLY",
+    interval_months: null,
+    installments_paid: 0,
+    installments_total: null,
+    last_paid_on: null,
+    currency: "USD",
+    amount: 42,
+    source: "wise",
+    note: null,
+    created_at: date,
+    updated_at: date,
+  };
+}
+
+it.each([
+  ["2026-12", "2026-11-30", "November"],
+  ["2026-12", "2026-12-30", "December"],
+  ["2026-12", "2027-01-01", "January"],
+  ["2027-01", "2026-12-31", "Year end"],
+  ["2027-02", "2027-02-01", "February"],
+])("keeps the %s grid and shows the bills for %s once", (grid, day, label) => {
+  const bills = [
+    due(label + " A", day),
+    due(label + " B", day),
+    due("Other", grid + "-10"),
+  ];
+  const html = renderInDecember(calendar(day, grid, bills));
+  const [detail, list] = html.split("Due · ");
+  expect(detail).toContain(label + " A");
+  expect(detail).toContain(label + " B");
+  expect(detail).not.toContain("Other");
+  expect(detail).not.toContain("No transactions");
+  expect(list).toContain("Other");
+  expect(list).not.toContain(label + " A");
+});
+
+it("shows the selected date and reminders while the movement request is pending", () => {
+  month
+    .mockReturnValueOnce({ movements: [], ratesByDate: {} })
+    .mockReturnValueOnce(undefined);
+  const html = renderInDecember(
+    calendar("2027-01-01", "2026-12", [due("Rent", "2027-01-01")]),
+  );
+  expect(html).toContain("Jan 1, 2027");
+  expect(html).toContain("Rent");
+  expect(html).toContain("Loading movements");
+  expect(html).not.toContain("No transactions");
+});
+
+it("keeps empty day and empty month feedback distinct", () => {
+  const html = renderInDecember(calendar("2026-11-03"));
+  expect(html).toContain("No transactions on this day.");
+  expect(html).toContain("Nothing due this month.");
 });
 
 it("marks December 1 on the November grid without loading December", () => {

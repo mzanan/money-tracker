@@ -4,14 +4,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { Reveal } from "@/components/ui/reveal";
 import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CompletedReminderRow } from "@/components/reminders/completedReminderRow";
-import { ReminderRow } from "@/components/reminders/reminderRow";
 import { formatYearMonthLong, formatYmd } from "@/lib/dates";
 
 import { LedgerMovementsProvider } from "@/hooks/useLedgerMovements";
 import { RatesByDateProvider } from "@/hooks/useRatesByDate";
 import type { RecurringPayment } from "@/types/db";
 
+import { CalendarReminderList } from "./calendarReminderList";
 import { DaySection } from "./daySection";
 import { PayCandidatesPanel } from "./payCandidatesPanel";
 import { PayExpensePanel } from "./payExpensePanel";
@@ -49,10 +48,12 @@ export function CalendarPanel({
     visibleYearMonth,
     payFlow,
     shownDay,
+    shownDate,
     dayLedger,
     activityDates,
-    selectedDayGroup,
     selectedDayCurrency,
+    dayReminders,
+    allShownAbove,
     shownReminders,
   } = useCalendarPanel({
     open,
@@ -131,15 +132,24 @@ export function CalendarPanel({
             </div>
           </Surface>
 
-          <Reveal open={Boolean(selectedDayGroup)}>
-            {shownDay && dayLedger && (
-              <LedgerMovementsProvider value={dayLedger.movements}>
-                <RatesByDateProvider value={dayLedger.ratesByDate}>
+          <Reveal open={Boolean(selectedDay)}>
+            {shownDate && (
+              <LedgerMovementsProvider value={dayLedger?.movements ?? []}>
+                <RatesByDateProvider value={dayLedger?.ratesByDate ?? {}}>
                   <DaySection
-                    day={shownDay}
+                    date={shownDate}
+                    day={dayLedger ? shownDay : null}
                     currency={selectedDayCurrency}
                     onClose={() => onSelectDay(null)}
-                  />
+                  >
+                    {dayReminders.length > 0 && (
+                      <CalendarReminderList
+                        reminders={dayReminders}
+                        today={today}
+                        payFlow={payFlow}
+                      />
+                    )}
+                  </DaySection>
                 </RatesByDateProvider>
               </LedgerMovementsProvider>
             )}
@@ -168,35 +178,21 @@ export function CalendarPanel({
               </Tabs>
             </div>
             {shownReminders.length > 0 ? (
-              <ul className="grid gap-1">
-                {shownReminders.map((reminder) =>
-                  reminderScope === "done" ? (
-                    <CompletedReminderRow
-                      key={reminder.id}
-                      reminder={reminder}
-                    />
-                  ) : (
-                    <ReminderRow
-                      key={reminder.id}
-                      reminder={reminder}
-                      today={today}
-                      onMarkPaid={() => payFlow.start(reminder)}
-                      anyPayPending={payFlow.pending}
-                      paySubmitting={
-                        payFlow.pending &&
-                        payFlow.pendingReminderId === reminder.id
-                      }
-                    />
-                  ),
-                )}
-              </ul>
+              <CalendarReminderList
+                reminders={shownReminders}
+                today={today}
+                payFlow={payFlow}
+                completed={reminderScope === "done"}
+              />
             ) : (
               <p className="text-muted-foreground text-sm">
-                {reminderScope === "month"
-                  ? "Nothing due this month."
-                  : reminderScope === "all"
-                    ? "No reminders yet."
-                    : "No completed reminders yet."}
+                {allShownAbove
+                  ? "All listed above."
+                  : reminderScope === "month"
+                    ? "Nothing due this month."
+                    : reminderScope === "all"
+                      ? "No reminders yet."
+                      : "No completed reminders yet."}
               </p>
             )}
           </Surface>
