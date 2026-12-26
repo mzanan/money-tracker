@@ -12,7 +12,7 @@ import { monthKey, readLedger } from "@/lib/monthlyClient";
 const [MonthlyProvider, useMonthly] = createStrictContext<{
   ledger: MonthlyLedger;
   home: boolean;
-  changingMonth: boolean;
+  pendingMonth: string | null;
   select: React.Dispatch<React.SetStateAction<string>>;
 }>("useMonthly");
 export { MonthlyProvider, useMonthly };
@@ -60,7 +60,7 @@ export function useMonthlyView(
   return {
     ledger: valid && !beyondCap ? data : undefined,
     select,
-    changingMonth: isPlaceholderData,
+    pendingMonth: isPlaceholderData ? month : null,
     error,
     refetch,
   };

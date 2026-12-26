@@ -24,7 +24,7 @@ export function MonthlyView({
   reminders: RecurringPayment[];
   completedReminders: RecurringPayment[];
 }) {
-  const { ledger, select, changingMonth, error, refetch } = useMonthlyView(
+  const { ledger, select, pendingMonth, error, refetch } = useMonthlyView(
     session,
     initial,
     home,
@@ -37,7 +37,7 @@ export function MonthlyView({
     <>
       {fallback}
       <Activity mode={error ? "hidden" : "visible"}>
-        <MonthlyProvider value={{ ledger, select, home, changingMonth }}>
+        <MonthlyProvider value={{ ledger, select, home, pendingMonth }}>
           <AccountMetadataProvider value={ledger.accountMetadata}>
             <RatesByDateProvider value={ledger.ratesByDate}>
               <LedgerMovementsProvider value={ledger.movements}>

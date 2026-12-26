@@ -54,15 +54,16 @@ export function useMonthDashboard({
 }) {
   const settings = useSettings();
   const heldSources = useHeldSources();
-  const { ledger, changingMonth, select: setSelectedYearMonth } = useMonthly();
+  const { ledger, pendingMonth, select: setSelectedYearMonth } = useMonthly();
   const { oldest: oldestYearMonth, newest: newestYearMonth } = ledger;
   const todayYearMonth = today.slice(0, 7);
   const forwardCap = forwardMonthCap(todayYearMonth, newestYearMonth);
 
+  const navigationMonth = pendingMonth ?? visibleYearMonth;
   const hasOlder =
     oldestYearMonth !== null &&
-    shiftYearMonth(visibleYearMonth, -1) >= oldestYearMonth;
-  const hasNewer = visibleYearMonth < forwardCap;
+    shiftYearMonth(navigationMonth, -1) >= oldestYearMonth;
+  const hasNewer = navigationMonth < forwardCap;
 
   function shiftMonth(delta: number) {
     setSelectedYearMonth((current) => {
@@ -94,7 +95,7 @@ export function useMonthDashboard({
     movements: c.sourceFilteredMonth,
     scope: c.selectedSource,
     today,
-    changingMonth,
+    changingMonth: pendingMonth !== null,
     hasOlderMonth: hasOlder,
     hasNewerMonth: hasNewer,
     onShiftMonth: shiftMonth,
