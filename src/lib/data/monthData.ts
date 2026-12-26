@@ -1,6 +1,5 @@
 import { getConnectedProviders } from "./integrations";
 import { monthlyLedger } from "./monthlyLedger";
-import { getUserSettings } from "./userSettings";
 import { userToday } from "@/lib/preferences.server";
 
 export async function getMonthPageData(
@@ -8,14 +7,10 @@ export async function getMonthPageData(
   month: string,
   home: boolean,
 ) {
-  const [settings, integrations] = await Promise.all([
-    getUserSettings(userId),
-    home ? getConnectedProviders(userId) : [],
-  ]);
-  const today = await userToday(settings?.timezone);
+  const integrations = home ? await getConnectedProviders(userId) : [];
   return monthlyLedger(
     userId,
-    today,
+    userToday,
     month,
     integrations.map((i) => i.provider),
   );

@@ -13,7 +13,7 @@ import { valuationDates } from "@/lib/ledger/valuation";
 import { accountMetadataIn } from "./accounts";
 import { adjacentActivityDates } from "./adjacentActivityDates";
 import { getScaleOf } from "./cryptoAssets";
-import { inWindow, readWindow } from "./ledgerWindow";
+import { inWindow, readWindow, type LedgerDay } from "./ledgerWindow";
 
 async function summary(scope: UserScope) {
   const rows = await scope
@@ -118,7 +118,7 @@ async function rankWithdrawalSources(
 
 export async function monthlyLedger(
   userId: string,
-  today: string,
+  day: LedgerDay,
   yearMonth: string,
   extraSources: string[] = [],
 ) {
@@ -140,7 +140,7 @@ export async function monthlyLedger(
     );
     const window = await readWindow(
       scope,
-      today,
+      day,
       or(
         inWindow(scope, yearMonth, yearMonth),
         isNotNull(tx.transit_destination),
@@ -163,6 +163,7 @@ export async function monthlyLedger(
     const movements = window.movements.filter((m) =>
       ids.has(ledgerTransactionId(m)),
     );
+    const { today } = window;
     const dates = valuationDates(movements, today);
     const ratesByDate = Object.fromEntries(
       Object.entries(window.ratesByDate).filter(([day]) => dates.has(day)),

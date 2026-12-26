@@ -24,6 +24,9 @@ import {
   valuationDates,
 } from "@/lib/ledger/valuation";
 import type { LedgerData } from "@/types/ledger";
+import type { userToday } from "@/lib/preferences.server";
+
+export type LedgerDay = string | typeof userToday;
 
 export function inWindow(scope: UserScope, first: string, last: string) {
   const [start] = monthBounds(first);
@@ -40,13 +43,13 @@ export function inWindow(scope: UserScope, first: string, last: string) {
 
 export async function readWindow(
   scope: UserScope,
-  today: string,
+  day: LedgerDay,
   where: SQL,
   options: {
     declaredCurrencies?: string[];
     displayCurrency?: string;
   } = {},
-): Promise<LedgerData> {
+): Promise<LedgerData & { today: string }> {
   const transactions = await scope.selectFrom(tx, where);
   const ids = transactions.map((row) => row.id);
   const entries = ids.length
@@ -72,10 +75,12 @@ export async function readWindow(
     ).flatMap((row) => parseAccountCurrencies(row.currency));
   const [settings] = await scope
     .select({
+      timezone: user_settings.timezone,
       currencies: user_settings.currencies,
       base_currency: user_settings.base_currency,
     })
     .from(user_settings);
+  const today = typeof day === "string" ? day : await day(settings?.timezone);
   const scaleOf = await getScaleOf();
   const movements = buildMovements(
     { transactions, entries, externalIds, accounts: accountRows },
@@ -93,7 +98,7 @@ export async function readWindow(
     dates,
     currencies,
   );
-  return { movements, ratesByDate };
+  return { movements, ratesByDate, today };
 }
 
 export function sourceTransactions(scope: UserScope, source: string) {
