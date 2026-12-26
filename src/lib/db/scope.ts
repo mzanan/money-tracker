@@ -1,4 +1,4 @@
-import { and, Column, eq, is, type SQL } from "drizzle-orm";
+import { sql, and, Column, eq, is, type SQL } from "drizzle-orm";
 import type {
   PgInsertValue,
   PgUpdateSetSource,
@@ -26,7 +26,7 @@ import {
   usage_events,
   user_settings,
 } from "./schema";
-import { databaseForUser, enterUserContext } from "./userContext";
+import { USER_SETTING, databaseForUser, enterUserContext } from "./userContext";
 import { withoutNul } from "@/lib/text";
 
 type Executor = Database | DbTx;
@@ -135,6 +135,7 @@ function scopeFor(userId: string, executor: Executor) {
     guarded(builder, (column) => eq(column, userId));
   return {
     userId,
+    shared: () => shared(executor),
     owns: (table: TenantTable) => owns(table, userId),
     selectFrom: <T extends TenantTable>(table: T, where?: SQL) =>
       scoped(
@@ -214,9 +215,21 @@ function buildScope(
   return scope;
 }
 
-export function forUser(userId: string): UserScope {
+export function forUser(userId: string) {
   if (!userId) throw new Error("forUser requires a user id");
-  return buildScope(userId, databaseForUser(userId), false);
+  return {
+    ...buildScope(userId, databaseForUser(userId), false),
+    snapshot: <R>(run: (scope: UserScope) => Promise<R>) =>
+      db.transaction(
+        async (tx) => {
+          await tx.execute(
+            sql`select set_config(${USER_SETTING},${userId},true)`,
+          );
+          return run(buildScope(userId, tx, true));
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      ),
+  };
 }
 
 export function shared(executor: Executor = db) {

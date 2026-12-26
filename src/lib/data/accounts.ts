@@ -23,6 +23,29 @@ export async function listAccounts(userId: string): Promise<Account[]> {
   return forUser(userId).selectFrom(accounts);
 }
 
+export type AccountMetadata = Awaited<ReturnType<typeof accountMetadataIn>>;
+
+export function getAccountMetadata(userId: string) {
+  return accountMetadataIn(forUser(userId));
+}
+
+export async function accountMetadataIn(scope: UserScope) {
+  const rows = await scope
+    .select({
+      source: accounts.source,
+      label: accounts.label,
+      currency: accounts.currency,
+      purpose: accounts.purpose,
+      expected_on: accounts.expected_on,
+    })
+    .from(accounts);
+  return {
+    labels: Object.fromEntries(rows.map((row) => [row.source, row.label])),
+    currencies: declaredAccountCurrencies(rows),
+    held: heldAccountsFrom(rows),
+  };
+}
+
 export async function listAccountSources(userId: string): Promise<string[]> {
   const rows = await forUser(userId)
     .select({ source: accounts.source })
@@ -40,7 +63,9 @@ export async function getAccountBySource(
   return rows[0] ?? null;
 }
 
-export async function accountLabelsIn(scope: UserScope): Promise<AccountLabels> {
+export async function accountLabelsIn(
+  scope: UserScope,
+): Promise<AccountLabels> {
   const rows = await scope
     .select({ source: accounts.source, label: accounts.label })
     .from(accounts);

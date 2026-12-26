@@ -57,17 +57,28 @@ export async function listCompleteFxRatesDates(): Promise<Set<string>> {
 
 export async function readFxRatesDailyFor(
   currencies: ReadonlySet<string>,
+  dates?: ReadonlySet<string>,
+  reader = shared(),
 ): Promise<Array<Pick<FxRatesDailyRow, "date" | "rates">>> {
   if (currencies.size === 0) return [];
   const codes = sql.join(
     [...currencies].map((code) => sql`${code}`),
     sql`, `,
   );
-  return shared()
+  const wanted = dates
+    ? sql`and ${fx_rates_daily.date} in (
+    (select date from fx_rates_daily where jsonb_typeof(rates)='object' order by date limit 1)
+    union
+    select (select date from fx_rates_daily where date <= day and jsonb_typeof(rates)='object'
+      and rates ? code and (rates ->> code)::numeric <> 0 order by date desc limit 1)
+    from unnest(${sql.param([...dates])}::date[]) day cross join unnest(${sql.param([...currencies])}::text[]) code
+  )`
+    : sql.empty();
+  return reader
     .select({
       date: fx_rates_daily.date,
       rates: sql<FxRates>`coalesce((select jsonb_object_agg(key, value) from jsonb_each(${fx_rates_daily.rates}) where key in (${codes})), '{}'::jsonb)`,
     })
     .from(fx_rates_daily)
-    .where(sql`jsonb_typeof(${fx_rates_daily.rates}) = 'object'`);
+    .where(sql`jsonb_typeof(${fx_rates_daily.rates}) = 'object' ${wanted}`);
 }

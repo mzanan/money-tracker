@@ -111,19 +111,31 @@ export interface ScopeBalance {
   unrated: string[];
 }
 
+type BalanceLine = Pick<
+  MovementLine,
+  "key" | "currency" | "kind" | "amount"
+> & { hasFlow: boolean };
+export type BalanceInput =
+  | ReadonlyArray<Movement>
+  | { balances: BalanceLine[] };
+
+function assets(input: BalanceInput) {
+  return "balances" in input
+    ? input.balances.filter((l) => l.kind === "asset")
+    : input.flatMap((m) => assetLines(m));
+}
+
 function balanceWhere(
-  movements: ReadonlyArray<Movement>,
-  counts: (line: MovementLine) => boolean,
+  movements: BalanceInput,
+  counts: (line: Pick<MovementLine, "key">) => boolean,
   displayCurrency: string,
   ratesByDate: RatesByDate,
   asOf: string,
 ): ScopeBalance {
   const native = new Map<string, number>();
-  for (const movement of movements) {
-    for (const line of assetLines(movement)) {
-      if (!counts(line)) continue;
-      native.set(line.currency, (native.get(line.currency) ?? 0) + line.amount);
-    }
+  for (const line of assets(movements)) {
+    if (!counts(line)) continue;
+    native.set(line.currency, (native.get(line.currency) ?? 0) + line.amount);
   }
   let total = 0;
   const unrated = new Set<string>();
@@ -151,7 +163,7 @@ function balanceWhere(
 }
 
 export function scopeBalanceDetail(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   displayCurrency: string,
   ratesByDate: RatesByDate,
@@ -159,13 +171,13 @@ export function scopeBalanceDetail(
   heldSources: ReadonlySet<string>,
 ): ScopeBalance {
   const counts = isAllScope(scope)
-    ? (line: MovementLine) => !heldSources.has(line.key)
-    : (line: MovementLine) => line.key === scope;
+    ? (line: Pick<MovementLine, "key">) => !heldSources.has(line.key)
+    : (line: Pick<MovementLine, "key">) => line.key === scope;
   return balanceWhere(movements, counts, displayCurrency, ratesByDate, asOf);
 }
 
 export function scopeBalance(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   displayCurrency: string,
   ratesByDate: RatesByDate,
@@ -188,17 +200,15 @@ export interface HeldItem {
 }
 
 export function heldItems(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   heldSources: ReadonlySet<string>,
 ): HeldItem[] {
   const bySource = new Map<string, Map<string, number>>();
-  for (const movement of movements) {
-    for (const line of assetLines(movement)) {
-      if (!heldSources.has(line.key)) continue;
-      const native = bySource.get(line.key) ?? new Map<string, number>();
-      native.set(line.currency, (native.get(line.currency) ?? 0) + line.amount);
-      bySource.set(line.key, native);
-    }
+  for (const line of assets(movements)) {
+    if (!heldSources.has(line.key)) continue;
+    const native = bySource.get(line.key) ?? new Map<string, number>();
+    native.set(line.currency, (native.get(line.currency) ?? 0) + line.amount);
+    bySource.set(line.key, native);
   }
   return [...bySource]
     .map(([source, native]) => ({
@@ -211,7 +221,7 @@ export function heldItems(
 }
 
 export function heldItemsInScope(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   heldSources: ReadonlySet<string>,
 ): HeldItem[] {
@@ -219,7 +229,7 @@ export function heldItemsInScope(
 }
 
 export function heldBalance(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   displayCurrency: string,
   ratesByDate: RatesByDate,
@@ -237,9 +247,23 @@ export function heldBalance(
 }
 
 export function soleScopeCurrency(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
 ): string | null {
+  if ("balances" in movements) {
+    const codes = new Set(
+      movements.balances
+        .filter(
+          (l) =>
+            l.hasFlow &&
+            (isAllScope(scope)
+              ? l.kind === "income" || l.kind === "expense"
+              : l.kind === "asset" && l.key === scope),
+        )
+        .map((l) => l.currency),
+    );
+    return codes.size === 1 ? [...codes][0] : null;
+  }
   let found: string | null = null;
   for (const movement of movements) {
     for (const line of countedLines(movement, scope)) {
@@ -280,20 +304,20 @@ function amountOf(
 }
 
 function soleAssetCurrency(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
 ): string | null {
   if (isAllScope(scope)) return soleScopeCurrency(movements, scope);
   const currencies = new Set(
-    movements.flatMap((movement) =>
-      assetLines(movement, scope).map((line) => line.currency),
-    ),
+    assets(movements)
+      .filter((line) => line.key === scope)
+      .map((line) => line.currency),
   );
   return currencies.size === 1 ? [...currencies][0] : null;
 }
 
 export function balanceDisplayCurrency(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   accountCurrencies: AccountCurrencies,
   baseCurrency: string,
@@ -304,7 +328,7 @@ export function balanceDisplayCurrency(
 }
 
 export function scopeDisplayCurrency(
-  movements: ReadonlyArray<Movement>,
+  movements: BalanceInput,
   scope: MovementScope,
   accountCurrencies: AccountCurrencies,
   baseCurrency: string,

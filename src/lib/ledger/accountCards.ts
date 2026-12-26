@@ -3,9 +3,9 @@ import { ALL_SOURCES } from "@/lib/constants/sources";
 import {
   balanceDisplayCurrency,
   scopeBalanceDetail,
-  scopedMovements,
+  type BalanceInput,
 } from "@/lib/ledger/scope";
-import type { Movement, RatesByDate } from "@/types/ledger";
+import type { RatesByDate } from "@/types/ledger";
 
 export interface AccountCardBalance {
   source: string;
@@ -25,7 +25,7 @@ export function accountCardBalances({
   heldSources,
 }: {
   sources: ReadonlyArray<string>;
-  movements: ReadonlyArray<Movement>;
+  movements: BalanceInput;
   accountCurrencies: AccountCurrencies;
   baseCurrency: string;
   ratesByDate: RatesByDate;
@@ -33,15 +33,21 @@ export function accountCardBalances({
   heldSources: ReadonlySet<string>;
 }): AccountCardBalance[] {
   return [ALL_SOURCES, ...sources].map((source) => {
-    const scoped = scopedMovements(movements, source);
     const currency = balanceDisplayCurrency(
-      scoped,
+      movements,
       source,
       accountCurrencies,
       baseCurrency,
     );
     const detailIn = (code: string) =>
-      scopeBalanceDetail(scoped, source, code, ratesByDate, asOf, heldSources);
+      scopeBalanceDetail(
+        movements,
+        source,
+        code,
+        ratesByDate,
+        asOf,
+        heldSources,
+      );
     const own = detailIn(currency);
     const inBase = currency === baseCurrency ? null : detailIn(baseCurrency);
     return {
