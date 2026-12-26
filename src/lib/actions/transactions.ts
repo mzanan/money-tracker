@@ -18,10 +18,7 @@ import {
   getLedgerRecords,
   postLedgerTransaction,
 } from "@/lib/data/ledgerWrites";
-import {
-  hasLedgerTransactions,
-  listTransactionTags,
-} from "@/lib/data/ledgerReads";
+import { hasLedgerTransactions } from "@/lib/data/ledgerReads";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { insertReminder, updateReminderById } from "@/lib/data/reminders";
 import {
@@ -35,7 +32,7 @@ import {
   kindOfSource,
   normalizeSource,
 } from "@/lib/constants/sources";
-import { dedupeTags } from "@/lib/tags";
+
 import { BUDGET_MONTH_LOCK_ERROR } from "@/lib/budgetMonth";
 import { feeLines, flowLines } from "@/lib/ledger/builders";
 import {
@@ -480,13 +477,4 @@ export async function deleteTransaction(id: string): Promise<ActionResult> {
       error: actionErrorMessage(error, "Delete failed"),
     };
   }
-}
-
-export async function getUsedTags(): Promise<ActionResult<string[]>> {
-  const user = await getUser();
-  if (!user) return { ok: false, error: "Not authenticated" };
-
-  const rows = await listTransactionTags(user.id);
-
-  return { ok: true, data: dedupeTags(rows.flatMap((row) => row.tags)) };
 }

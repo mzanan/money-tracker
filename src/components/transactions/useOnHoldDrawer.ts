@@ -12,15 +12,15 @@ import { withoutArchived } from "@/lib/constants/sources";
 import { parseAmountInput } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
 import { heldHistory, type HeldRow } from "@/lib/transactionDisplay";
-import type { Movement } from "@/types/ledger";
+import { useHistoryPage } from "@/hooks/useHistoryPage";
 
 import { useAccountOptions } from "./useAccountOptions";
 
 export function useOnHoldDrawer({
-  movements,
+  open,
   rows,
 }: {
-  movements: ReadonlyArray<Movement>;
+  open: boolean;
   rows: HeldRow[];
 }) {
   const labels = useAccountLabels();
@@ -40,6 +40,10 @@ export function useOnHoldDrawer({
   const destinations = options
     ? withoutArchived(options, [...heldSources])
     : null;
+  const { matches: movements, sentinel } = useHistoryPage(
+    { source: selected ?? "", flow: "all" },
+    open && !!selected,
+  );
   const history = useMemo(
     () => (selected ? heldHistory(movements, selected, labels) : []),
     [selected, movements, labels],
@@ -87,6 +91,7 @@ export function useOnHoldDrawer({
     selected,
     row,
     history,
+    sentinel,
     select,
     back,
     currency,

@@ -16,6 +16,9 @@ import {
   suggestionKey,
   type EntrySuggestion,
 } from "@/lib/entrySuggestions";
+import { useQuery } from "@tanstack/react-query";
+import { useLedgerSession } from "@/components/providers/ledgerSession";
+import { ledgerKey, readLedger } from "@/lib/monthlyClient";
 import { sameTags } from "@/lib/tags";
 
 import type { Kind } from "./kindToggle";
@@ -57,9 +60,39 @@ export function useEntrySuggestions({
     setAppliedKey(null);
   }
 
+  const session = useLedgerSession();
+  const hidden = disabled || !open || appliedKey !== null;
+  const input = suggestionKey(description);
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    if (hidden || !input) return;
+    const timer = setTimeout(() => setTerm(input), 180);
+    return () => clearTimeout(timer);
+  }, [input, hidden]);
+  const remote = useQuery({
+    queryKey: [...ledgerKey, session, "suggest", term],
+    enabled:
+      !!session &&
+      !hidden &&
+      !!term &&
+      term === input &&
+      entrySuggestions.length === 0,
+    queryFn: ({ signal }) =>
+      readLedger<EntrySuggestion[]>(
+        session,
+        { kind: "suggest", input: term },
+        signal,
+      ),
+    gcTime: 30000,
+  });
   const matches = useMemo(
-    () => matchEntrySuggestions(entrySuggestions, description),
-    [entrySuggestions, description],
+    () =>
+      entrySuggestions.length
+        ? matchEntrySuggestions(entrySuggestions, description)
+        : term === input
+          ? (remote.data ?? [])
+          : [],
+    [entrySuggestions, description, term, input, remote.data],
   );
 
   function applySuggestion(suggestion: EntrySuggestion) {
@@ -83,7 +116,6 @@ export function useEntrySuggestions({
     }
   }
 
-  const hidden = disabled || !open || appliedKey !== null;
   const listVisible = !hidden && matches.length > 0;
   const listVisibleRef = useRef(listVisible);
 

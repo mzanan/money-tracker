@@ -205,7 +205,6 @@ export function BalanceHero({
           </div>
           <OnHoldDrawer
             rows={heldRows}
-            movements={lifetimeMovements}
             mask={mask}
             open={heldOpen}
             onOpenChange={setHeldOpen}

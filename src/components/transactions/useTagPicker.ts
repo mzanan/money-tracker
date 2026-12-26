@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 
-import { getUsedTags } from "@/lib/actions/transactions";
+import { useQuery } from "@tanstack/react-query";
+import { useLedgerSession } from "@/components/providers/ledgerSession";
+import { ledgerKey, readLedger } from "@/lib/monthlyClient";
 import {
   dedupeTags,
   MAX_TAGS_PER_TRANSACTION,
@@ -25,19 +27,13 @@ export function useTagPicker({
   setTags: Dispatch<SetStateAction<string[]>>;
 }) {
   const [tagInput, setTagInput] = useState("");
-  const [usedTags, setUsedTags] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    getUsedTags().then((res) => {
-      if (!cancelled && res.ok) setUsedTags(res.data ?? []);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
+  const session = useLedgerSession();
+  const { data: usedTags } = useQuery({
+    queryKey: [...ledgerKey, session, "tags"],
+    enabled: open && !!session,
+    queryFn: ({ signal }) =>
+      readLedger<string[]>(session, { kind: "tags" }, signal),
+  });
   const currentTagKeys = new Set(tags.map(tagKey));
   const tagLimitReached = tags.length >= MAX_TAGS_PER_TRANSACTION;
   const query = tagKey(tagInput);

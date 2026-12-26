@@ -21,25 +21,24 @@ import { ListRow } from "@/components/ui/listRow";
 import { ON_HOLD_HINT } from "@/lib/accountPurpose";
 import type { HeldRow } from "@/lib/transactionDisplay";
 import { cn } from "@/lib/utils";
-import type { Movement } from "@/types/ledger";
 
 import { AccountSelect } from "./accountSelect";
 import { useOnHoldDrawer } from "./useOnHoldDrawer";
 
 export function OnHoldDrawer({
   rows,
-  movements,
+
   mask,
   open,
   onOpenChange,
 }: {
   rows: HeldRow[];
-  movements: ReadonlyArray<Movement>;
+
   mask: (text: string) => string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const panel = useOnHoldDrawer({ movements, rows });
+  const { sentinel, ...panel } = useOnHoldDrawer({ open, rows });
 
   return (
     <Drawer size="sm" open={open} onOpenChange={onOpenChange}>
@@ -78,6 +77,7 @@ export function OnHoldDrawer({
                     </span>
                   </ListRow>
                 ))}
+                <div ref={sentinel} className="h-px" />
               </div>
               <div className="grid gap-3">
                 <p className="text-sm font-medium">Record a return</p>
