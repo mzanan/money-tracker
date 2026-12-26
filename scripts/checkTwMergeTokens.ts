@@ -10,6 +10,7 @@ const THEME_NAMESPACES: Record<string, { prefix: string; base: string }[]> = {
     { prefix: "bg", base: "bg-red-500" },
     { prefix: "text", base: "text-red-500" },
   ],
+  container: [{ prefix: "max-w", base: "max-w-xl" }],
   radius: [{ prefix: "rounded", base: "rounded-lg" }],
   spacing: [{ prefix: "p", base: "p-4" }],
   animate: [{ prefix: "animate", base: "animate-spin" }],

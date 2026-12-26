@@ -4,6 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge<"account-card-tone" | "surface">({
   extend: {
     theme: {
+      container: ["hero-nav"],
       radius: ["card", "inset", "control", "fab", "account-card"],
       spacing: [
         "header",
