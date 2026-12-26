@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useInView } from "@/hooks/useInView";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
@@ -16,7 +15,6 @@ import {
   tabSourcesFrom,
 } from "@/lib/constants/sources";
 import { activeListFilterCount, listFilterChoices } from "@/lib/filters";
-import { detectRecurringNotes } from "@/lib/unusualExpenses";
 import {
   forwardMonthCap,
   newestYearMonthFrom,
@@ -59,7 +57,6 @@ export function useMonthDashboard({
 }) {
   const settings = useSettings();
   const heldSources = useHeldSources();
-  const ratesByDate = useRatesByDate();
   const [selectedYearMonth, setSelectedYearMonth] = useState(yearMonth);
 
   const todayYearMonth = today.slice(0, 7);
@@ -209,21 +206,9 @@ export function useMonthDashboard({
     ? "All movements"
     : `${resolveSourceLabel(c.selectedSource, accountLabels)} movements`;
 
-  const recurringNotes = useMemo(
-    () =>
-      detectRecurringNotes(
-        movements,
-        `${visibleYearMonth}-01`,
-        settings.base_currency,
-        ratesByDate,
-      ),
-    [movements, visibleYearMonth, settings.base_currency, ratesByDate],
-  );
-
   return {
     baseCurrency: settings.base_currency,
     visibleYearMonth,
-    recurringNotes,
     inTransit,
     hasOlder,
     hasNewer,

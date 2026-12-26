@@ -59,14 +59,11 @@ import { useDrawerStep } from "./drawerStepContext";
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
-const NO_RECURRING_NOTES = new Set<string>();
-
 export function useTransactionRow(
   movement: Movement,
   scope: MovementScope,
   showDate = false,
   showBudgetMonthBadges = true,
-  recurringNotes: Set<string> = NO_RECURRING_NOTES,
 ) {
   const settings = useSettings();
   const accountCurrencies = useAccountCurrencies();
@@ -196,11 +193,7 @@ export function useTransactionRow(
     note: null,
     linkTransactionId: movement.id,
   };
-  const resolvedFixed = isFixedTransaction(
-    movement,
-    settings.fixed_labels,
-    recurringNotes,
-  );
+  const resolvedFixed = isFixedTransaction(movement, settings.fixed_labels);
 
   const editSeed = {
     kind: tx.kind,

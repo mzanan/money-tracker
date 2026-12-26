@@ -48,13 +48,11 @@ export function TransactionRow({
   scope,
   showDate = false,
   showBudgetMonthBadges = true,
-  recurringNotes,
 }: {
   movement: Movement;
   scope: MovementScope;
   showDate?: boolean;
   showBudgetMonthBadges?: boolean;
-  recurringNotes?: Set<string>;
 }) {
   const {
     tx,
@@ -99,13 +97,7 @@ export function TransactionRow({
     handleShiftBudgetMonth,
     stepApi,
     runAfterMenuClose,
-  } = useTransactionRow(
-    movement,
-    scope,
-    showDate,
-    showBudgetMonthBadges,
-    recurringNotes,
-  );
+  } = useTransactionRow(movement, scope, showDate, showBudgetMonthBadges);
 
   function openEdit() {
     if (stepApi) {

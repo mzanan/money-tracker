@@ -21,7 +21,6 @@ import { expenseMovements } from "@/lib/ledger/movements";
 import { assetLines } from "@/lib/ledger/movements";
 import { periodTotals } from "@/lib/ledger/scope";
 import { movementSpend } from "@/lib/ledger/valuation";
-import { detectRecurringNotes } from "@/lib/unusualExpenses";
 
 import type { Movement } from "@/types/ledger";
 
@@ -134,25 +133,10 @@ export function useDashboardView({
       .slice(0, 10);
   }, [monthTransactions, settings.base_currency, ratesByDate]);
 
-  const recurringNotes = useMemo(
-    () =>
-      detectRecurringNotes(
-        lifetimeMovements,
-        `${visibleYearMonth}-01`,
-        settings.base_currency,
-        ratesByDate,
-      ),
-    [lifetimeMovements, visibleYearMonth, settings.base_currency, ratesByDate],
-  );
-
   const today = useToday();
   const monthStats = useMemo(() => {
     const rows = expenseMovements(monthTransactions);
-    const { fixed, variable } = splitFixedVariable(
-      rows,
-      settings.fixed_labels,
-      recurringNotes,
-    );
+    const { fixed, variable } = splitFixedVariable(rows, settings.fixed_labels);
     const variableExpense = periodTotals(
       variable,
       ALL_SOURCES,
@@ -183,7 +167,6 @@ export function useDashboardView({
     monthTransactions,
     settings.base_currency,
     settings.fixed_labels,
-    recurringNotes,
     today,
     visibleYearMonth,
     ratesByDate,
@@ -237,7 +220,6 @@ export function useDashboardView({
     monthExpense: monthStats.expense,
     avgPerDay: monthStats.avgPerDay,
     fixedExpense: monthStats.fixedExpense,
-    recurringNotes,
     cashBalances,
     selectedTag,
     setSelectedTag,

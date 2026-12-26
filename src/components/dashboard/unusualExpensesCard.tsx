@@ -16,16 +16,12 @@ import type { Movement } from "@/types/ledger";
 
 export function UnusualExpensesCard({
   monthTransactions,
-  recurringNotes,
 }: {
   monthTransactions: Movement[];
-  recurringNotes: Set<string>;
 }) {
   const money = useMoney();
-  const { rows, isRowPending, markOneOff, markRegular } = useUnusualExpenses(
-    monthTransactions,
-    recurringNotes,
-  );
+  const { rows, isRowPending, markOneOff, markRegular } =
+    useUnusualExpenses(monthTransactions);
 
   if (rows.length === 0) return null;
 

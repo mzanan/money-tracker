@@ -57,10 +57,9 @@ export function monthScheduledFixed(
   monthTransactions: Movement[],
   today: string,
   fixedLabels: string[],
-  recurringNotes: Set<string>,
 ): Movement[] {
   const upcoming = monthTransactions.filter((tx) => tx.occurredOn > today);
-  return splitFixedVariable(upcoming, fixedLabels, recurringNotes).fixed;
+  return splitFixedVariable(upcoming, fixedLabels).fixed;
 }
 
 export function splitByMonthStart(
@@ -82,7 +81,6 @@ export function computeSpendProjection({
   monthTransactions,
   unpaidRecurring,
   fixedLabels,
-  recurringNotes,
   baseCurrency,
   rates,
   ratesByDate,
@@ -92,7 +90,6 @@ export function computeSpendProjection({
   monthTransactions: Movement[];
   unpaidRecurring: RecurringPayment[];
   fixedLabels: string[];
-  recurringNotes: Set<string>;
   baseCurrency: string;
   rates: FxRates | null;
   ratesByDate: RatesByDate;
@@ -104,11 +101,7 @@ export function computeSpendProjection({
   const daysElapsed = Math.max(Number(today.slice(8, 10)), 1);
 
   const elapsed = monthElapsedTransactions(monthTransactions, today);
-  const { fixed, variable } = splitFixedVariable(
-    elapsed,
-    fixedLabels,
-    recurringNotes,
-  );
+  const { fixed, variable } = splitFixedVariable(elapsed, fixedLabels);
 
   const { inMonth, carried } = splitByMonthStart(variable, monthStart);
   const inMonthVariable = spent(inMonth);
@@ -141,7 +134,6 @@ export function computeSpendProjection({
     monthTransactions,
     today,
     fixedLabels,
-    recurringNotes,
   ).filter(
     (tx) => !unpaidRecurring.some((reminder) => matchesReminder(tx, reminder)),
   );

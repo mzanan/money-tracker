@@ -20,7 +20,7 @@ export function MonthView({
   scope,
   groupCarriedOver = true,
   dayTotalsCurrency,
-  recurringNotes,
+
   reorderable = false,
 }: {
   movements: Movement[];
@@ -29,7 +29,7 @@ export function MonthView({
   scope: MovementScope;
   groupCarriedOver?: boolean;
   dayTotalsCurrency?: string;
-  recurringNotes?: Set<string>;
+
   reorderable?: boolean;
 }) {
   const {
@@ -91,7 +91,6 @@ export function MonthView({
           day={day}
           open={effectiveOpen.includes(day.date)}
           onToggle={() => toggleDay(day.date)}
-          recurringNotes={recurringNotes}
           currency={dayCurrency}
           scope={scope}
           reorderable={reorderable}

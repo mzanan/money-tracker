@@ -75,7 +75,6 @@ export function MonthDashboard({
     panelMounted,
     drawerOpen,
     shownPanel,
-    recurringNotes,
     inTransit,
     panelTitle,
     addSources,
@@ -112,7 +111,7 @@ export function MonthDashboard({
         <aside
           className={cn(
             HOME_SIDE,
-            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
+            "scrollbar-none grid min-w-0 gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
           )}
         >
           <BalanceHero
@@ -174,7 +173,6 @@ export function MonthDashboard({
               dayTotalsCurrency={dayTotalsCurrency}
               movedOut={feedMovedOut}
               scope={c.selectedSource}
-              recurringNotes={recurringNotes}
               emptyLabel={
                 activeFilters > 0
                   ? "No transactions match these filters."

@@ -16,28 +16,24 @@ export function normalizeFixedLabel(note: string | null | undefined): string {
 }
 
 export function isFixedTransaction(
-  movement: Movement,
+  movement: Pick<Movement, "isFixed" | "recurringId" | "note">,
   fixedLabels: string[],
-  recurringNotes: Set<string>,
 ): boolean {
   if (movement.isFixed === false) return false;
   if (movement.isFixed === true) return true;
   if (movement.recurringId != null) return true;
   const normalized = normalizeFixedLabel(movement.note);
-  if (normalized === "") return false;
-  if (fixedLabels.includes(normalized)) return true;
-  return recurringNotes.has(normalized);
+  return normalized !== "" && fixedLabels.includes(normalized);
 }
 
 export function splitFixedVariable(
   movements: Movement[],
   fixedLabels: string[],
-  recurringNotes: Set<string>,
 ): { fixed: Movement[]; variable: Movement[] } {
   const fixed: Movement[] = [];
   const variable: Movement[] = [];
   for (const movement of movements) {
-    if (isFixedTransaction(movement, fixedLabels, recurringNotes)) {
+    if (isFixedTransaction(movement, fixedLabels)) {
       fixed.push(movement);
     } else {
       variable.push(movement);

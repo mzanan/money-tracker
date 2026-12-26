@@ -19,7 +19,6 @@ export function DayGroup({
   title,
   showRowDate = false,
   showBudgetMonthBadges = true,
-  recurringNotes,
   currency,
   scope,
   reorderable = false,
@@ -31,7 +30,7 @@ export function DayGroup({
   title?: string;
   showRowDate?: boolean;
   showBudgetMonthBadges?: boolean;
-  recurringNotes?: Set<string>;
+
   currency?: string;
   scope: MovementScope;
   reorderable?: boolean;
@@ -91,7 +90,6 @@ export function DayGroup({
             scope={scope}
             showRowDate={showRowDate}
             showBudgetMonthBadges={showBudgetMonthBadges}
-            recurringNotes={recurringNotes}
             reorderable={reorderable}
           />
         </div>

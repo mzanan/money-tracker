@@ -24,14 +24,12 @@ export function useSpendProjection({
   monthTransactions,
   lifetimeMovements,
   reminders,
-  recurringNotes,
 }: {
   yearMonth: string;
   today: string;
   monthTransactions: Movement[];
   lifetimeMovements: Movement[];
   reminders: RecurringPayment[];
-  recurringNotes: Set<string>;
 }) {
   const settings = useSettings();
   const ratesQuery = useRates();
@@ -57,7 +55,6 @@ export function useSpendProjection({
       monthTransactions,
       unpaidRecurring,
       fixedLabels,
-      recurringNotes,
       baseCurrency: settings.base_currency,
       rates: ratesQuery.data?.rates ?? null,
       ratesByDate,
@@ -69,7 +66,6 @@ export function useSpendProjection({
     monthTransactions,
     unpaidRecurring,
     fixedLabels,
-    recurringNotes,
     settings.base_currency,
     ratesQuery.data,
     ratesByDate,
@@ -88,25 +84,17 @@ export function useSpendProjection({
   const fixedCounts = useMemo(() => {
     if (!isCurrentMonth) return { paid: 0, upcoming: 0 };
     const elapsed = monthElapsedTransactions(monthTransactions, today);
-    const { fixed } = splitFixedVariable(elapsed, fixedLabels, recurringNotes);
+    const { fixed } = splitFixedVariable(elapsed, fixedLabels);
     const scheduled = monthScheduledFixed(
       monthTransactions,
       today,
       fixedLabels,
-      recurringNotes,
     );
     return {
       paid: fixed.length,
       upcoming: unpaidRecurring.length + scheduled.length,
     };
-  }, [
-    isCurrentMonth,
-    monthTransactions,
-    today,
-    fixedLabels,
-    recurringNotes,
-    unpaidRecurring,
-  ]);
+  }, [isCurrentMonth, monthTransactions, today, fixedLabels, unpaidRecurring]);
 
   return {
     isCurrentMonth,

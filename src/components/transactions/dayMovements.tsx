@@ -29,14 +29,12 @@ export function DayMovements({
   scope,
   showRowDate,
   showBudgetMonthBadges,
-  recurringNotes,
   reorderable,
 }: {
   movements: ReadonlyArray<Movement>;
   scope: MovementScope;
   showRowDate: boolean;
   showBudgetMonthBadges: boolean;
-  recurringNotes?: Set<string>;
   reorderable: boolean;
 }) {
   const reorder = useDayReorder(movements, reorderable);
@@ -63,7 +61,6 @@ export function DayMovements({
           disabled={reorder.pending}
           scope={scope}
           showBudgetMonthBadges={showBudgetMonthBadges}
-          recurringNotes={recurringNotes}
         />
       ) : (
         reorder.items.map(({ movement }) => (
@@ -73,7 +70,6 @@ export function DayMovements({
             scope={scope}
             showDate={showRowDate}
             showBudgetMonthBadges={showBudgetMonthBadges}
-            recurringNotes={recurringNotes}
           />
         ))
       )}

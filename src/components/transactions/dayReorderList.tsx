@@ -13,14 +13,12 @@ export function DayReorderList({
   disabled,
   scope,
   showBudgetMonthBadges,
-  recurringNotes,
 }: {
   items: ReadonlyArray<DayReorderItem>;
   onMove: (activeId: string, overId: string) => void;
   disabled: boolean;
   scope: MovementScope;
   showBudgetMonthBadges?: boolean;
-  recurringNotes?: Set<string>;
 }) {
   return (
     <SortableList
@@ -33,7 +31,6 @@ export function DayReorderList({
           movement={item.movement}
           scope={scope}
           showBudgetMonthBadges={showBudgetMonthBadges}
-          recurringNotes={recurringNotes}
         />
       )}
     />

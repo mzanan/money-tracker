@@ -17,14 +17,12 @@ export function SpendProjectionCard({
   monthTransactions,
   lifetimeMovements,
   reminders,
-  recurringNotes,
 }: {
   yearMonth: string;
   today: string;
   monthTransactions: Movement[];
   lifetimeMovements: Movement[];
   reminders: RecurringPayment[];
-  recurringNotes: Set<string>;
 }) {
   const money = useMoney();
   const {
@@ -39,7 +37,6 @@ export function SpendProjectionCard({
     monthTransactions,
     lifetimeMovements,
     reminders,
-    recurringNotes,
   });
 
   return (

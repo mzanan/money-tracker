@@ -162,7 +162,6 @@ export function DashboardView({
         monthTransactions={v.monthTransactions}
         lifetimeMovements={movements}
         reminders={reminders}
-        recurringNotes={v.recurringNotes}
       />
 
       <SpendingBreakdown
@@ -200,10 +199,7 @@ export function DashboardView({
         )}
       </Surface>
 
-      <UnusualExpensesCard
-        monthTransactions={v.monthTransactions}
-        recurringNotes={v.recurringNotes}
-      />
+      <UnusualExpensesCard monthTransactions={v.monthTransactions} />
 
       {v.cashBalances.length > 0 && (
         <Surface padding="md" className="grid gap-3">
@@ -246,7 +242,6 @@ export function DashboardView({
           movements={v.filteredList}
           scope={ALL_SOURCES}
           emptyLabel="No transactions."
-          recurringNotes={v.recurringNotes}
         />
       )}
       <CashActionDrawer

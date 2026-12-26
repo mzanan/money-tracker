@@ -14,10 +14,7 @@ import { findUnusualExpenses } from "@/lib/unusualExpenses";
 
 import type { Movement } from "@/types/ledger";
 
-export function useUnusualExpenses(
-  monthTransactions: Movement[],
-  recurringNotes: Set<string>,
-) {
+export function useUnusualExpenses(monthTransactions: Movement[]) {
   const settings = useSettings();
   const accountLabels = useAccountLabels();
   const ratesByDate = useRatesByDate();
@@ -31,14 +28,12 @@ export function useUnusualExpenses(
       findUnusualExpenses(
         monthTransactions,
         settings.fixed_labels,
-        recurringNotes,
         settings.base_currency,
         ratesByDate,
       ),
     [
       monthTransactions,
       settings.fixed_labels,
-      recurringNotes,
       settings.base_currency,
       ratesByDate,
     ],
@@ -89,10 +84,13 @@ export function useUnusualExpenses(
   function markRegular(tx: Movement) {
     setPendingTxId(tx.id);
     setAnswered((current) => new Set(current).add(tx.id));
-    regularAction.run(() => setTransactionFixed(ledgerTransactionId(tx), false), {
-      success: "Marked as daily",
-      onError: () => unanswer(tx.id),
-    });
+    regularAction.run(
+      () => setTransactionFixed(ledgerTransactionId(tx), false),
+      {
+        success: "Marked as daily",
+        onError: () => unanswer(tx.id),
+      },
+    );
   }
 
   return { rows, isRowPending, markOneOff, markRegular };
