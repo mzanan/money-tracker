@@ -86,6 +86,7 @@ async function writeEntries(
       amount: line.amount,
       occurred_on: line.occurredOn,
       legacy_tx_id: line.legacyTxId,
+      debt_due_on: line.debtDueOn,
     })),
   );
   for (const batch of chunk(entryRows, WRITE_CHUNK)) {
@@ -145,7 +146,7 @@ function entrySignature(entry: {
   return `${entry.account}|${entry.amount}|${entry.role}|${entry.occurredOn}`;
 }
 
-async function sameEntries(
+export async function sameEntries(
   scope: UserScope,
   current: ReadonlyArray<LedgerEntry>,
   expected: ReadonlyArray<PostingLine>,
@@ -198,12 +199,64 @@ function sameHeader(
   );
 }
 
+async function protectDebtEntries(
+  scope: UserScope,
+  ids: string[],
+  correction?: { id: string; draft: LedgerDraft },
+) {
+  const [debt] = await scope
+    .select({
+      id: ledger_entries.id,
+      amount: ledger_entries.amount,
+      dueOn: ledger_entries.debt_due_on,
+      key: ledger_accounts.key,
+      currency: ledger_accounts.currency,
+    })
+    .from(ledger_entries, inArray(ledger_entries.transaction_id, ids))
+    .innerJoin(
+      ledger_accounts,
+      and(
+        eq(ledger_accounts.id, ledger_entries.account_id),
+        eq(ledger_accounts.kind, "liability"),
+      ),
+    )
+    .limit(1);
+  if (correction) {
+    const { id, draft } = correction;
+    const [asset, payment] = draft.lines;
+    if (
+      debt?.id !== id ||
+      debt.amount <= 0 ||
+      draft.lines.length !== 2 ||
+      asset.account.kind !== "asset" ||
+      payment.amount <= 0 ||
+      payment.debtDueOn !== debt.dueOn ||
+      payment.account.kind !== "liability" ||
+      payment.account.key !== debt.key ||
+      payment.account.currency !== debt.currency
+    ) {
+      throw new LedgerPostingError("Payment changed, reload and retry");
+    }
+    return;
+  }
+  if (debt)
+    throw new LedgerPostingError(
+      "Debt entries cannot be changed as ordinary transactions",
+    );
+}
+
 async function replaceTransaction(
   scope: UserScope,
   transactionId: string,
   draft: LedgerDraft,
   expected?: LedgerDraft,
+  debtEntryId?: string,
 ) {
+  await protectDebtEntries(
+    scope,
+    [transactionId],
+    debtEntryId ? { id: debtEntryId, draft } : undefined,
+  );
   const snapshot = await snapshotRevision(scope, transactionId);
   if (!snapshot) throw new LedgerPostingError("Transaction not found");
   if (
@@ -217,16 +270,23 @@ async function replaceTransaction(
     ledger_entries,
     eq(ledger_entries.transaction_id, transactionId),
   );
-  await scope.delete(
-    ledger_external_ids,
-    eq(ledger_external_ids.transaction_id, transactionId),
-  );
+  if (!debtEntryId) {
+    await scope.delete(
+      ledger_external_ids,
+      eq(ledger_external_ids.transaction_id, transactionId),
+    );
+  }
   await scope.update(
     ledger_transactions,
     transactionRow(draft),
     eq(ledger_transactions.id, transactionId),
   );
-  await writeEntries(scope, [{ id: transactionId, draft }]);
+  await writeEntries(scope, [
+    {
+      id: transactionId,
+      draft: debtEntryId ? { ...draft, externalRefs: [] } : draft,
+    },
+  ]);
 }
 
 async function insertTransactions(
@@ -252,6 +312,7 @@ export async function postLedgerTransaction(
     replaceId?: string;
     id?: string;
     expected?: LedgerDraft;
+    debtEntryId?: string;
   } = {},
 ): Promise<string> {
   const error = postingError(draft);
@@ -259,7 +320,13 @@ export async function postLedgerTransaction(
   const transactionId = options.replaceId ?? options.id ?? crypto.randomUUID();
   await scope.atomic((txScope) =>
     options.replaceId
-      ? replaceTransaction(txScope, transactionId, draft, options.expected)
+      ? replaceTransaction(
+          txScope,
+          transactionId,
+          draft,
+          options.expected,
+          options.debtEntryId,
+        )
       : insertTransactions(txScope, [{ id: transactionId, draft }]),
   );
   return transactionId;
@@ -454,6 +521,7 @@ export async function deleteLedgerTransactions(
   const remove = async (txScope: UserScope) => {
     let deleted = 0;
     for (const ids of chunk([...transactionIds], READ_CHUNK)) {
+      await protectDebtEntries(txScope, ids);
       await txScope.delete(
         ledger_entries,
         inArray(ledger_entries.transaction_id, ids),
@@ -548,6 +616,7 @@ export async function getLedgerRecords(
             role: entry.role,
             occurredOn: entry.occurred_on,
             legacyTxId: entry.legacy_tx_id,
+            debtDueOn: entry.debt_due_on,
           },
         ];
       });
