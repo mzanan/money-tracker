@@ -141,7 +141,8 @@ export function DashboardPanel({
           ref={contentRef}
           className={cn(
             "grid min-w-0 gap-5 overflow-y-auto px-4",
-            steps.length > 0 ? "pt-4 pb-0" : "pb-8",
+            steps.length > 0 && "pt-4",
+            steps.length === 0 && panelKey !== "add" && "pb-8",
           )}
         >
           <DrawerStepContext.Provider value={stepApi}>

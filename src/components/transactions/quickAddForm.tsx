@@ -334,7 +334,7 @@ export function QuickAddForm({
         </FormSection>
       )}
 
-      <div className="bg-popover sticky bottom-0 -mb-4 pt-2 pb-4">
+      <div className="bg-popover sticky bottom-0 z-10 -mx-4 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <Button
           type="submit"
           disabled={submitDisabled}
