@@ -15,7 +15,7 @@ import type { LedgerAccount, LedgerEntry, LedgerTransaction } from "@/types/db";
 
 export interface MovementSourceRows {
   transactions: ReadonlyArray<LedgerTransaction>;
-  entries: ReadonlyArray<LedgerEntry>;
+  entries: ReadonlyArray<Omit<LedgerEntry, "debt_due_on">>;
   accounts: ReadonlyArray<LedgerAccount>;
   externalIds: ReadonlyArray<{
     transaction_id: string;

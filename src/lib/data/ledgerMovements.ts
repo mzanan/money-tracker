@@ -3,11 +3,11 @@ import { cache } from "react";
 import { parseAccountCurrencies } from "@/lib/accountCurrencies";
 import { readFxRatesDailyFor } from "@/lib/data/fxRatesDaily";
 import { getUserSettings } from "@/lib/data/userSettings";
+import { standardEntries } from "@/lib/db/ledgerEntries";
 import { forUser } from "@/lib/db/scope";
 import {
   accounts,
   ledger_accounts,
-  ledger_entries,
   ledger_external_ids,
   ledger_transactions,
 } from "@/lib/db/schema";
@@ -34,7 +34,7 @@ export const getLedgerData = cache(
       declaredRows,
     ] = await Promise.all([
       scope.selectFrom(ledger_transactions),
-      scope.selectFrom(ledger_entries),
+      scope.selectFrom(standardEntries),
       scope.selectFrom(ledger_accounts),
       scope
         .select({

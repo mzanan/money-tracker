@@ -5,6 +5,7 @@ import type {
   SelectedFields,
 } from "drizzle-orm/pg-core";
 
+import type { standardEntries } from "./ledgerEntries";
 import { db, type Database, type DbTx } from "./index";
 import {
   accounts,
@@ -53,7 +54,9 @@ export const TENANT_TABLES = [
   user_settings,
 ] as const;
 
-export type TenantTable = (typeof TENANT_TABLES)[number];
+export type TenantTable =
+  | (typeof TENANT_TABLES)[number]
+  | typeof standardEntries;
 
 export const SHARED_TABLES = [
   crypto_assets,

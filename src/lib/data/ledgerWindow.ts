@@ -12,10 +12,10 @@ import {
   user_settings,
   accounts,
   ledger_accounts as account,
-  ledger_entries as entry,
   ledger_external_ids as ref,
   ledger_transactions as tx,
 } from "@/lib/db/schema";
+import { standardEntries as entry } from "@/lib/db/ledgerEntries";
 import type { UserScope } from "@/lib/db/scope";
 import { buildMovements } from "@/lib/ledger/movements";
 import {

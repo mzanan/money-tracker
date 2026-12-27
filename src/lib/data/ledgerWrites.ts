@@ -1,8 +1,9 @@
 import { ActionError } from "@/lib/actionError";
-import { and, between, eq, inArray, like, min, sum } from "drizzle-orm";
+import { and, between, eq, inArray, like, min, sql, sum } from "drizzle-orm";
 
 import { chunk } from "@/lib/arrays";
 import { accountLabelsIn } from "@/lib/data/accounts";
+import { revisionFields, standardEntries } from "@/lib/db/ledgerEntries";
 import { forUser, type UserScope } from "@/lib/db/scope";
 import {
   ledger_accounts,
@@ -90,7 +91,10 @@ async function writeEntries(
     })),
   );
   for (const batch of chunk(entryRows, WRITE_CHUNK)) {
-    await scope.insert(ledger_entries, batch);
+    const table = batch.some((row) => row.debt_due_on != null)
+      ? ledger_entries
+      : standardEntries;
+    await scope.insert(table, batch);
   }
   const refRows = writes.flatMap(({ id, draft }) =>
     draft.externalRefs.map((ref) => ({
@@ -126,10 +130,9 @@ async function snapshotRevision(
     .selectFrom(ledger_transactions, eq(ledger_transactions.id, transactionId))
     .limit(1);
   if (!transaction) return null;
-  const entries = await scope.selectFrom(
-    ledger_entries,
-    eq(ledger_entries.transaction_id, transactionId),
-  );
+  const entries = await scope
+    .select(revisionFields)
+    .from(ledger_entries, eq(ledger_entries.transaction_id, transactionId));
   await scope.insert(ledger_revisions, {
     transaction_id: transactionId,
     snapshot: { transaction, entries },
@@ -208,7 +211,7 @@ async function protectDebtEntries(
     .select({
       id: ledger_entries.id,
       amount: ledger_entries.amount,
-      dueOn: ledger_entries.debt_due_on,
+      dueOn: correction ? ledger_entries.debt_due_on : sql<null>`null`,
       key: ledger_accounts.key,
       currency: ledger_accounts.currency,
     })
@@ -572,10 +575,9 @@ export async function getLedgerRecords(
         ),
       ),
       byChunk((chunk) =>
-        scope.selectFrom(
-          ledger_entries,
-          inArray(ledger_entries.transaction_id, chunk),
-        ),
+        scope
+          .select(revisionFields)
+          .from(ledger_entries, inArray(ledger_entries.transaction_id, chunk)),
       ),
       scope.selectFrom(ledger_accounts),
       byChunk((chunk) =>

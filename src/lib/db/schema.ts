@@ -557,9 +557,8 @@ export const LEDGER_ENTRY_ROLES = [
   "withdrawal",
 ] as const;
 
-export const ledger_entries = pgTable(
-  "ledger_entries",
-  {
+export function ledgerEntryColumns() {
+  return {
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
@@ -573,6 +572,13 @@ export const ledger_entries = pgTable(
     amount: bigint("amount", { mode: "number" }).notNull(),
     occurred_on: date("occurred_on", { mode: "string" }).notNull(),
     legacy_tx_id: text("legacy_tx_id"),
+  };
+}
+
+export const ledger_entries = pgTable(
+  "ledger_entries",
+  {
+    ...ledgerEntryColumns(),
     debt_due_on: date("debt_due_on", { mode: "string" }),
   },
   (t) => [
