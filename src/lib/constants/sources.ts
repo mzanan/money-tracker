@@ -65,6 +65,21 @@ export function cashWithdrawalSources(
   );
 }
 
+export function withdrawalSourceOptions(
+  accounts: readonly string[],
+  selected: string,
+  previous: string | null,
+) {
+  const origins = accounts.filter(withdrawalAvailableFor);
+  const retained = previous && origins.includes(previous) ? previous : null;
+  const suggested = origins.includes(selected)
+    ? selected
+    : origins.length === 1
+      ? origins[0]
+      : null;
+  return { origins, retained, initial: retained ?? suggested };
+}
+
 export function defaultAddSource(
   selected: string,
   addable: ReadonlyArray<string>,

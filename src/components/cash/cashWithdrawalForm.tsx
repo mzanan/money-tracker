@@ -30,6 +30,19 @@ export function CashWithdrawalForm({
   sources: string[];
   onDone?: () => void;
 }) {
+  const draft = useCashWithdrawalForm(sources[0] ?? "", onDone);
+  return <CashWithdrawalFields sources={sources} draft={draft} />;
+}
+
+export function CashWithdrawalFields({
+  sources,
+  draft,
+  compact = false,
+}: {
+  sources: string[];
+  draft: ReturnType<typeof useCashWithdrawalForm>;
+  compact?: boolean;
+}) {
   const accountLabels = useAccountLabels();
   const {
     currencies,
@@ -54,23 +67,29 @@ export function CashWithdrawalForm({
     setDate,
     pending,
     handleSubmit,
-  } = useCashWithdrawalForm(sources, onDone);
+  } = draft;
 
   if (sources.length === 0) return null;
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-3">
-      <div>
-        <p className="text-sm font-medium">Withdraw cash</p>
+      {compact ? (
         <p className="text-muted-foreground text-xs">
-          Move money from an account into your cash pocket. Does not count as
-          spending; each cash expense you log draws it down.
+          Money moves to Cash. Only fees count as spending.
         </p>
-        <p className="text-muted-foreground text-xs">
-          Enter what your account was charged, or the rate it used. One of the
-          two is enough.
-        </p>
-      </div>
+      ) : (
+        <div>
+          <p className="text-sm font-medium">Withdraw cash</p>
+          <p className="text-muted-foreground text-xs">
+            Move money from an account into your cash pocket. Does not count as
+            spending; each cash expense you log draws it down.
+          </p>
+          <p className="text-muted-foreground text-xs">
+            Enter what your account was charged, or the rate it used. One of the
+            two is enough.
+          </p>
+        </div>
+      )}
       <div className="flex items-end gap-2">
         <div className="grid flex-1 gap-1.5">
           <Label htmlFor="withdrawal-source">From account</Label>

@@ -11,7 +11,10 @@ import { recordCashWithdrawal } from "@/lib/actions/cash";
 import { parseAmountInput } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
 
-export function useCashWithdrawalForm(sources: string[], onDone?: () => void) {
+export function useCashWithdrawalForm(
+  initialSource: string,
+  onDone?: () => void,
+) {
   const settings = useSettings();
   const timezone = useTimezone();
   const { run, pending } = useServerAction();
@@ -28,12 +31,12 @@ export function useCashWithdrawalForm(sources: string[], onDone?: () => void) {
       currency,
     ) ?? settings.currencies[0];
   const [chargedCurrency, setChargedCurrencyState] = useState(() =>
-    chargedFor(sources[0] ?? ""),
+    chargedFor(initialSource),
   );
   const [total, setTotal] = useState("");
   const [rate, setRate] = useState("");
   const [fee, setFee] = useState("");
-  const [source, setSourceState] = useState(sources[0] ?? "");
+  const [source, setSourceState] = useState(initialSource);
 
   function setSource(value: string) {
     setSourceState(value);

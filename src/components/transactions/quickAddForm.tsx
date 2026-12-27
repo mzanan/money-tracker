@@ -15,6 +15,10 @@ import { SwitchRow } from "@/components/ui/switchRow";
 
 import { RepeatFields } from "@/components/reminders/repeatFields";
 
+import { CashWithdrawalFields } from "@/components/cash/cashWithdrawalForm";
+import { useCashWithdrawalForm } from "@/components/cash/useCashWithdrawalForm";
+import { useWithdrawalTab } from "./useWithdrawalTab";
+import { PanelSettingsLink } from "./panelSettingsLink";
 import { AccountSelect } from "./accountSelect";
 import { EntrySuggestionList } from "./entrySuggestionList";
 import type { EntryType } from "@/lib/entryTypes";
@@ -45,10 +49,122 @@ export function QuickAddForm({
   onSourceChange,
   initialEntryType,
 }: Props) {
+  const draft = useQuickAddForm({ source, onAdded, initialEntryType });
+  const tab = useWithdrawalTab(source, accountOptions, draft);
+  return (
+    <div className="grid min-w-0 gap-6">
+      <EntryTypeTabs
+        value={tab.active ? "withdrawal" : draft.entryType}
+        options={tab.options}
+        onChange={tab.select}
+      />
+      {!tab.active && (
+        <EntryForm
+          draft={draft}
+          source={source}
+          accountOptions={accountOptions}
+          recentTags={recentTags}
+          autoFocusAmount={autoFocusAmount}
+          onSourceChange={onSourceChange}
+        />
+      )}
+      {tab.origin ? (
+        <WithdrawalTab
+          key={tab.origin}
+          source={tab.origin}
+          tab={tab}
+          recentTags={recentTags}
+          onAdded={onAdded}
+        />
+      ) : (
+        tab.active && (
+          <div className="grid gap-2 pb-8">
+            {tab.origins.length ? (
+              <>
+                <Label htmlFor={`${draft.formId}-origin`}>
+                  Which account did you withdraw cash from?
+                </Label>
+                <AccountSelect
+                  id={`${draft.formId}-origin`}
+                  sources={tab.origins}
+                  value=""
+                  variant="filled"
+                  onValueChange={tab.setOrigin}
+                />
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                To record a cash withdrawal,{" "}
+                <PanelSettingsLink section="accounts">
+                  add an account
+                </PanelSettingsLink>{" "}
+                to withdraw from.
+              </p>
+            )}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+function WithdrawalTab({
+  source,
+  tab,
+  recentTags,
+  onAdded,
+}: Pick<Props, "source" | "recentTags" | "onAdded"> & {
+  tab: ReturnType<typeof useWithdrawalTab>;
+}) {
+  const cash = useCashWithdrawalForm(source, onAdded);
+  const expense = useQuickAddForm({
+    source: cash.source,
+    initialEntryType: "withdrawal",
+    onAdded,
+  });
+
+  if (!tab.active) return null;
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <SwitchRow
+        id={`${expense.formId}-withdrawal-expense`}
+        label="Record as an expense"
+        checked={tab.asExpense}
+        onCheckedChange={tab.setAsExpense}
+        disabled={expense.pending || cash.pending}
+      />
+      {tab.asExpense ? (
+        <EntryForm
+          draft={expense}
+          source={cash.source}
+          recentTags={recentTags}
+          accountOptions={tab.origins}
+          onSourceChange={cash.setSource}
+          mobileWithdrawal
+        />
+      ) : (
+        <div className="pb-8">
+          <CashWithdrawalFields compact draft={cash} sources={tab.origins} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EntryForm({
+  draft,
+  source,
+  accountOptions = [],
+  onSourceChange,
+  recentTags,
+  autoFocusAmount,
+  mobileWithdrawal = false,
+}: Omit<Props, "initialEntryType" | "onAdded"> & {
+  draft: ReturnType<typeof useQuickAddForm>;
+  mobileWithdrawal?: boolean;
+}) {
   const {
-    entryType,
-    setEntryType,
-    entryTypes,
     amount,
     setAmount,
     currency,
@@ -109,11 +225,7 @@ export function QuickAddForm({
     setTime,
     pending,
     handleSubmit,
-  } = useQuickAddForm({
-    source,
-    onAdded,
-    initialEntryType,
-  });
+  } = draft;
 
   const accountPicker =
     accountOptions.length > 1 && onSourceChange ? (
@@ -135,12 +247,6 @@ export function QuickAddForm({
 
   return (
     <form id={formId} onSubmit={handleSubmit} className="grid gap-6">
-      <EntryTypeTabs
-        value={entryType}
-        options={entryTypes}
-        onChange={setEntryType}
-      />
-
       <div className="grid gap-3">
         <div className="grid gap-1.5">
           <HeroAmountField
@@ -307,8 +413,9 @@ export function QuickAddForm({
             currency={chargedCurrency}
           />
           <p className="text-muted-foreground text-xs">
-            Books total minus fee on the account. Cash received goes in the
-            note.
+            {mobileWithdrawal
+              ? "The full charge counts as spending. Your Cash balance stays the same."
+              : "Books total minus fee on the account. Cash received goes in the note."}
           </p>
         </FormSection>
       )}
