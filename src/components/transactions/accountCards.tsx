@@ -40,7 +40,6 @@ export function AccountCards({
 
   return (
     <div>
-      <p className="text-muted-foreground text-xs">Current balance</p>
       <div className="relative -mx-4 sm:-mx-1.5">
         <div
           ref={scrollerRef}
