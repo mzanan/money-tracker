@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent } from "react";
+import { useSearchParams } from "next/navigation";
 
-import { CALENDAR_PANEL, PANEL_PARAM } from "@/lib/constants/reminders";
+import { PANEL_PARAM } from "@/lib/constants/reminders";
 
-export function usePanelFromUrl(onCalendar: () => void) {
+export function usePanelFromUrl(
+  panel: "calendar" | "add" | "scan",
+  onOpen: () => void,
+) {
   const requested = useSearchParams().get(PANEL_PARAM);
-  const pathname = usePathname();
+  const open = useEffectEvent(onOpen);
 
   useEffect(() => {
-    if (requested !== CALENDAR_PANEL) return;
-    window.history.replaceState(null, "", pathname);
-    onCalendar();
-  }, [requested, onCalendar, pathname]);
+    if (requested !== panel) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(PANEL_PARAM);
+    window.history.replaceState(null, "", url);
+    open();
+  }, [requested, panel]);
 }

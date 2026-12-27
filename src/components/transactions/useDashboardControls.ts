@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
@@ -80,8 +80,7 @@ export function useDashboardControls({
     setPanel(mode);
   }
 
-  const openCalendar = useCallback(() => setPanel("calendar"), []);
-  usePanelFromUrl(openCalendar);
+  usePanelFromUrl("calendar", () => setPanel("calendar"));
 
   function closePanel() {
     setPanel("none");

@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { AccountCards } from "./accountCards";
-import { AddEntryFab } from "./addEntryFab";
+import { ImportFromImage } from "./importFromImage";
 import { AddEntryPanel } from "./addEntryPanel";
 import { BalanceHero } from "./balanceHero";
 import { BudgetPanel } from "./budgetPanel";
@@ -85,8 +85,8 @@ export function MonthDashboard({
     addSources,
     addType,
     openAdd,
-    quickActionsRef,
-    quickActionsVisible,
+    scanOpen,
+    setScanOpen,
     importSources,
     listTitle,
   } = useMonthDashboard({
@@ -102,14 +102,10 @@ export function MonthDashboard({
     feedMovements,
   );
 
-  if (welcomeSource) {
-    return (
-      <OnboardingForm sources={addSources} initialSource={welcomeSource} />
-    );
-  }
-
-  return (
-    <div className="mx-auto w-full max-w-xl pb-20 lg:max-w-none lg:pb-0">
+  const home = welcomeSource ? (
+    <OnboardingForm sources={addSources} initialSource={welcomeSource} />
+  ) : (
+    <div className="mx-auto w-full max-w-xl lg:max-w-none">
       <AccountCards
         balanceLabel={showChange ? "Change since you started" : undefined}
         sources={sources}
@@ -151,11 +147,10 @@ export function MonthDashboard({
             daySpend={daySpend}
           />
           <QuickActions
-            ref={quickActionsRef}
             canAdd={addSources.length > 0}
             onAdd={openAdd}
             importSources={importSources}
-            className={firstPurchaseGuide ? "-order-1" : "max-lg:-order-1"}
+            className={cn("max-lg:hidden", firstPurchaseGuide && "-order-1")}
           />
           <UpcomingBanner
             reminders={reminders}
@@ -203,7 +198,16 @@ export function MonthDashboard({
           </div>
         </section>
       </div>
+    </div>
+  );
 
+  return (
+    <>
+      {home}
+      <ImportFromImage
+        existingSources={importSources}
+        mobile={{ open: scanOpen, onOpenChange: setScanOpen }}
+      />
       {panelMounted && (
         <DashboardPanel
           title={panelTitle}
@@ -265,13 +269,6 @@ export function MonthDashboard({
           )}
         </DashboardPanel>
       )}
-
-      {addSources.length > 0 && (
-        <AddEntryFab
-          hidden={quickActionsVisible}
-          onClick={() => openAdd("expense")}
-        />
-      )}
-    </div>
+    </>
   );
 }

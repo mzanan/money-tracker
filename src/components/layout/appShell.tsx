@@ -1,4 +1,4 @@
-import { BottomNav } from "@/components/layout/bottomNav";
+import { MobileNavigation } from "@/components/layout/mobileNavigation";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { AccountMetadataProvider } from "@/components/providers/accountMetadataProvider";
@@ -63,7 +63,7 @@ export async function AppShell({
                     {children}
                   </main>
                 </div>
-                <BottomNav />
+                <MobileNavigation />
                 <InstallHint />
                 <MergeBar />
               </ConfirmProvider>

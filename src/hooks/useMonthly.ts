@@ -17,7 +17,7 @@ const [MonthlyProvider, useMonthly] = createStrictContext<{
 }>("useMonthly");
 export { MonthlyProvider, useMonthly };
 
-function useMonthQuery(
+export function useMonthQuery(
   month: string,
   home: boolean,
   enabled: boolean,
