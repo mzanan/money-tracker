@@ -37,7 +37,7 @@ function line(
   return { account, amount, role, occurredOn, legacyTxId: null };
 }
 
-function pair(
+export function pair(
   from: AccountRef,
   to: AccountRef,
   minor: number,

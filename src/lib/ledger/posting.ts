@@ -8,6 +8,7 @@ export interface PostingLine {
   role: LedgerEntryRole;
   occurredOn: string;
   legacyTxId: string | null;
+  debtDueOn?: string | null;
 }
 
 export interface ExternalRef {

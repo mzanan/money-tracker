@@ -10,6 +10,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  pgPolicy,
   primaryKey,
   text,
   timestamp,
@@ -405,6 +406,7 @@ export const crypto_assets = pgTable(
 
 export const LEDGER_ACCOUNT_KINDS = [
   "asset",
+  "liability",
   "expense",
   "income",
   "bridge",
@@ -434,7 +436,7 @@ export const ledger_accounts = pgTable(
   (t) => [
     check(
       "ledger_accounts_kind_check",
-      sql`${t.kind} IN ('asset', 'expense', 'income', 'bridge', 'pending', 'transit', 'equity')`,
+      sql`${t.kind} IN ('asset', 'liability', 'expense', 'income', 'bridge', 'pending', 'transit', 'equity')`,
     ),
     uniqueIndex("ledger_accounts_identity_uniq").on(
       t.user_id,
@@ -449,6 +451,68 @@ export const ledger_accounts = pgTable(
     ),
   ],
 );
+
+export const ledger_debts = pgTable(
+  "ledger_debts",
+  {
+    account_id: text("account_id").primaryKey(),
+    user_id: text("user_id").notNull(),
+    currency: text("currency").notNull(),
+    opened_on: date("opened_on", { mode: "string" }).notNull(),
+    balance_known: boolean("balance_known").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "ledger_debts_account_fk",
+      columns: [t.user_id, t.account_id, t.currency],
+      foreignColumns: [
+        ledger_accounts.user_id,
+        ledger_accounts.id,
+        ledger_accounts.currency,
+      ],
+    }).onDelete("cascade"),
+    unique("ledger_debts_owner_account_uniq").on(t.user_id, t.account_id),
+    pgPolicy("ledger_debts_owner", {
+      to: "app_rw",
+      using: sql`${t.user_id} = (SELECT current_setting('app.user_id', true))`,
+      withCheck: sql`${t.user_id} = (SELECT current_setting('app.user_id', true))`,
+    }),
+  ],
+).enableRLS();
+
+export const ledger_debt_dues = pgTable(
+  "ledger_debt_dues",
+  {
+    user_id: text("user_id").notNull(),
+    account_id: text("account_id").notNull(),
+    due_on: date("due_on", { mode: "string" }).notNull(),
+    amount_minor: bigint("amount_minor", { mode: "number" }),
+    origin: text("origin", {
+      enum: ["opening", "date_only", "manual"],
+    }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.user_id, t.account_id, t.due_on] }),
+    foreignKey({
+      name: "ledger_debt_dues_owner_fk",
+      columns: [t.user_id, t.account_id],
+      foreignColumns: [ledger_debts.user_id, ledger_debts.account_id],
+    }).onDelete("cascade"),
+    check(
+      "ledger_debt_dues_amount_check",
+      sql`${t.amount_minor} BETWEEN 1 AND 9007199254740991`,
+    ),
+    check(
+      "ledger_debt_dues_origin_check",
+      sql`${t.origin} = 'date_only' OR (${t.origin} IN ('opening', 'manual') AND ${t.amount_minor} IS NOT NULL)`,
+    ),
+    pgPolicy("ledger_debt_dues_owner", {
+      to: "app_rw",
+      using: sql`${t.user_id} = (SELECT current_setting('app.user_id', true))`,
+      withCheck: sql`${t.user_id} = (SELECT current_setting('app.user_id', true))`,
+    }),
+  ],
+).enableRLS();
 
 export const ledger_transactions = pgTable(
   "ledger_transactions",
@@ -509,6 +573,7 @@ export const ledger_entries = pgTable(
     amount: bigint("amount", { mode: "number" }).notNull(),
     occurred_on: date("occurred_on", { mode: "string" }).notNull(),
     legacy_tx_id: text("legacy_tx_id"),
+    debt_due_on: date("debt_due_on", { mode: "string" }),
   },
   (t) => [
     check("ledger_entries_amount_nonzero", sql`${t.amount} <> 0`),
@@ -520,6 +585,15 @@ export const ledger_entries = pgTable(
       "ledger_entries_role_check",
       sql`${t.role} IN ('amount', 'fee', 'spread', 'withdrawal')`,
     ),
+    foreignKey({
+      name: "ledger_entries_debt_due_fk",
+      columns: [t.user_id, t.account_id, t.debt_due_on],
+      foreignColumns: [
+        ledger_debt_dues.user_id,
+        ledger_debt_dues.account_id,
+        ledger_debt_dues.due_on,
+      ],
+    }),
     foreignKey({
       name: "ledger_entries_account_fk",
       columns: [t.user_id, t.account_id, t.currency],
