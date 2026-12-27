@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 
 import {
@@ -50,60 +51,66 @@ export function QuickAddForm({
   initialEntryType,
 }: Props) {
   const draft = useQuickAddForm({ source, onAdded, initialEntryType });
+  const bodyRef = useRef<HTMLDivElement>(null);
   const tab = useWithdrawalTab(source, accountOptions, draft);
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid h-full min-w-0 grid-rows-[auto_minmax(0,1fr)]">
       <EntryTypeTabs
         value={tab.active ? "withdrawal" : draft.entryType}
         options={tab.options}
-        onChange={tab.select}
+        onChange={(type) => {
+          tab.select(type);
+          bodyRef.current?.scrollTo(0, 0);
+        }}
       />
-      {!tab.active && (
-        <EntryForm
-          draft={draft}
-          source={source}
-          accountOptions={accountOptions}
-          recentTags={recentTags}
-          autoFocusAmount={autoFocusAmount}
-          onSourceChange={onSourceChange}
-        />
-      )}
-      {tab.origin ? (
-        <WithdrawalTab
-          key={tab.origin}
-          source={tab.origin}
-          tab={tab}
-          recentTags={recentTags}
-          onAdded={onAdded}
-        />
-      ) : (
-        tab.active && (
-          <div className="grid gap-2 pb-8">
-            {tab.origins.length ? (
-              <>
-                <Label htmlFor={`${draft.formId}-origin`}>
-                  Which account did you withdraw cash from?
-                </Label>
-                <AccountSelect
-                  id={`${draft.formId}-origin`}
-                  sources={tab.origins}
-                  value=""
-                  variant="filled"
-                  onValueChange={tab.setOrigin}
-                />
-              </>
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                To record a cash withdrawal,{" "}
-                <PanelSettingsLink section="accounts">
-                  add an account
-                </PanelSettingsLink>{" "}
-                to withdraw from.
-              </p>
-            )}
-          </div>
-        )
-      )}
+      <div ref={bodyRef} className="-mx-4 min-w-0 overflow-y-auto px-4 pt-6">
+        {!tab.active && (
+          <EntryForm
+            draft={draft}
+            source={source}
+            accountOptions={accountOptions}
+            recentTags={recentTags}
+            autoFocusAmount={autoFocusAmount}
+            onSourceChange={onSourceChange}
+          />
+        )}
+        {tab.origin ? (
+          <WithdrawalTab
+            key={tab.origin}
+            source={tab.origin}
+            tab={tab}
+            recentTags={recentTags}
+            onAdded={onAdded}
+          />
+        ) : (
+          tab.active && (
+            <div className="grid gap-2 pb-8">
+              {tab.origins.length ? (
+                <>
+                  <Label htmlFor={`${draft.formId}-origin`}>
+                    Which account did you withdraw cash from?
+                  </Label>
+                  <AccountSelect
+                    id={`${draft.formId}-origin`}
+                    sources={tab.origins}
+                    value=""
+                    variant="filled"
+                    onValueChange={tab.setOrigin}
+                  />
+                </>
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  To record a cash withdrawal,{" "}
+                  <PanelSettingsLink section="accounts">
+                    add an account
+                  </PanelSettingsLink>{" "}
+                  to withdraw from.
+                </p>
+              )}
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }
@@ -141,7 +148,6 @@ function WithdrawalTab({
           recentTags={recentTags}
           accountOptions={tab.origins}
           onSourceChange={cash.setSource}
-          mobileWithdrawal
         />
       ) : (
         <div className="pb-8">
@@ -159,10 +165,8 @@ function EntryForm({
   onSourceChange,
   recentTags,
   autoFocusAmount,
-  mobileWithdrawal = false,
 }: Omit<Props, "initialEntryType" | "onAdded"> & {
   draft: ReturnType<typeof useQuickAddForm>;
-  mobileWithdrawal?: boolean;
 }) {
   const {
     amount,
@@ -246,7 +250,11 @@ function EntryForm({
     );
 
   return (
-    <form id={formId} onSubmit={handleSubmit} className="grid gap-6">
+    <form
+      id={formId}
+      onSubmit={handleSubmit}
+      className="flex min-h-full min-w-0 flex-col gap-6 *:shrink-0"
+    >
       <div className="grid gap-3">
         <div className="grid gap-1.5">
           <HeroAmountField
@@ -413,9 +421,8 @@ function EntryForm({
             currency={chargedCurrency}
           />
           <p className="text-muted-foreground text-xs">
-            {mobileWithdrawal
-              ? "The full charge counts as spending. Your Cash balance stays the same."
-              : "Books total minus fee on the account. Cash received goes in the note."}
+            The full charge counts as spending. Your Cash balance stays the
+            same.
           </p>
         </FormSection>
       )}
@@ -441,7 +448,7 @@ function EntryForm({
         </FormSection>
       )}
 
-      <div className="bg-popover sticky bottom-0 z-10 -mx-4 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <div className="bg-popover sticky bottom-0 z-10 -mx-4 mt-auto px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <Button
           type="submit"
           disabled={submitDisabled}

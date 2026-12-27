@@ -96,8 +96,15 @@ export function DashboardPanel({
     if (panelKeyChanged || closed) setStepsSynced([]);
   }, [panelKey, open, setStepsSynced]);
 
+  const fixedEntry = panelKey === "add" && steps.length === 0;
+  const height = fixedEntry
+    ? "48rem"
+    : drawerHeight
+      ? `${drawerHeight}px`
+      : undefined;
+
   useEffect(() => {
-    if (!open) return;
+    if (!open || fixedEntry) return;
     const content = contentRef.current;
     const header = headerRef.current;
     if (!content) return;
@@ -109,7 +116,7 @@ export function DashboardPanel({
     observer.observe(content);
     if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, [open]);
+  }, [open, fixedEntry]);
 
   return (
     <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
@@ -119,10 +126,8 @@ export function DashboardPanel({
           true
         }
         style={
-          drawerHeight
-            ? ({
-                "--drawer-height": `${drawerHeight}px`,
-              } as React.CSSProperties)
+          height
+            ? ({ "--drawer-height": height } as React.CSSProperties)
             : undefined
         }
       >
@@ -140,9 +145,12 @@ export function DashboardPanel({
         <div
           ref={contentRef}
           className={cn(
-            "grid min-w-0 gap-5 overflow-y-auto px-4",
+            "min-w-0 px-4",
+            fixedEntry
+              ? "min-h-0 flex-1 overflow-hidden"
+              : "grid gap-5 overflow-y-auto",
             steps.length > 0 && "pt-4",
-            steps.length === 0 && panelKey !== "add" && "pb-8",
+            steps.length === 0 && !fixedEntry && "pb-8",
           )}
         >
           <DrawerStepContext.Provider value={stepApi}>
@@ -151,7 +159,15 @@ export function DashboardPanel({
                 {steps[steps.length - 1].content}
               </div>
             )}
-            <div className={steps.length > 0 ? "hidden" : "grid min-w-0 gap-5"}>
+            <div
+              className={
+                steps.length > 0
+                  ? "hidden"
+                  : fixedEntry
+                    ? "h-full"
+                    : "grid min-w-0 gap-5"
+              }
+            >
               {children}
             </div>
           </DrawerStepContext.Provider>

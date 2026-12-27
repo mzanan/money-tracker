@@ -10,11 +10,11 @@ import { ENTRY_TYPE_LABELS, type EntryType } from "@/lib/entryTypes";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const MOBILE_TABS = {
-  expense: { label: "Expense", icon: ArrowUpRightIcon },
-  income: { label: "Income", icon: ArrowDownLeftIcon },
-  transfer: { label: "Transfer", icon: ArrowLeftRightIcon },
-  withdrawal: { label: "Withdraw", icon: BanknoteArrowDownIcon },
+const ENTRY_ICONS = {
+  expense: ArrowUpRightIcon,
+  income: ArrowDownLeftIcon,
+  transfer: ArrowLeftRightIcon,
+  withdrawal: BanknoteArrowDownIcon,
 };
 
 export function EntryTypeTabs({
@@ -32,18 +32,17 @@ export function EntryTypeTabs({
       onValueChange={(next) => onChange(next as EntryType)}
       aria-label="Movement type"
     >
-      <TabsList className="h-10 w-full max-lg:group-data-horizontal/tabs:h-16">
+      <TabsList className="w-full group-data-horizontal/tabs:h-16">
         {options.map((option) => {
-          const { label, icon: Icon } = MOBILE_TABS[option];
+          const Icon = ENTRY_ICONS[option];
           return (
             <TabsTrigger
               key={option}
               value={option}
-              className="max-lg:text-micro max-lg:flex-col max-lg:gap-1 max-lg:px-0"
+              className="text-micro flex-col gap-1 px-0"
             >
-              <Icon className="size-5 lg:hidden" />
-              <span className="lg:hidden">{label}</span>
-              <span className="max-lg:hidden">{ENTRY_TYPE_LABELS[option]}</span>
+              <Icon className="size-5" />
+              {ENTRY_TYPE_LABELS[option]}
             </TabsTrigger>
           );
         })}

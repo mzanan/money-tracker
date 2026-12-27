@@ -1,10 +1,10 @@
 export type EntryType = "expense" | "income" | "transfer" | "withdrawal";
 
 export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
-  expense: "Out",
-  income: "In",
+  expense: "Expense",
+  income: "Income",
   transfer: "Transfer",
-  withdrawal: "Withdrawal",
+  withdrawal: "Withdraw",
 };
 
 export function availableEntryTypes(

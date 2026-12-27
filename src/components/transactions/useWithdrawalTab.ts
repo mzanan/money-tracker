@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { withdrawalSourceOptions } from "@/lib/constants/sources";
 import type { EntryType } from "@/lib/entryTypes";
 
@@ -15,7 +14,6 @@ export function useWithdrawalTab(
     setEntryType: (type: EntryType) => void;
   },
 ) {
-  const mobile = useMediaQuery("(width < 64rem)");
   const [open, setOpen] = useState(false);
   const [origin, setOrigin] = useState<string | null>(null);
   const [asExpense, setAsExpense] = useState(false);
@@ -24,12 +22,11 @@ export function useWithdrawalTab(
     source,
     origin,
   );
-  const active = mobile && open;
   const options = [...draft.entryTypes];
-  if (mobile && !options.includes("withdrawal")) options.push("withdrawal");
+  if (!options.includes("withdrawal")) options.push("withdrawal");
 
   function select(type: EntryType) {
-    if (mobile && type === "withdrawal") {
+    if (type === "withdrawal") {
       setOrigin(initial);
       setOpen(true);
       return;
@@ -39,7 +36,7 @@ export function useWithdrawalTab(
   }
 
   return {
-    active,
+    active: open,
     origin: retained,
     origins,
     setOrigin,
