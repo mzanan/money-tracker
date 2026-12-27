@@ -1,7 +1,8 @@
 import { differenceInCalendarMonths, parseISO } from "date-fns";
 
 import { shiftYearMonth } from "@/lib/dates";
-import { roundForDisplay } from "@/lib/currency";
+import { parseMoneySuffix, roundForDisplay } from "@/lib/currency";
+import { HIDDEN_AMOUNT } from "@/lib/preferences";
 import { ALL_SOURCES } from "@/lib/constants/sources";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
@@ -20,6 +21,14 @@ import {
   scopeBalanceDetail,
 } from "./scope";
 import { lineValue, movementSpend } from "./valuation";
+
+export function dashboardLabel(text: string, hidden: boolean) {
+  if (!hidden) return text;
+  return text
+    .split("·")
+    .map((part) => (parseMoneySuffix(part) ? HIDDEN_AMOUNT : part))
+    .join("·");
+}
 
 export function dashboardBalance(
   movements: Movement[],

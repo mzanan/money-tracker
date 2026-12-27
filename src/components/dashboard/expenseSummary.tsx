@@ -6,7 +6,9 @@ import { useDrawerStep } from "@/components/transactions/drawerStepContext";
 import { DrawerCloseButton } from "@/components/ui/drawer";
 import { Heading } from "@/components/ui/heading";
 import { TextAction } from "@/components/ui/textAction";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useMoney } from "@/hooks/useMoney";
+import { dashboardLabel } from "@/lib/ledger/dashboard";
 import { formatDateShort, formatDayShort } from "@/lib/dates";
 import {
   expenseName,
@@ -66,6 +68,8 @@ export function ExpenseSummary({
     toggleHighlight,
   } = useExpenseDetail();
   const money = useMoney();
+  const { hideAmounts } = useHideAmounts();
+  const display = (value: string) => dashboardLabel(value, hideAmounts);
   const detail = groups.find((group) => group.label === selected);
   const limit = colors.length;
   const more = groups.length > limit;
@@ -75,7 +79,7 @@ export function ExpenseSummary({
     <div className="grid min-w-0 gap-2 wrap-anywhere">
       <GroupNavigation back={!!panel} onClick={showGroups} />
       <Heading className="text-lg" aria-live="polite">
-        {expenseName(detail.label)} · {money(detail.amount)}
+        {display(expenseName(detail.label))} · {money(detail.amount)}
       </Heading>
       <ul className="divide-border max-h-80 divide-y overflow-auto">
         {detail.items.map((item) => (
@@ -87,7 +91,7 @@ export function ExpenseSummary({
               label={
                 item.note === detail.label
                   ? formatDateShort(item.date)
-                  : `${item.note || "No description"} · ${formatDateShort(item.date)}`
+                  : `${display(item.note || "No description")} · ${formatDateShort(item.date)}`
               }
               value={money(item.amount)}
             />
@@ -102,7 +106,7 @@ export function ExpenseSummary({
   function makeRow(group: (typeof groups)[number], index: number) {
     return {
       group,
-      name: expenseName(group.label),
+      name: display(expenseName(group.label)),
       color: colors[index] ?? "bg-muted-foreground/50",
       dimmed: active && highlighted !== group.label,
       toggle: {

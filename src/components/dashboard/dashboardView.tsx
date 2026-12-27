@@ -13,6 +13,7 @@ import {
   formatYearMonthLong,
   formatYearMonthShort,
 } from "@/lib/dates";
+import { dashboardLabel } from "@/lib/ledger/dashboard";
 import { expenseName } from "@/lib/ledger/expenseBreakdown";
 import { cn } from "@/lib/utils";
 import type { RecurringPayment } from "@/types/db";
@@ -187,6 +188,7 @@ function SpendingTrend({
 function TrendSummary({ view }: { view: ReturnType<typeof useDashboardView> }) {
   const { comparison, visibleYearMonth, month, trend, today } = view;
   const money = useMoney();
+  const { hideAmounts } = useHideAmounts();
   const previous = shiftYearMonth(visibleYearMonth, -1);
   const prior = formatMonthLong(previous);
   const label = formatMonthLong(visibleYearMonth);
@@ -221,7 +223,10 @@ function TrendSummary({ view }: { view: ReturnType<typeof useDashboardView> }) {
         {driver && (
           <span className="text-muted-foreground">
             {" "}
-            Spending on {expenseName(driver.label)}{" "}
+            Spending on {dashboardLabel(
+              expenseName(driver.label),
+              hideAmounts,
+            )}{" "}
             {driver.change > 0 ? "increased" : "decreased"} by{" "}
             {money(Math.abs(driver.change))}.
           </span>

@@ -5,7 +5,12 @@ import type { RecurringPayment } from "@/types/db";
 import type { Movement, MovementLine } from "@/types/ledger";
 
 import { LEDGER_KEYS } from "./accounts";
-import { dashboardBalance, dashboardMonth, trendWindow } from "./dashboard";
+import {
+  dashboardBalance,
+  dashboardLabel,
+  dashboardMonth,
+  trendWindow,
+} from "./dashboard";
 import { expenseName } from "./expenseBreakdown";
 import { monthMovements } from "./scope";
 import { spendingChange } from "./spendingChange";
@@ -205,6 +210,21 @@ describe("Dashboard decisions", () => {
       ],
     });
     expect(breakdown?.groups[1].items).toHaveLength(8);
+  });
+  it("masks money copied into ordinary expenses and reminder titles only in private mode", () => {
+    const note = "ATM withdrawal · 250.00 USD";
+    const duplicate = expense(today, 250, note);
+    const group = month([duplicate]).breakdown!.groups[0];
+    for (const text of [
+      expenseName(group.label),
+      group.items[0].note,
+      "ATM withdrawal · ₫5,000,000 VND",
+      "Trip · 100.00 ARS · 250.00 USD",
+    ]) {
+      expect(dashboardLabel(text, true)).not.toMatch(/[0-9]/);
+      expect(dashboardLabel(text, false)).toBe(text);
+    }
+    expect(dashboardLabel("Trip · NYC 2024", true)).toBe("Trip · NYC 2024");
   });
   it("keeps generated withdrawal amounts out of groups, details and comparisons", () => {
     const row = expense(today, 250, "ATM withdrawal · 250.00 USD");

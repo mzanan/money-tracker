@@ -22,7 +22,7 @@ import {
   formatDayShort,
   formatYearMonthShort,
 } from "@/lib/dates";
-import type { dashboardBalance } from "@/lib/ledger/dashboard";
+import { dashboardLabel, type dashboardBalance } from "@/lib/ledger/dashboard";
 import { cn } from "@/lib/utils";
 import type { RecurringPayment } from "@/types/db";
 
@@ -38,7 +38,7 @@ function PaymentTable({
   firstShortIndex?: number | null;
 }) {
   const money = useMoney();
-  const { mask } = useHideAmounts();
+  const { mask, hideAmounts } = useHideAmounts();
   const code = rows[0]?.currency;
   const single =
     code && rows.every((row) => row.currency === code) ? code : null;
@@ -80,7 +80,7 @@ function PaymentTable({
                 </time>
               </TableCell>
               <TableCell className="py-3 font-medium">
-                {label}
+                {dashboardLabel(label, hideAmounts)}
                 {short && <span className="block text-xs">Not covered</span>}
               </TableCell>
               <TableCell className="rounded-r-lg py-3 text-right font-semibold tabular-nums">
