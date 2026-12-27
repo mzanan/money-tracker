@@ -3,7 +3,7 @@ import { roundForDisplay } from "@/lib/currency";
 import { monthBounds, shiftYearMonth } from "@/lib/dates";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
-import { expenseLabel } from "./expenseBreakdown";
+import { expenseDescription } from "./expenseBreakdown";
 import { monthMovements } from "./scope";
 import { movementSpend } from "./valuation";
 
@@ -20,7 +20,7 @@ function spending(
     const value = movementSpend(row, currency, rates);
     if (value === null) return null;
     total += value;
-    const label = expenseLabel(row);
+    const { label } = expenseDescription(row);
     if (label && value) groups.set(label, (groups.get(label) ?? 0) + value);
   }
   return total > 0 ? { total, groups } : null;

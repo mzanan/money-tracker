@@ -19,11 +19,7 @@ export function cashFromWithdrawalNote(
   return parseMoneySuffix(note);
 }
 
-export function withdrawalNote(
-  note: string | null | undefined,
-  amount: number,
-  currency: string,
-): string {
+export function withdrawalLabel(note: string | null | undefined): string {
   const raw = note?.trim() ?? "";
   const separator = raw.lastIndexOf("·");
   const suffix = separator === -1 ? null : raw.slice(separator + 1);
@@ -31,8 +27,15 @@ export function withdrawalNote(
     suffix !== null && cashFromWithdrawalNote(suffix)
       ? raw.slice(0, separator).trim()
       : raw;
-  const base = stripped || "ATM withdrawal";
-  return `${base} · ${formatMoney(amount, currency)}`;
+  return stripped || "ATM withdrawal";
+}
+
+export function withdrawalNote(
+  note: string | null | undefined,
+  amount: number,
+  currency: string,
+): string {
+  return `${withdrawalLabel(note)} · ${formatMoney(amount, currency)}`;
 }
 
 export interface WithdrawalChargedAmountInput {

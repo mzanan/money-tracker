@@ -9,7 +9,7 @@ import type { Movement, RatesByDate } from "@/types/ledger";
 import { dashboardPayments } from "./dashboardPayments";
 import {
   expenseBreakdown,
-  expenseLabel,
+  expenseDescription,
   type ExpenseItem,
 } from "./expenseBreakdown";
 import { assetLines, isOpeningMovement } from "./movements";
@@ -95,8 +95,7 @@ export function dashboardMonth(
       expenses.push({
         id: row.id,
         amount: value,
-        label: expenseLabel(row),
-        note: row.note?.trim() ?? "",
+        ...expenseDescription(row),
         date: row.occurredOn,
       });
   }

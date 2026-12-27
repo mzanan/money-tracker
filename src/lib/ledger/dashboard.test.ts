@@ -206,6 +206,23 @@ describe("Dashboard decisions", () => {
     });
     expect(breakdown?.groups[1].items).toHaveLength(8);
   });
+  it("keeps generated withdrawal amounts out of groups, details and comparisons", () => {
+    const row = expense(today, 250, "ATM withdrawal · 250.00 USD");
+    row.lines[0].role = "withdrawal";
+    const previous = expense("2026-11-20", 5);
+    for (const tags of [[], ["cash"]]) {
+      const current = { ...row, tags };
+      const label = tags.length ? "#cash" : "ATM withdrawal";
+      expect(month([current]).breakdown?.groups[0]).toMatchObject({
+        label,
+        items: [{ note: "ATM withdrawal", amount: 250 }],
+      });
+      expect(compare([current, previous])?.driver?.label).toBe(label);
+    }
+    expect(row.note).toBe("ATM withdrawal · 250.00 USD");
+    const regular = expense(today, 25, "Lunch · 25.00 USD");
+    expect(month([regular]).breakdown?.groups[0].label).toBe(regular.note);
+  });
   it("counts a split expense once and converts each part at its own rate", () => {
     const row = expense(today, 50000, "Grab", "VND");
     row.lines.push({

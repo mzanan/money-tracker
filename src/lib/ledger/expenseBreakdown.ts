@@ -1,3 +1,4 @@
+import { withdrawalLabel } from "@/lib/withdrawal";
 import type { Movement } from "@/types/ledger";
 
 export type ExpenseItem = {
@@ -14,11 +15,17 @@ type ExpenseGroup = {
   items: ExpenseItem[];
 };
 
-export function expenseLabel(row: Movement) {
+export function expenseDescription(row: Movement) {
   const tag = row.tags.length === 1 && row.tags[0].trim();
-  const name = row.note?.trim() ?? "";
-  if (tag) return "#" + tag;
-  return name.startsWith("#") ? "“" + name + "”" : name;
+  const note = row.lines.some((line) => line.role === "withdrawal")
+    ? withdrawalLabel(row.note)
+    : (row.note?.trim() ?? "");
+  const label = tag
+    ? "#" + tag
+    : note.startsWith("#")
+      ? "“" + note + "”"
+      : note;
+  return { label, note };
 }
 
 export function expenseName(label: string | null) {
