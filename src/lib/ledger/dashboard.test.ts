@@ -551,6 +551,40 @@ describe("Current month payments", () => {
     },
   );
 
+  it("reserves the only payment inside a weekly window before matching a monthly bill", () => {
+    const monthly = {
+      ...rent,
+      amount: 50,
+      label: "Internet",
+      next_due_on: "2026-12-01",
+    };
+    const weekly = {
+      ...monthly,
+      id: "weekly",
+      frequency: "WEEKLY" as const,
+      installments_total: 1,
+      next_due_on: "2026-12-02",
+    };
+    const paid = (date: string) => ({
+      ...entry("expense", 50, "bank", "USD", date),
+      id: date,
+      note: "Internet",
+    });
+    const early = paid("2026-12-02");
+    const late = paid("2026-12-12");
+    const bills = [monthly, weekly];
+    expect(balance([opening], bills).payments.pending).toEqual(bills);
+    for (const history of [
+      [early, late],
+      [late, early],
+    ]) {
+      expect(balance([opening, ...history], bills).payments.pending).toEqual(
+        [],
+      );
+    }
+    expect(balance([opening, late], bills).payments.pending).toEqual([weekly]);
+  });
+
   it("counts weekly dates once, respecting installments and inactive records", () => {
     const weekly = {
       ...rent,

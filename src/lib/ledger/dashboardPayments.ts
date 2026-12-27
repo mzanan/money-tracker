@@ -36,6 +36,10 @@ function monthDates(reminder: RecurringPayment, start: string, end: string) {
   return dates;
 }
 
+function byDueDate(a: RecurringPayment, b: RecurringPayment) {
+  return a.next_due_on.localeCompare(b.next_due_on);
+}
+
 function unpaidFilter(history: Movement[], today: string) {
   const used = new Set<string>();
   return (reminder: RecurringPayment) => {
@@ -81,13 +85,18 @@ export function dashboardPayments(
         (r.installments_total == null ||
           r.installments_paid < r.installments_total),
     )
-    .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
+    .sort(byDueDate);
   const later = active.find((r) => r.next_due_on > end);
   const unpaid = unpaidFilter(history, today);
   const pending = active
     .flatMap((reminder) => monthDates(reminder, start, end))
-    .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
-    .filter(unpaid);
+    .sort(
+      (a, b) =>
+        Number(b.frequency === "WEEKLY") - Number(a.frequency === "WEEKLY") ||
+        byDueDate(a, b),
+    )
+    .filter(unpaid)
+    .sort(byDueDate);
   const earlier = active.filter((r) => r.next_due_on < start && unpaid(r));
   let due = 0;
   let firstShortIndex: number | null = null;
