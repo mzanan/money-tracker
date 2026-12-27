@@ -190,11 +190,12 @@ La base destino tiene que estar vacía (sin migraciones) y tener los roles
 ```
 src/
   app/
-    page.tsx                  # landing (sin sesión) o dashboard (con sesión)
+    page.tsx                  # landing (sin sesión) o Home (con sesión)
     privacy/                  # política de privacidad (pública)
     (auth)/login/             # Google (Better Auth)
     (app)/                    # rutas protegidas (auth + onboarding)
-      home/, dashboard/       # inicio logueado; proyección de gasto y gastos inusuales
+      home/                   # cuentas y movimientos
+      dashboard/              # resultado mensual, grupos de gastos, tendencia y pagos pendientes
       month/[ym]/             # vista mensual
       screenshot-import/      # import desde screenshot (share target)
       settings/               # página continua, menú de secciones
@@ -253,12 +254,12 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
   valúa con la tasa de `fx_rates_daily` de su propia fecha (o la anterior más
   cercana), vía `src/lib/ledger/valuation.ts`; por eso los totales cambian si se
   elige otra moneda base. `useRates` (tasas de hoy) queda solo para estimados
-  en vivo: el preview de `quickAddForm`, el de transferencias y la proyección de
-  gasto.
+  en vivo: las vistas previas de `quickAddForm` y de transferencias.
 - **Privacy toggle**: ojito al lado de "Total balance" / "Total spent"
   enmascara los aggregates. Persistido en cookie `mt_hide_amounts`
   (server-readable, sin flash al recargar).
-- **Reminders**: viven en el calendar panel (toolbar del dashboard). Una
+- **Reminders**: se gestionan en el calendario de Home. El Dashboard muestra
+  los pagos del mes actual y separa los recordatorios anteriores. Una
   campana en el header/sidebar muestra cuántos vencen en 7 días y abre el panel
   (`/?panel=calendar`); el banner del home lista solo vencidos, hoy y
   mañana. El feed iCal (`/api/calendar/[token].ics`) los
@@ -291,8 +292,8 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
   efectivo); "Move to Cash" en el menú de la fila agrega la pata de efectivo
   (monto pre-rellenado desde la nota y editable), y "Undo move to Cash" la
   quita. La comisión del cajero NO se borra al deshacer: es plata efectivamente
-  pagada. Los retiros y cambios nuevos se cargan desde el dashboard o desde el
-  tab de la cuenta de efectivo (`CashActionDrawer`), no desde Settings.
+  pagada. Los retiros y cambios nuevos se cargan desde el menú de la cuenta
+  de efectivo en Home (`CashActionDrawer`).
 - **Mes de presupuesto**: transferencias, retiros y movimientos propios (no los
   cambios de moneda) se pueden mover al mes siguiente desde el menú de la fila
   (`budget_month` en `ledger_transactions`, nullable). `occurred_on` nunca se
