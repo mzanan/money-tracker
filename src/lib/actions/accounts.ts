@@ -70,6 +70,14 @@ export async function createAccount(
   const source = normalizeSource(label);
   if (!source) return { ok: false, error: SOURCE_NAME_HINT };
 
+  if (kindOfSource(source) === "api") {
+    return {
+      ok: false,
+      error:
+        "This name is reserved for a connected account. Choose another name.",
+    };
+  }
+
   const [sourceRows, accountRows] = await Promise.all([
     getImportedSources(user.id),
     listAccounts(user.id),
