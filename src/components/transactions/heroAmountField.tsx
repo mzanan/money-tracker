@@ -10,6 +10,7 @@ export function HeroAmountField({
   currency,
   currencies,
   onCurrencyChange,
+  CurrencyControl = CurrencySelect,
   autoFocus,
 }: {
   id: string;
@@ -18,6 +19,7 @@ export function HeroAmountField({
   currency: string;
   currencies: string[];
   onCurrencyChange: (value: string) => void;
+  CurrencyControl?: typeof CurrencySelect;
   autoFocus?: boolean;
 }) {
   return (
@@ -36,7 +38,7 @@ export function HeroAmountField({
         required
       />
       {currencies.length > 1 ? (
-        <CurrencySelect
+        <CurrencyControl
           value={currency}
           onValueChange={onCurrencyChange}
           currencies={currencies}

@@ -11,10 +11,10 @@ import {
 import { AccountSelect } from "@/components/transactions/accountSelect";
 import { HeroAmountField } from "@/components/transactions/heroAmountField";
 import { Button } from "@/components/ui/button";
-import { CurrencySelect } from "@/components/ui/currencySelect";
 import { Heading } from "@/components/ui/heading";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableCurrencySelect } from "@/components/ui/searchableCurrencySelect";
 import { Surface } from "@/components/ui/surface";
 
 import { CURRENCY_CODES } from "@/lib/constants/currencies";
@@ -74,6 +74,7 @@ export function OnboardingForm({
                 currency={expense.currency}
                 currencies={expense.currencies}
                 onCurrencyChange={setCurrency}
+                CurrencyControl={SearchableCurrencySelect}
               />
               {amountCleared && (
                 <p role="status" className="text-muted-foreground text-sm">
@@ -156,7 +157,7 @@ export function OnboardingForm({
             </div>
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="first-totals">Show my totals in</Label>
-              <CurrencySelect
+              <SearchableCurrencySelect
                 id="first-totals"
                 currencies={CURRENCY_CODES}
                 value={totalsCurrency}
