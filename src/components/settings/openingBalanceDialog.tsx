@@ -1,6 +1,5 @@
 "use client";
 
-
 import { AmountCurrencyField } from "@/components/ui/amountCurrencyField";
 import { DateField } from "@/components/ui/dateField";
 import { DrawerActions } from "@/components/ui/drawerActions";
@@ -25,6 +24,7 @@ export function OpeningBalanceDialog({
   openings,
   open,
   onOpenChange,
+  onSaved,
 }: {
   source: string;
   label: string;
@@ -32,12 +32,16 @@ export function OpeningBalanceDialog({
   openings: Record<string, OpeningBalance> | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSaved?: () => void;
 }) {
   const form = useOpeningBalanceForm({
     source,
     declared,
     openings,
-    onDone: () => onOpenChange(false),
+    onDone: () => {
+      onOpenChange(false);
+      onSaved?.();
+    },
   });
 
   return (

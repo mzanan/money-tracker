@@ -47,6 +47,7 @@ export async function AppShell({
   return (
     <LedgerSession
       key={user.ledgerSession}
+      userId={user.id}
       session={user.ledgerSession}
       expires={user.expires}
     >

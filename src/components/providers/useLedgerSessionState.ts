@@ -7,9 +7,13 @@ import { createUiStore } from "@/stores/uiStore";
 
 type SessionState = "checking" | "verified" | "closed" | Error;
 
-export function useLedgerSessionState(session: string, expires: number) {
+export function useLedgerSessionState(
+  session: string,
+  expires: number,
+  userId: string,
+) {
   const [client] = useState(createLedgerClient);
-  const [ui] = useState(createUiStore);
+  const [ui] = useState(() => createUiStore(userId));
   const [state, setState] = useState<SessionState>("checking");
   const mounted = useRef(false);
   useEffect(() => {

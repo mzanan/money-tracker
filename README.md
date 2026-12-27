@@ -96,8 +96,11 @@ nvm use            # node 22
 npm run dev        # http://localhost:3020
 ```
 
-Primer ingreso: creás la cuenta con Google, y después el
-onboarding pide al menos 1 moneda + la moneda base.
+Al entrar con Google por primera vez podés registrar un gasto real en Home,
+elegir la moneda de los totales o tocar Skip. Después del primer gasto, Home
+ofrece cargar el saldo previo. En el mismo navegador, la tarjeta sigue pendiente
+mientras ese gasto sea el único movimiento del mes actual y cumpla las condiciones
+de la guía. Podés descartarla con Not now.
 
 ---
 
@@ -193,12 +196,12 @@ src/
     page.tsx                  # landing (sin sesión) o dashboard (con sesión)
     privacy/                  # política de privacidad (pública)
     (auth)/login/             # Google (Better Auth)
-    (app)/                    # rutas protegidas (auth + onboarding)
+    (app)/                    # rutas protegidas por sesión
       home/, dashboard/       # inicio logueado; proyección de gasto y gastos inusuales
       month/[ym]/             # vista mensual
       screenshot-import/      # import desde screenshot (share target)
       settings/               # página continua, menú de secciones
-    onboarding/               # primer setup (currencies + base)
+    onboarding/               # redirige a Home con sesión iniciada
     api/auth/[...all]/        # Better Auth route handler
     api/rates/                # proxy + cache de open.er-api.com
     api/cron/fx-rates/        # cron diario: tasas del día en fx_rates_daily

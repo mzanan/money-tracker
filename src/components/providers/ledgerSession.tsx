@@ -17,15 +17,17 @@ export function useLedgerSession() {
 }
 
 export function LedgerSession({
+  userId,
   session,
   expires,
   children,
 }: {
+  userId: string;
   session: string;
   expires: number;
   children: React.ReactNode;
 }) {
-  const { client, ui, state } = useLedgerSessionState(session, expires);
+  const { client, ui, state } = useLedgerSessionState(session, expires, userId);
   if (state === "checking") return <Spinner className="m-auto" />;
   if (state instanceof Error)
     return (
