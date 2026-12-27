@@ -36,7 +36,8 @@ export function CurrencyPicker({
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search currency…"
+          aria-label="Search currencies"
+          placeholder="Search by name or code"
           className="pl-8"
         />
       </div>
@@ -52,6 +53,7 @@ export function CurrencyPicker({
               <button
                 key={currency.code}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onToggle(currency.code)}
                 className={cn(
                   "hover:bg-muted/60 flex w-full items-center gap-3 border-b px-3 py-2 text-left text-sm transition-colors last:border-b-0",

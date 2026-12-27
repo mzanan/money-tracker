@@ -51,7 +51,7 @@ export function Sidebar({ reminderCount }: { reminderCount: number }) {
       </nav>
 
       <div className="mt-auto grid gap-4 px-1">
-        <div className="flex items-center justify-between gap-2">
+        <div className="hidden items-center justify-between gap-2 has-[button]:flex">
           <span className="text-muted-foreground text-xs">Currency</span>
           <BaseCurrencyPicker />
         </div>

@@ -1,15 +1,17 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 
-import { supportedOrDefault } from "@/lib/constants/currencies";
+import {
+  DEFAULT_BASE_CURRENCY,
+  supportedOrDefault,
+} from "@/lib/constants/currencies";
 import { isValidTimezone } from "@/lib/dates";
 import { findUserIdByCalendarToken } from "@/lib/db/preAuth";
-import { forUser } from "@/lib/db/scope";
+import { forUser, type UserScope } from "@/lib/db/scope";
 import { user_settings } from "@/lib/db/schema";
 import type {
   AssistantSettings,
   ClientSettings,
-  UserSettingsInsert,
   UserSettingsUpdate,
 } from "@/types/db";
 
@@ -17,38 +19,55 @@ function validTimezoneOrNull(timezone: string | null): string | null {
   return timezone && isValidTimezone(timezone) ? timezone : null;
 }
 
-export const getUserSettings = cache(
-  async (userId: string): Promise<ClientSettings | null> => {
-    const rows = await forUser(userId)
-      .select({
-        user_id: user_settings.user_id,
-        currencies: user_settings.currencies,
-        fixed_labels: user_settings.fixed_labels,
-        base_currency: user_settings.base_currency,
-        timezone: user_settings.timezone,
-        cash_enabled: user_settings.cash_enabled,
-        default_source: user_settings.default_source,
-        archived_sources: user_settings.archived_sources,
-        ai_provider: user_settings.ai_provider,
-        ai_model: user_settings.ai_model,
-        ai_api_key: user_settings.ai_api_key,
-        onboarded_at: user_settings.onboarded_at,
-        created_at: user_settings.created_at,
-        updated_at: user_settings.updated_at,
-      })
-      .from(user_settings)
-      .limit(1);
-    const row = rows[0];
-    if (!row) return null;
-    const { ai_api_key, ...rest } = row;
-    return {
-      ...rest,
-      currencies: supportedOrDefault(rest.currencies),
-      timezone: validTimezoneOrNull(rest.timezone),
-      hasAiKey: Boolean(ai_api_key),
-    };
-  },
-);
+async function readUserSettings(
+  userId: string,
+): Promise<ClientSettings | null> {
+  const rows = await forUser(userId)
+    .select({
+      user_id: user_settings.user_id,
+      currencies: user_settings.currencies,
+      fixed_labels: user_settings.fixed_labels,
+      base_currency: user_settings.base_currency,
+      timezone: user_settings.timezone,
+      cash_enabled: user_settings.cash_enabled,
+      default_source: user_settings.default_source,
+      archived_sources: user_settings.archived_sources,
+      ai_provider: user_settings.ai_provider,
+      ai_model: user_settings.ai_model,
+      ai_api_key: user_settings.ai_api_key,
+      onboarded_at: user_settings.onboarded_at,
+      created_at: user_settings.created_at,
+      updated_at: user_settings.updated_at,
+    })
+    .from(user_settings)
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const { ai_api_key, ...rest } = row;
+  return {
+    ...rest,
+    currencies: supportedOrDefault(rest.currencies),
+    timezone: validTimezoneOrNull(rest.timezone),
+    hasAiKey: Boolean(ai_api_key),
+  };
+}
+
+export const getUserSettings = cache(readUserSettings);
+
+export async function getAppSettings(userId: string): Promise<ClientSettings> {
+  const settings = await getUserSettings(userId);
+  if (settings) return settings;
+
+  await forUser(userId)
+    .insert(user_settings, {
+      currencies: [DEFAULT_BASE_CURRENCY],
+      base_currency: DEFAULT_BASE_CURRENCY,
+    })
+    .onConflictDoNothing({ target: user_settings.user_id });
+  const created = await readUserSettings(userId);
+  if (!created) throw new Error("Could not load account settings");
+  return created;
+}
 
 export const getAssistantSettings = cache(
   async (userId: string): Promise<AssistantSettings | null> => {
@@ -113,16 +132,24 @@ export async function getUserCurrencies(
   return readSettings(userId, { currencies: user_settings.currencies });
 }
 
-export async function upsertOnboardedSettings(
-  userId: string,
-  values: Pick<
-    UserSettingsInsert,
-    "currencies" | "base_currency" | "timezone" | "onboarded_at"
-  >,
-): Promise<void> {
-  await forUser(userId)
-    .insert(user_settings, values)
-    .onConflictDoUpdate({ target: user_settings.user_id, set: values });
+export async function finishOnboarding(
+  scope: UserScope,
+  currency?: string,
+  baseCurrency = currency,
+) {
+  const settings: UserSettingsUpdate = {
+    onboarded_at: new Date().toISOString(),
+  };
+  if (currency && baseCurrency) {
+    settings.currencies =
+      currency === baseCurrency ? [currency] : [currency, baseCurrency];
+    settings.base_currency = baseCurrency;
+  }
+  await scope.update(
+    user_settings,
+    settings,
+    isNull(user_settings.onboarded_at),
+  );
 }
 
 export async function updateDefaultSource(
@@ -167,7 +194,10 @@ export async function updateGeneralSettings(
   userId: string,
   values: Pick<UserSettingsUpdate, "currencies" | "base_currency" | "timezone">,
 ): Promise<void> {
-  await forUser(userId).update(user_settings, values);
+  await forUser(userId).update(user_settings, {
+    ...values,
+    onboarded_at: sql`coalesce(${user_settings.onboarded_at}, ${new Date().toISOString()})`,
+  });
 }
 
 export async function updateCalendarToken(

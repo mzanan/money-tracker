@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-
 import { BottomNav } from "@/components/layout/bottomNav";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -15,7 +13,7 @@ import { HideAmountsProvider } from "@/hooks/useHideAmounts";
 import { SettingsProvider } from "@/hooks/useSettings";
 import { getAccountMetadata } from "@/lib/data/accounts";
 import { getDueSoonCount } from "@/lib/data/reminders";
-import { getUserSettings } from "@/lib/data/userSettings";
+import { getAppSettings } from "@/lib/data/userSettings";
 import {
   readDayTotalsInAccountCookie,
   readDeviceTimezoneCookie,
@@ -37,16 +35,12 @@ export async function AppShell({
     accountMetadata,
     deviceTimezone,
   ] = await Promise.all([
-    getUserSettings(user.id),
+    getAppSettings(user.id),
     readHideAmountsCookie(),
     readDayTotalsInAccountCookie(),
     getAccountMetadata(user.id),
     readDeviceTimezoneCookie(),
   ]);
-
-  if (!settings || !settings.onboarded_at) {
-    redirect("/onboarding");
-  }
 
   const dueSoonCount = await getDueSoonCount(user.id, settings.timezone);
 

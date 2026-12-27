@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { actionErrorMessage } from "@/lib/actionErrorMessage";
+import { finishOnboarding } from "@/lib/data/userSettings";
 import { trackActivation } from "@/lib/activation";
 import { amountValidationError, feeAmountError } from "@/lib/currency";
 import { forUser } from "@/lib/db/scope";
@@ -63,7 +64,7 @@ export type ActionResult<T = void> =
 
 export async function createTransaction(
   input: CreateTransactionInput,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; firstEntry: boolean }>> {
   const parsed = createTransactionSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -125,6 +126,12 @@ export async function createTransaction(
     const firstEntry = !(await hasLedgerTransactions(user.id));
     const repeat = parsed.data.repeat;
     const id = await scope.transaction(async (txScope) => {
+      if (firstEntry)
+        await finishOnboarding(
+          txScope,
+          currency,
+          parsed.data.onboardingBaseCurrency,
+        );
       const recurringId = repeat
         ? await insertReminder(txScope, {
             label: repeat.label,
@@ -160,7 +167,7 @@ export async function createTransaction(
     });
     if (firstEntry) await trackActivation(user.id);
     revalidatePath("/", "layout");
-    return { ok: true, data: { id } };
+    return { ok: true, data: { id, firstEntry } };
   } catch (error) {
     return {
       ok: false,

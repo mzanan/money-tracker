@@ -7,6 +7,7 @@ import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useInView } from "@/hooks/useInView";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useSettings } from "@/hooks/useSettings";
+import { useUiStore } from "@/stores/uiStore";
 import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import { isAllScope, onScopedDate } from "@/lib/ledger/scope";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/constants/sources";
 import { activeListFilterCount, listFilterChoices } from "@/lib/filters";
 
+import { firstPurchase } from "@/lib/firstPurchase";
 import { forwardMonthCap, shiftYearMonth } from "@/lib/dates";
 
 import { useDashboardControls } from "./useDashboardControls";
@@ -54,7 +56,12 @@ export function useMonthDashboard({
 }) {
   const settings = useSettings();
   const heldSources = useHeldSources();
-  const { ledger, changingMonth, select: setSelectedYearMonth } = useMonthly();
+  const {
+    ledger,
+    home,
+    changingMonth,
+    select: setSelectedYearMonth,
+  } = useMonthly();
   const { oldest: oldestYearMonth, newest: newestYearMonth } = ledger;
   const todayYearMonth = today.slice(0, 7);
   const forwardCap = forwardMonthCap(todayYearMonth, newestYearMonth);
@@ -193,7 +200,23 @@ export function useMonthDashboard({
     ? "All movements"
     : `${resolveSourceLabel(c.selectedSource, accountLabels)} movements`;
 
+  const firstExpenseId = useUiStore((state) => state.firstExpenseId);
+  const guide =
+    home && !changingMonth
+      ? firstPurchase(ledger, c.selectedSource, addSources)
+      : null;
+
   return {
+    welcomeSource:
+      !settings.onboarded_at &&
+      !panelOpen &&
+      !reminders.length &&
+      guide?.stage === "new"
+        ? guide.source
+        : null,
+    showChange: guide?.stage === "spent",
+    firstPurchaseGuide:
+      guide?.stage === "spent" && guide.id === firstExpenseId ? guide : null,
     baseCurrency: settings.base_currency,
     visibleYearMonth,
     inTransit,

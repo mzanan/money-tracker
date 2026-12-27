@@ -23,19 +23,6 @@ const timezoneField = z
     message: "Unknown time zone. Pick one from the list.",
   });
 
-export const onboardingSchema = z
-  .object({
-    currencies: currencyList,
-    baseCurrency: z.string().min(1, "Pick a base currency"),
-    timezone: timezoneField,
-  })
-  .refine((data) => data.currencies.includes(data.baseCurrency), {
-    message: "Base currency must be one of the selected currencies",
-    path: ["baseCurrency"],
-  });
-
-export type OnboardingInput = z.infer<typeof onboardingSchema>;
-
 export const updateSettingsSchema = z
   .object({
     currencies: currencyList,

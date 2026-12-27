@@ -3,6 +3,8 @@
 import type { Location, RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
 
+import { OnboardingForm } from "@/components/onboarding/onboardingForm";
+import { FirstPurchaseGuide } from "@/components/onboarding/firstPurchaseGuide";
 import { UpcomingBanner } from "@/components/reminders/upcomingBanner";
 import { Heading } from "@/components/ui/heading";
 import {
@@ -56,6 +58,9 @@ export function MonthDashboard({
   recentTags = null,
 }: Props) {
   const {
+    firstPurchaseGuide,
+    showChange,
+    welcomeSource,
     baseCurrency,
     visibleYearMonth,
     hasOlder,
@@ -97,9 +102,16 @@ export function MonthDashboard({
     feedMovements,
   );
 
+  if (welcomeSource) {
+    return (
+      <OnboardingForm sources={addSources} initialSource={welcomeSource} />
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-xl pb-20 lg:max-w-none lg:pb-0">
       <AccountCards
+        balanceLabel={showChange ? "Change since you started" : undefined}
         sources={sources}
         csvSources={csvSources}
         withdrawalSources={withdrawalSources}
@@ -110,9 +122,17 @@ export function MonthDashboard({
         <aside
           className={cn(
             HOME_SIDE,
-            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
+            "grid min-w-0 scrollbar-none gap-5 *:min-w-0",
+            !firstPurchaseGuide &&
+              "lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
           )}
         >
+          {firstPurchaseGuide && (
+            <FirstPurchaseGuide
+              key={firstPurchaseGuide.id}
+              {...firstPurchaseGuide}
+            />
+          )}
           <BalanceHero
             yearMonth={visibleYearMonth}
             movements={c.sourceFilteredMonth}
@@ -135,7 +155,7 @@ export function MonthDashboard({
             canAdd={addSources.length > 0}
             onAdd={openAdd}
             importSources={importSources}
-            className="max-lg:-order-1"
+            className={firstPurchaseGuide ? "-order-1" : "max-lg:-order-1"}
           />
           <UpcomingBanner
             reminders={reminders}

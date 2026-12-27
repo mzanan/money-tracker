@@ -22,7 +22,7 @@ export function CurrencySelect({
 }: {
   value: string | undefined;
   onValueChange: (value: string) => void;
-  currencies: string[];
+  currencies: readonly string[];
   showName?: boolean;
   placeholder?: string;
   disabled?: boolean;

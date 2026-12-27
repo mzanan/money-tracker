@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { isSupportedCurrency } from "@/lib/constants/currencies";
+import {
+  CURRENCY_CODES,
+  isSupportedCurrency,
+} from "@/lib/constants/currencies";
 import { reminderRepeatSchema } from "@/lib/schemas/reminder";
 import { MAX_TAGS_PER_TRANSACTION } from "@/lib/tags";
 
@@ -35,6 +38,7 @@ const transactionFieldsSchema = flowFieldsSchema.extend(
 );
 
 export const createTransactionSchema = transactionFieldsSchema.extend({
+  onboardingBaseCurrency: z.enum(CURRENCY_CODES).optional(),
   fee: z
     .number()
     .finite("Invalid fee")

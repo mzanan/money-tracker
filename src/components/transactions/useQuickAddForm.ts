@@ -53,32 +53,36 @@ interface QuickAddFormOptions {
   source: string;
   onAdded?: () => void;
   initialEntryType?: EntryType;
+  onboarding?: { currencies: string[]; baseCurrency?: string };
 }
 
 export function useQuickAddForm({
   source,
   onAdded,
   initialEntryType = "expense",
+  onboarding,
 }: QuickAddFormOptions) {
   const settings = useSettings();
+  const currencies = onboarding?.currencies ?? settings.currencies;
   const timezone = useTimezone();
   const ratesQuery = useRates();
   const { run, pending } = useServerAction();
   const tagsId = useId();
   const formId = useId();
 
+  const setFirstExpenseId = useUiStore((state) => state.setFirstExpenseId);
   const lastCurrency = useUiStore((state) => state.lastCurrency);
   const setLastCurrency = useUiStore((state) => state.setLastCurrency);
 
   const accountCurrencies = useAccountCurrencies();
   const fallbackCurrency =
-    lastCurrency && settings.currencies.includes(lastCurrency)
+    !onboarding && lastCurrency && currencies.includes(lastCurrency)
       ? lastCurrency
-      : settings.currencies[0];
+      : currencies[0];
   const initialCurrency =
     preferredAccountCurrency(
       accountCurrencies[source],
-      settings.currencies,
+      currencies,
       fallbackCurrency,
     ) ?? fallbackCurrency;
 
@@ -104,9 +108,9 @@ export function useQuickAddForm({
   const [repeatInterval, setRepeatInterval] = useState("6");
   const accountLabels = useAccountLabels();
 
-  const currency = settings.currencies.includes(currencyState)
+  const currency = currencies.includes(currencyState)
     ? currencyState
-    : settings.currencies[0];
+    : currencies[0];
 
   const numericAmount = parseAmountInput(amount);
 
@@ -131,10 +135,10 @@ export function useQuickAddForm({
     active: transferActive,
   });
   const withdrawalDraft = useWithdrawalDraft({
-    currencies: settings.currencies,
+    currencies,
     preferred: preferredAccountCurrency(
       accountCurrencies[source],
-      settings.currencies,
+      currencies,
       currency,
     ),
   });
@@ -164,7 +168,7 @@ export function useQuickAddForm({
     if (!entryTypes.includes(entryType)) setEntryTypeState("expense");
     const sourceCurrency = preferredAccountCurrency(
       accountCurrencies[source],
-      settings.currencies,
+      currencies,
       currency,
     );
     if (sourceCurrency) setCurrency(sourceCurrency);
@@ -181,10 +185,7 @@ export function useQuickAddForm({
     disabled: transferActive || withdrawalActive,
     amount,
     tags: parseTagsInput(tagsInput),
-    currencies: acceptedCurrencies(
-      accountCurrencies[source],
-      settings.currencies,
-    ),
+    currencies: acceptedCurrencies(accountCurrencies[source], currencies),
     fill: {
       setDescription,
       setKind,
@@ -333,6 +334,7 @@ export function useQuickAddForm({
     run(
       () =>
         createTransaction({
+          onboardingBaseCurrency: onboarding?.baseCurrency,
           kind,
           amount: rounded,
           currency,
@@ -345,14 +347,18 @@ export function useQuickAddForm({
           repeat: repeatInput,
         }),
       {
-        success: entryToast({
-          kind,
-          amount: rounded,
-          fee: roundedFee,
-          currency,
-          repeat: repeatInput,
-        }),
-        onSuccess: () => {
+        success: onboarding
+          ? undefined
+          : entryToast({
+              kind,
+              amount: rounded,
+              fee: roundedFee,
+              currency,
+              repeat: repeatInput,
+            }),
+        onSuccess: (data) => {
+          if (data?.firstEntry && kind === "expense")
+            setFirstExpenseId(data.id);
           setAmount("");
           setDescription("");
           setTagsInput("");
@@ -387,7 +393,7 @@ export function useQuickAddForm({
     setAmount,
     currency,
     setCurrency,
-    currencies: settings.currencies,
+    currencies,
     numericAmount,
     preview,
     ratesPending: ratesQuery.isPending,

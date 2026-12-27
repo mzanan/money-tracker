@@ -10,12 +10,14 @@ import { TabStripArrow } from "./tabStripArrow";
 import { useAccountCards } from "./useAccountCards";
 
 export function AccountCards({
+  balanceLabel,
   sources,
   csvSources,
   withdrawalSources,
   selected,
   onChange,
 }: {
+  balanceLabel?: string;
   sources: string[];
   csvSources: string[];
   withdrawalSources: string[];
@@ -40,7 +42,9 @@ export function AccountCards({
 
   return (
     <div>
-      <p className="text-muted-foreground text-xs">Current balance</p>
+      {balanceLabel && (
+        <p className="text-muted-foreground text-xs">{balanceLabel}</p>
+      )}
       <div className="relative -mx-4 sm:-mx-1.5">
         <div
           ref={scrollerRef}

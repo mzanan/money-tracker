@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { forUser } from "@/lib/db/scope";
 import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { getSelectableSources } from "@/lib/data/sources";
 import {
@@ -11,54 +12,27 @@ import {
   updateDefaultSource,
   updateFixedLabels,
   updateGeneralSettings,
-  upsertOnboardedSettings,
+  finishOnboarding,
 } from "@/lib/data/userSettings";
 import { normalizeFixedLabel } from "@/lib/fixedExpenses";
 import { encryptSecret } from "@/lib/integrations/crypto";
 import {
   assistantKeySchema,
-  onboardingSchema,
   updateSettingsSchema,
   type AssistantKeyInput,
-  type OnboardingInput,
   type UpdateSettingsInput,
 } from "@/lib/schemas/settings";
 import { getUser } from "@/lib/session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-export async function saveOnboarding(
-  input: OnboardingInput,
-): Promise<ActionResult> {
-  const parsed = onboardingSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid data",
-    };
-  }
-
+export async function skipOnboarding(): Promise<ActionResult> {
   const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
-  const timezone = parsed.data.timezone?.trim() || null;
-  const onboardedAt = new Date().toISOString();
-
-  try {
-    await upsertOnboardedSettings(user.id, {
-      currencies: parsed.data.currencies,
-      base_currency: parsed.data.baseCurrency,
-      timezone,
-      onboarded_at: onboardedAt,
-    });
-    revalidatePath("/", "layout");
-    return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      error: actionErrorMessage(error, "Save failed"),
-    };
-  }
+  await finishOnboarding(forUser(user.id));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function setDefaultSource(source: string): Promise<ActionResult> {

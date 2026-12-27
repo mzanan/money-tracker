@@ -1,79 +1,65 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
-import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
-import { saveOnboarding } from "@/lib/actions/settings";
-import { safeAction } from "@/lib/safeAction";
+import { useQuickAddForm } from "@/components/transactions/useQuickAddForm";
+import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
+import { useAddAccount } from "@/hooks/useAddAccount";
+import { useServerAction } from "@/hooks/useServerAction";
+import { acceptedCurrencies } from "@/lib/accountCurrencies";
+import { skipOnboarding } from "@/lib/actions/settings";
+import { roundToScale } from "@/lib/currency";
+import { CURRENCY_CODES } from "@/lib/constants/currencies";
 
-export type Step = 1 | 2;
+export function useOnboardingForm(initialSource: string, sources: string[]) {
+  const [source, setSource] = useState(initialSource);
+  const options = sources.includes(source) ? sources : [...sources, source];
+  const declared = useAccountCurrencies();
+  const account = useAddAccount(setSource);
+  const { run, pending } = useServerAction();
+  const [clearedFor, setClearedFor] = useState<string>();
+  const [totalsCurrency, setTotalsCurrency] = useState<string>();
+  const expense = useQuickAddForm({
+    source,
+    onboarding: {
+      baseCurrency: totalsCurrency,
+      currencies: acceptedCurrencies(declared[source], CURRENCY_CODES),
+    },
+  });
 
-export function useOnboardingForm() {
-  const router = useRouter();
-
-  const [step, setStep] = useState<Step>(1);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [base, setBase] = useState<string>("");
-  const [tz, setTz] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const deviceTz = useDeviceTimezone();
-
-  function toggle(code: string) {
-    const isRemoving = selected.includes(code);
-    const next = isRemoving
-      ? selected.filter((current) => current !== code)
-      : [...selected, code];
-    setSelected(next);
-    if (next.length === 1) setBase(next[0]);
-    else if (isRemoving && code === base) setBase(next[0] ?? "");
-  }
-
-  function goNext() {
-    if (selected.length === 0) {
-      toast.error("Pick at least one currency");
-      return;
+  function checkAmount(currency: string) {
+    const amount = expense.numericAmount;
+    if (amount && roundToScale(amount, currency) !== amount) {
+      expense.setAmount("");
+      setClearedFor(currency);
     }
-    if (!base) setBase(selected[0]);
-    setStep(2);
   }
-
-  async function handleSubmit() {
-    setLoading(true);
-    const result = await safeAction(() =>
-      saveOnboarding({
-        currencies: selected,
-        baseCurrency: base,
-        timezone: tz.trim() || null,
-      }),
-    );
-    if (!result.ok) {
-      setLoading(false);
-      toast.error(result.error);
-      return;
-    }
-    toast.success("All set! Time to track.");
-    router.replace("/");
-    router.refresh();
-  }
-
-  const canSubmit = selected.length >= 1 && selected.includes(base);
 
   return {
-    step,
-    setStep,
-    selected,
-    base,
-    setBase,
-    tz,
-    setTz,
-    loading,
-    deviceTz,
-    toggle,
-    goNext,
-    handleSubmit,
-    canSubmit,
+    source,
+    options,
+    setSource: (next: string) => {
+      if (!options.includes(next)) return;
+      const allowed = declared[next];
+      if (allowed?.length && !allowed.includes(expense.currency))
+        checkAmount(allowed[0]);
+      setSource(next);
+    },
+    setCurrency: (next: string) => {
+      if (!expense.currencies.includes(next)) return;
+      checkAmount(next);
+      expense.setCurrency(next);
+    },
+    expense,
+    amountCleared: clearedFor === expense.currency,
+    setAmount: (value: string) => {
+      setClearedFor(undefined);
+      expense.setAmount(value);
+    },
+    account,
+    busy: pending || expense.pending || account.pending,
+    totalsCurrency: totalsCurrency ?? expense.currency,
+    setTotalsCurrency,
+    skip: () => run(skipOnboarding),
   };
 }
