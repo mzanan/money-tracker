@@ -53,6 +53,7 @@ export function useOpeningBalanceForm({
     run(
       () =>
         setOpeningBalance({
+          createOnly: !openings?.[currency],
           source,
           currency,
           amount: value,

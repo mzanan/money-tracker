@@ -27,6 +27,7 @@ import { getUser } from "@/lib/session";
 import type { ActionResult } from "./transactions";
 
 const openingSchema = z.object({
+  createOnly: z.boolean().optional(),
   source: z.string().trim().min(1).max(32),
   currency: z.string().refine(isSupportedCurrency),
   amount: z.number().finite().positive(),
@@ -70,6 +71,12 @@ export async function setOpeningBalance(
       source,
       externalId,
     );
+    if (existingId && parsed.data.createOnly) {
+      return {
+        ok: false,
+        error: "An opening balance already exists. Edit it in Accounts.",
+      };
+    }
     const existing = existingId
       ? await getLedgerRecord(scope, existingId)
       : null;
