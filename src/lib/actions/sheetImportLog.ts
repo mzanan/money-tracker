@@ -89,6 +89,7 @@ export async function importSheetChunk(
   const result = await importCsvRows({
     source: open.source,
     rows: rows.map((r) => r.csv),
+    reviewedSheet: true,
   });
   if (!result.ok) return result;
   const after = await existingExternalIds(scope, open.source, ids);

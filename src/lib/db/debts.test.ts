@@ -14,7 +14,23 @@ import {
   getLedgerRecordsBetween,
   postLedgerTransaction,
 } from "@/lib/data/ledgerWrites";
+import {
+  finishSheetImport,
+  startSheetImport,
+  importSheetChunk,
+  undoSheetImportAction,
+} from "@/lib/actions/sheetImportLog";
+import { checkSheetRows } from "@/lib/actions/sheetImport";
+import { getLastImportDate, importCsvRows } from "@/lib/actions/csvImport";
+import { skippedRowLog } from "@/lib/sheetImport/log";
+import { isRowSelected } from "@/lib/sheetImport/selection";
 import { deleteAccountBySource } from "@/lib/data/accounts";
+import { historyPage } from "@/lib/data/historyPage";
+import { filterTransactionSummaries } from "@/lib/assistantStats";
+import { movementType } from "@/lib/ledger/movements";
+import { isBudgetShiftable, timeEditLocked } from "@/lib/ledger/edits";
+import { rowFacts } from "@/lib/ledger/rowFacts";
+import { transactionDetail } from "@/lib/transactionDetail";
 import { pool } from "@/lib/db";
 import {
   accounts,
@@ -45,6 +61,11 @@ vi.mock("@/lib/session", () => ({
 vi.mock("@/lib/preferences.server", () => ({
   userToday: async () => "2027-01-05",
 }));
+vi.mock("@/lib/rates", () => ({ getRates: async () => ({ rates: null }) }));
+vi.mock("@/lib/ai/duplicateJudge", () => ({
+  judgeAllDuplicates: async () => new Set(),
+}));
+vi.mock("@/lib/ai/sheetRecipe", () => ({ proposeSheetRecipe: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const owner = new Pool({ connectionString: process.env.DATABASE_URL_OWNER });
@@ -591,4 +612,261 @@ it("keeps the linked installment when correcting a payment after removing a labe
   expect(await debtBalances(scope)).toMatchObject([
     { balance: 965, nextDue: { ...due, amount: 65 } },
   ]);
+});
+
+const bankDebit = {
+  occurredOn: day,
+  currency: "USD",
+  amount: 40,
+  kind: "expense" as const,
+  description: "Computer store",
+};
+
+it("flags one matching payment for review only on its account and for its owner", async () => {
+  const scope = await tenant();
+  const source = "bank";
+  await scope.insert(accounts, { source, label: "Bank", currency: "USD" });
+  const id = await openDebt(scope, opening());
+  const tx = await payDebt(scope, { ...payment(id), source });
+  const row = { ...bankDebit, fingerprintKey: "debit", occurrence: 1 };
+  const check = async (account: string, used: string[] = []) => {
+    const result = await checkSheetRows({
+      source: account,
+      used,
+      rows: [
+        row,
+        { ...row, occurrence: 2 },
+        { ...row, description: "Lunch" },
+        { ...row, amount: 40.01 },
+        { ...row, kind: "income" },
+        { ...row, currency: "EUR" },
+        { ...row, occurredOn: "2026-12-26" },
+      ],
+    });
+    if (!result.ok || !result.data) throw new Error("Sheet check failed");
+    return result.data.checks;
+  };
+  session.id = scope.userId;
+  try {
+    const [match, ...others] = await check(source);
+    expect(match).toMatchObject({
+      state: "duplicate",
+      match: { id: tx, source },
+    });
+    expect(isRowSelected(0, match, new Set())).toBe(false);
+    expect(isRowSelected(0, match, new Set([0]))).toBe(true);
+    expect(others.every((c) => c.state === "new")).toBe(true);
+    expect((await check(source, [tx]))[0].state).toBe("new");
+    expect((await check("other"))[0].state).toBe("new");
+    const started = await startSheetImport({ source, fileName: "bank.csv" });
+    if (!started.ok || !started.data) throw new Error("Import failed");
+    const selected = {
+      importId: started.data.importId,
+      rows: [
+        {
+          sheet: "Sheet 1",
+          row: 1,
+          csv: { ...bankDebit, externalId: match.externalId },
+        },
+      ],
+    };
+    expect(await importSheetChunk(selected)).toMatchObject({
+      ok: true,
+      data: { imported: 1 },
+    });
+    expect(await importSheetChunk(selected)).toMatchObject({
+      ok: true,
+      data: { imported: 0 },
+    });
+    expect((await check(source))[0].state).toBe("already_imported");
+    session.id = (await tenant()).userId;
+    expect((await check(source))[0].state).toBe("new");
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("does not skip intervening Wise purchases or double-post a debt payment on reimport", async () => {
+  const scope = await tenant();
+  const source = "wise";
+  await scope.insert(accounts, { source, label: "Wise", currency: "USD" });
+  session.id = scope.userId;
+  try {
+    const before = "2026-12-20";
+    await importCsvRows({
+      source,
+      rows: [{ ...bankDebit, occurredOn: before, externalId: "prior" }],
+    });
+    const id = await openDebt(scope, opening());
+    await payDebt(scope, { ...payment(id), source });
+    expect(await getLastImportDate(source)).toMatchObject({
+      ok: true,
+      data: { date: before },
+    });
+    const rows = [
+      { ...bankDebit, occurredOn: "2026-12-24", externalId: "between" },
+      { ...bankDebit, externalId: "repayment" },
+      { ...bankDebit, externalId: "meal", description: "Lunch" },
+    ];
+    expect(await importCsvRows({ source, rows })).toMatchObject({
+      ok: true,
+      data: { imported: 2, skipped: 1 },
+    });
+    expect(await importCsvRows({ source, rows })).toMatchObject({
+      ok: true,
+      data: { imported: 0, skipped: 3 },
+    });
+    const records = await getLedgerRecordsBetween(scope, day, day);
+    const movements = records.map((r) => r.movement);
+    expect(periodTotals(movements, "all", "USD", {}).expense).toBe(40);
+    expect(scopeBalance(movements, "all", "USD", {}, day, new Set())).toBe(-80);
+    expect(await debtBalances(scope)).toMatchObject([{ balance: 960 }]);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("keeps opening principal and payments distinct from cash, transfers and spending in history", async () => {
+  const scope = await tenant();
+  const input = opening();
+  const id = await openDebt(scope, input);
+  await payDebt(scope, payment(id));
+  const history = (source: string) =>
+    historyPage(scope.userId, day, "USD", { source, flow: "all" }, null);
+  const { movements } = await history("all");
+  const start = movements.find((m) => movementType(m) === "debt_opening")!;
+  const paid = movements.find((m) => movementType(m) === "debt_payment")!;
+  expect(rowFacts(start, "all")).toMatchObject({
+    amount: 1000,
+    source: input.creditor,
+    isTransfer: false,
+    debtType: "debt_opening",
+  });
+  expect(rowFacts(paid, "all")).toMatchObject({
+    amount: 40,
+    source: "manual",
+    isTransfer: false,
+    debtType: "debt_payment",
+  });
+  expect(transactionDetail(start, {})).toMatchObject({
+    typeLabel: "Debt opening",
+    primary: expect.stringMatching(/1,?000/),
+  });
+  expect(transactionDetail(paid, {})).toMatchObject({
+    typeLabel: "Debt payment",
+    direction: "out",
+    primary: expect.stringContaining("40"),
+  });
+  expect(isBudgetShiftable(paid)).toBe(false);
+  expect(timeEditLocked(paid)).toBe(true);
+  expect((await history("manual")).matches).toEqual([paid.id]);
+  const context = { baseCurrency: "USD", ratesByDate: {} };
+  expect(
+    filterTransactionSummaries(movements, context, { kind: "expense" }),
+  ).toEqual([]);
+  expect(filterTransactionSummaries(movements, context)).toContainEqual(
+    expect.objectContaining({
+      source: input.creditor,
+      amount: 1000,
+      kind: "debt_opening",
+    }),
+  );
+});
+
+it("claims a payment once when identical debits arrive in separate CSV files", async () => {
+  const scope = await tenant();
+  const source = "wise";
+  await scope.insert(accounts, { source, label: "Wise", currency: "USD" });
+  const id = await openDebt(scope, opening());
+  const original = { ...payment(id), source };
+  const paymentId = await payDebt(scope, original);
+  const upload = (externalId: string) =>
+    importCsvRows({ source, rows: [{ ...bankDebit, externalId }] });
+  session.id = scope.userId;
+  try {
+    expect(await upload("one")).toMatchObject({
+      ok: true,
+      data: { imported: 0 },
+    });
+    expect(await upload("two")).toMatchObject({
+      ok: true,
+      data: { imported: 1 },
+    });
+    expect(await upload("one")).toMatchObject({
+      ok: true,
+      data: { imported: 0 },
+    });
+    expect(await upload("two")).toMatchObject({
+      ok: true,
+      data: { imported: 0 },
+    });
+    const movements = (await getLedgerRecordsBetween(scope, day, day)).map(
+      (r) => r.movement,
+    );
+    expect(periodTotals(movements, "all", "USD", {}).expense).toBe(40);
+    expect(scopeBalance(movements, "all", "USD", {}, day, new Set())).toBe(-80);
+    expect(await debtBalances(scope)).toMatchObject([{ balance: 960 }]);
+    await payDebt(scope, {
+      ...original,
+      principal: 35,
+      replacesEntryId: (await paymentEntry(scope, paymentId)).id,
+    });
+    expect(await upload("one")).toMatchObject({
+      ok: true,
+      data: { imported: 0 },
+    });
+    expect(
+      await importCsvRows({
+        source,
+        replace: true,
+        rows: [{ ...bankDebit, externalId: "two" }],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await debtBalances(scope)).toMatchObject([{ balance: 965 }]);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("remembers the confirmed sheet match across separate imports", async () => {
+  const scope = await tenant();
+  const source = "bank";
+  await scope.insert(accounts, { source, label: "Bank", currency: "USD" });
+  await payDebt(scope, {
+    ...payment(await openDebt(scope, opening())),
+    source,
+  });
+  const review = async (fingerprintKey: string) => {
+    const result = await checkSheetRows({
+      source,
+      used: [],
+      rows: [{ ...bankDebit, fingerprintKey, occurrence: 1 }],
+    });
+    if (!result.ok || !result.data) throw new Error("Sheet check failed");
+    return result.data.checks[0];
+  };
+  session.id = scope.userId;
+  try {
+    const first = await review("first");
+    expect(first.state).toBe("duplicate");
+    const started = await startSheetImport({ source, fileName: "first.csv" });
+    if (!started.ok || !started.data) throw new Error("Import failed");
+    expect(
+      await finishSheetImport({
+        importId: started.data.importId,
+        rows: [skippedRowLog({ sheet: "A", row: 1 }, first)],
+        layouts: [],
+      }),
+    ).toMatchObject({ ok: true });
+    expect((await review("second")).state).toBe("new");
+    expect((await review("first")).state).toBe("duplicate");
+    expect(await undoSheetImportAction(started.data.importId)).toMatchObject({
+      ok: true,
+      data: { removed: 0 },
+    });
+    expect((await review("second")).state).toBe("duplicate");
+    expect(await debtBalances(scope)).toMatchObject([{ balance: 960 }]);
+  } finally {
+    session.id = "debt-owner";
+  }
 });

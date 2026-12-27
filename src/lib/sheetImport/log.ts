@@ -29,7 +29,7 @@ export function skippedRowLog(
     status: check.state === "new" ? "excluded" : check.state,
     step: check.step,
     reason: null,
-    externalId: null,
+    externalId: check.state === "duplicate" ? check.externalId : null,
     matchedTransactionId: check.match?.id ?? null,
   };
 }

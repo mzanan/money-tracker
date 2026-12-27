@@ -7,6 +7,7 @@ import { formatDateShort } from "@/lib/dates";
 import { isWithdrawalExternalId } from "@/lib/externalIds";
 import {
   assetLines,
+  debtLine,
   crossCurrencyFlow,
   isPrincipalLine,
   isTransitLine,
@@ -44,6 +45,8 @@ export interface TransactionDetail {
 }
 
 const TYPE_LABELS: Record<MovementType, string> = {
+  debt_opening: "Debt opening",
+  debt_payment: "Debt payment",
   expense: "Expense",
   income: "Income",
   transfer: rowBadgeLabel("transfer"),
@@ -91,7 +94,7 @@ function typeLabel(movement: Movement): string {
 function direction(movement: Movement): DetailDirection {
   const type = movementType(movement);
   if (type === "income" || type === "opening") return "in";
-  if (type === "expense") return "out";
+  if (type === "expense" || type === "debt_payment") return "out";
   return "move";
 }
 
@@ -165,6 +168,16 @@ function resultRows(
   const type = movementType(movement);
   const cross = crossCurrencyFlow(movement);
   const label = (key: string) => resolveSourceLabel(key, labels);
+  const debt = debtLine(movement);
+  if (debt)
+    return [
+      {
+        id: debt.id,
+        label: type === "debt_opening" ? "Opening debt" : "Principal paid",
+        money: { amount: Math.abs(debt.amount), currency: debt.currency },
+        date: debt.occurredOn,
+      },
+    ];
   const received = principalIn(movement).map((line) => ({
     id: line.id,
     label:
@@ -240,7 +253,8 @@ function breakdownRows(
   rate: string | null,
 ): BreakdownRow[] {
   const type = movementType(movement);
-  const verb = type === "expense" ? "Paid from" : "Sent from";
+  const verb =
+    type === "expense" || type === "debt_payment" ? "Paid from" : "Sent from";
   const label = (key: string) => resolveSourceLabel(key, labels);
   const rows: BreakdownRow[] = [];
   for (const group of split.outs) {

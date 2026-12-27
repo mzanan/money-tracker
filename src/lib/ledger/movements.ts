@@ -3,6 +3,7 @@ import { fromMinor } from "@/lib/ledger/amounts";
 import type { ScaleOf } from "@/lib/ledger/scale";
 import type {
   CrossCurrencyFlow,
+  DebtMovementType,
   Money,
   Movement,
   MovementExternalRef,
@@ -163,9 +164,28 @@ export function isOpeningMovement(movement: Movement): boolean {
   );
 }
 
+export function debtLine(movement: Movement) {
+  return movement.lines.find((line) => line.kind === "liability");
+}
+
+export function debtMovementType(movement: Movement): DebtMovementType | null {
+  const line = debtLine(movement);
+  if (!line) return null;
+  return line.amount < 0 ? "debt_opening" : "debt_payment";
+}
+
+export function movementSource(movement: Movement): string | undefined {
+  return (
+    primaryAssetLine(movement)?.key ??
+    (debtLine(movement) ? (movement.note ?? "Debt") : undefined)
+  );
+}
+
 export function movementType(movement: Movement): MovementType {
   if (movement.leg) return movement.leg.type;
   const lines = movement.lines;
+  const debt = debtMovementType(movement);
+  if (debt) return debt;
   if (isOpeningMovement(movement)) return "opening";
   if (lines.some((line) => line.kind === "pending")) return "unresolved";
   if (lines.some(isTransitLine)) return "transfer";

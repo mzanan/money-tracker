@@ -5,6 +5,10 @@ import { z } from "zod";
 import { judgeAllDuplicates } from "@/lib/ai/duplicateJudge";
 import { proposeSheetRecipe } from "@/lib/ai/sheetRecipe";
 import { SHEET_REQUEST_ROWS } from "@/lib/constants/sheetImport";
+import { storageScale } from "@/lib/constants/currencies";
+import { debtPaymentsForImport } from "@/lib/data/debtImports";
+import { forUser } from "@/lib/db/scope";
+import { toMinor } from "@/lib/ledger/amounts";
 import { findCandidatesForMany } from "@/lib/data/duplicates";
 import { existingExternalRefs } from "@/lib/data/ledgerWrites";
 import { getRates } from "@/lib/rates";
@@ -129,11 +133,30 @@ export async function checkSheetRows(
   const { rows } = parsed.data;
   const source = parsed.data.source.trim().toLowerCase();
   const { externalIds, exact } = await exactMatchesFor(user.id, source, rows);
-  const ladderRows = ladderRowsOf(rows, exact);
+  const unmatched = ladderRowsOf(rows, exact);
   const rates = await getRates()
     .then((r) => r.rates)
     .catch(() => null);
   const used = usedTransactionIds(parsed.data.used, exact);
+  const matchPayment = await debtPaymentsForImport(
+    forUser(user.id),
+    source,
+    unmatched.flatMap((row) =>
+      row?.kind === "expense" ? [row.occurredOn] : [],
+    ),
+    used,
+  );
+  const payments = unmatched.map((row, index) => {
+    if (row?.kind !== "expense") return;
+    return matchPayment(
+      row.occurredOn,
+      row.currency,
+      toMinor(row.amount, storageScale(row.currency)),
+      row.description,
+      externalIds[index],
+    );
+  });
+  const ladderRows = unmatched.map((row, i) => (payments[i] ? null : row));
   const found = await findCandidatesForMany(
     user.id,
     ladderRows.flatMap((row) => (row ? [row] : [])),
@@ -155,7 +178,17 @@ export async function checkSheetRows(
           externalIds,
           exact,
           assignJudged(matches, pairs, same),
-        ),
+        ).map((check, index) => {
+          const match = payments[index];
+          return match
+            ? {
+                ...check,
+                state: "duplicate" as const,
+                step: "description" as const,
+                match,
+              }
+            : check;
+        }),
       },
     };
   } catch (error) {

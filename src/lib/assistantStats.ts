@@ -1,6 +1,6 @@
 import { ALL_SOURCES, MANUAL_SOURCE } from "@/lib/constants/sources";
 import { effectiveYearMonth } from "@/lib/dates";
-import { primaryAssetLine } from "@/lib/ledger/movements";
+import { movementSource } from "@/lib/ledger/movements";
 import { UNTAGGED_LABEL } from "@/lib/constants/tags";
 import { movementAmount, periodTotals } from "@/lib/ledger/scope";
 import { amountInCurrency } from "@/lib/ledger/valuation";
@@ -156,7 +156,7 @@ export function filterTransactionSummaries(
       currencyOriginal: shown.currency,
       tags: movement.tags,
       note: movement.note,
-      source: primaryAssetLine(movement)?.key ?? MANUAL_SOURCE,
+      source: movementSource(movement) ?? MANUAL_SOURCE,
       ...(movement.leg ? { leg: movement.leg.direction } : {}),
     });
     if (matches.length >= limit) break;

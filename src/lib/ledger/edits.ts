@@ -9,6 +9,7 @@ import { flowLines, minorFlowLines, type Money } from "@/lib/ledger/builders";
 import { sameMinorAmount } from "@/lib/ledger/amounts";
 import {
   assetLines,
+  debtLine,
   isOwnMovement,
   movementType,
   principalAssetLines,
@@ -29,7 +30,12 @@ export function isSyncedMovement(movement: Movement): boolean {
 
 export function timeEditLocked(movement: Movement): boolean {
   const days = new Set(movement.lines.map((line) => line.occurredOn));
-  return movement.leg != null || isSyncedMovement(movement) || days.size > 1;
+  return (
+    movement.leg != null ||
+    !!debtLine(movement) ||
+    isSyncedMovement(movement) ||
+    days.size > 1
+  );
 }
 
 export function hasSyncedRef(movement: Movement): boolean {

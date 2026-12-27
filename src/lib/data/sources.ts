@@ -1,4 +1,13 @@
-import { and, eq, like, max, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  like,
+  max,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import {
   MANUAL_SOURCE,
@@ -6,6 +15,7 @@ import {
   tabSourcesFrom,
   withoutArchived,
 } from "@/lib/constants/sources";
+import { debtPaymentRef } from "@/lib/data/debtImports";
 import { getLedgerRecords } from "@/lib/data/ledgerWrites";
 import { forUser, type UserScope } from "@/lib/db/scope";
 import {
@@ -73,9 +83,12 @@ export async function getLastEntryDate(
                   ledger_external_ids.transaction_id,
                   ledger_entries.transaction_id,
                 ),
-                like(
-                  ledger_external_ids.external_id,
-                  `${EXTERNAL_ID_PREFIX.opening}%`,
+                or(
+                  debtPaymentRef,
+                  like(
+                    ledger_external_ids.external_id,
+                    `${EXTERNAL_ID_PREFIX.opening}%`,
+                  ),
                 ),
               ),
             ),
@@ -125,7 +138,18 @@ export async function staleCsvTransactionIds(
       transaction_id: ledger_external_ids.transaction_id,
       external_id: ledger_external_ids.external_id,
     })
-    .from(ledger_external_ids, eq(ledger_external_ids.origin, source));
+    .from(
+      ledger_external_ids,
+      and(
+        eq(ledger_external_ids.origin, source),
+        notInArray(
+          ledger_external_ids.transaction_id,
+          scope
+            .select({ id: ledger_external_ids.transaction_id })
+            .from(ledger_external_ids, debtPaymentRef),
+        ),
+      ),
+    );
   const csvRefs = refs.filter((ref) => isCsvExternalId(ref.external_id));
   const kept = new Set(
     csvRefs

@@ -4,6 +4,7 @@ import { effectiveYearMonth } from "@/lib/dates";
 import {
   assetLines,
   crossCurrencyFlow,
+  debtLine,
   isOpeningMovement,
   isOwnMovement,
   movementType,
@@ -363,6 +364,10 @@ export function movementAmount(
     return { ...amount, kind: net >= 0 ? "income" : "expense" };
   }
   const type = movementType(movement);
+  if (type === "debt_opening" || type === "debt_payment") {
+    const line = debtLine(movement);
+    return amountOf(type, line ? [line] : [], 1, baseCurrency, ratesByDate);
+  }
   const cross = crossCurrencyFlow(movement);
   if (type === "expense") {
     const lines = movement.lines.filter((line) => line.kind === "expense");

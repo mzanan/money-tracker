@@ -40,7 +40,10 @@ export interface MovementLeg {
   direction: "sent" | "received";
 }
 
+export type DebtMovementType = "debt_opening" | "debt_payment";
+
 export type MovementType =
+  | DebtMovementType
   | "expense"
   | "income"
   | "transfer"
@@ -50,7 +53,7 @@ export type MovementType =
 
 export type RatesByDate = Record<string, FxRates>;
 
-export type FlowKind = "income" | "expense" | "transfer";
+export type FlowKind = "income" | "expense" | "transfer" | DebtMovementType;
 
 export interface MovementAmount {
   kind: FlowKind;
@@ -82,6 +85,7 @@ export interface LedgerData {
 }
 
 export interface RowFacts {
+  debtType: DebtMovementType | null;
   id: string;
   movementId: string;
   kind: "income" | "expense";

@@ -22,6 +22,7 @@ import {
   existingExternalIds,
   postLedgerTransactions,
 } from "@/lib/data/ledgerWrites";
+import { matchCsvDebtPayments } from "@/lib/data/debtImports";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { isSyncable } from "@/lib/integrations";
 import { getUser } from "@/lib/session";
@@ -32,6 +33,7 @@ export interface CsvImportInput {
   source: string;
   rows: CsvRow[];
   replace?: boolean;
+  reviewedSheet?: boolean;
 }
 
 const REPLACE_LOCK_STALE_MS = 10 * 60 * 1000;
@@ -136,6 +138,8 @@ export async function importCsvRows(
             source,
             batch.flatMap(({ externalIds }) => externalIds),
           );
+          if (!input.reviewedSheet)
+            await matchCsvDebtPayments(txScope, source, batch, taken);
           await postLedgerTransactions(
             txScope,
             batch.flatMap((item) =>

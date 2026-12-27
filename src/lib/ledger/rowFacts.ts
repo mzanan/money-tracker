@@ -3,6 +3,9 @@ import { MANUAL_SOURCE } from "@/lib/constants/sources";
 import { isFeeExternalId, isWithdrawalExternalId } from "@/lib/externalIds";
 import {
   assetLines,
+  debtLine,
+  debtMovementType,
+  movementSource,
   isOpeningMovement,
   isOwnMovement,
   isPrincipalLine,
@@ -22,8 +25,9 @@ function scopeLine(
 }
 
 export function rowFacts(movement: Movement, scope: MovementScope): RowFacts {
-  const line = scopeLine(movement, scope);
-  const source = line?.key ?? MANUAL_SOURCE;
+  const asset = scopeLine(movement, scope);
+  const line = asset ?? debtLine(movement);
+  const source = asset?.key ?? movementSource(movement) ?? MANUAL_SOURCE;
   const refs = movement.externalRefs.filter(
     (candidate) =>
       candidate.origin === source && !isFeeExternalId(candidate.externalId),
@@ -34,6 +38,7 @@ export function rowFacts(movement: Movement, scope: MovementScope): RowFacts {
   const isTransfer = isOwnMovement(movement);
   return {
     id: ledgerTransactionId(movement),
+    debtType: debtMovementType(movement),
     movementId: movement.id,
     kind: (line?.amount ?? 0) >= 0 ? "income" : "expense",
     source,
