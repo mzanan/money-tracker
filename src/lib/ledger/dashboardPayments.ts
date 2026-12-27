@@ -1,11 +1,68 @@
+import {
+  addWeeks,
+  differenceInCalendarDays,
+  formatISO,
+  parseISO,
+} from "date-fns";
+
 import { roundForDisplay } from "@/lib/currency";
 import { monthBounds } from "@/lib/dates";
-import { excludePaidReminders, matchesReminder } from "@/lib/fixedExpenses";
+import { matchesReminder } from "@/lib/fixedExpenses";
 import { computeNextDue } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
 import { convertAsOf } from "./valuation";
+
+function monthDates(reminder: RecurringPayment, start: string, end: string) {
+  const first = reminder.next_due_on;
+  if (first > end) return [];
+  if (reminder.frequency !== "WEEKLY") return first < start ? [] : [reminder];
+  const due = parseISO(first);
+  const skipped = Math.max(
+    0,
+    Math.ceil(differenceInCalendarDays(parseISO(start), due) / 7),
+  );
+  const remaining =
+    reminder.installments_total == null
+      ? Infinity
+      : reminder.installments_total - reminder.installments_paid;
+  const dates: RecurringPayment[] = [];
+  for (let week = skipped; week < remaining; week++) {
+    const date = formatISO(addWeeks(due, week), { representation: "date" });
+    if (date > end) break;
+    dates.push({ ...reminder, next_due_on: date });
+  }
+  return dates;
+}
+
+function unpaidFilter(history: Movement[], today: string) {
+  const used = new Set<string>();
+  return (reminder: RecurringPayment) => {
+    const due = reminder.next_due_on;
+    if (due > today) return true;
+    const next =
+      reminder.frequency === "WEEKLY" ? computeNextDue(due, "WEEKLY") : null;
+    let payment: Movement | undefined;
+    for (const row of history) {
+      if (
+        row.occurredOn < due ||
+        (next && row.occurredOn >= next) ||
+        used.has(row.id)
+      )
+        continue;
+      if (!matchesReminder(row, reminder)) continue;
+      if (row.recurringId === reminder.id) {
+        payment = row;
+        break;
+      }
+      if (!payment || row.occurredOn < payment.occurredOn) payment = row;
+    }
+    if (!payment) return true;
+    used.add(payment.id);
+    return false;
+  };
+}
 
 export function dashboardPayments(
   reminders: RecurringPayment[],
@@ -26,39 +83,12 @@ export function dashboardPayments(
     )
     .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
   const later = active.find((r) => r.next_due_on > end);
-  const earlier = excludePaidReminders(
-    active.filter((r) => r.next_due_on < start),
-    history,
-  );
-  const pending: RecurringPayment[] = [];
-  for (const reminder of active) {
-    let date = reminder.next_due_on;
-    if (date < start || date > end) continue;
-    if (reminder.frequency !== "WEEKLY") {
-      if (date > today || excludePaidReminders([reminder], history).length)
-        pending.push(reminder);
-      continue;
-    }
-    let remaining =
-      reminder.installments_total == null
-        ? Infinity
-        : reminder.installments_total - reminder.installments_paid;
-    while (date <= end && remaining > 0) {
-      const next = computeNextDue(date, reminder.frequency);
-      const paid =
-        date <= today &&
-        history.some(
-          (row) =>
-            row.occurredOn >= date &&
-            row.occurredOn < next &&
-            matchesReminder(row, reminder),
-        );
-      if (!paid) pending.push({ ...reminder, next_due_on: date });
-      date = next;
-      remaining--;
-    }
-  }
-  pending.sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
+  const unpaid = unpaidFilter(history, today);
+  const pending = active
+    .flatMap((reminder) => monthDates(reminder, start, end))
+    .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
+    .filter(unpaid);
+  const earlier = active.filter((r) => r.next_due_on < start && unpaid(r));
   let due = 0;
   let firstShortIndex: number | null = null;
   let missingAmount = false;

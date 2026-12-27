@@ -492,6 +492,65 @@ describe("Current month payments", () => {
     expect(result.payments).toMatchObject({ total: 445, left: 55 });
   });
 
+  it("projects weekly dates from a previous month only through the last installment", () => {
+    const weekly = { ...earlier, amount: 10, frequency: "WEEKLY" as const };
+    expect(balance([opening], [weekly]).payments).toMatchObject({
+      pending: [7, 14, 21, 28].map((day) => ({
+        next_due_on: "2026-12-" + String(day).padStart(2, "0"),
+      })),
+      total: 40,
+      earlier: [weekly],
+    });
+    const limited = { ...weekly, installments_paid: 1, installments_total: 4 };
+    expect(balance([opening], [limited]).payments.total).toBe(20);
+  });
+
+  it("does not use a previous payment after the due date was edited", () => {
+    const bill = {
+      ...rent,
+      amount: 50,
+      last_paid_on: "2026-11-24",
+      next_due_on: "2026-12-22",
+    };
+    const paid = {
+      ...entry("expense", 50, "bank", "USD", "2026-11-24"),
+      recurringId: bill.id,
+    };
+    expect(balance([entry("equity", 80), paid], [bill]).payments).toMatchObject(
+      { pending: [bill], total: 50, left: -20 },
+    );
+  });
+
+  it.each(["MONTHLY", "WEEKLY"] as const)(
+    "matches each expense to only one %s payment and honors explicit links",
+    (frequency) => {
+      const first = {
+        ...rent,
+        frequency,
+        amount: 50,
+        label: "Internet",
+        next_due_on: "2026-12-22",
+        installments_total: 1,
+      };
+      const second = { ...first, id: "other", next_due_on: "2026-12-23" };
+      const expense = {
+        ...entry("expense", 50, "bank", "USD", "2026-12-24"),
+        note: "Internet",
+      };
+      const bills = [second, first];
+      expect(
+        balance([entry("equity", 80), expense], bills).payments,
+      ).toMatchObject({ pending: [second], total: 50, left: -20 });
+      const linked = { ...expense, id: "linked", recurringId: first.id };
+      expect(
+        balance([opening, expense, linked], bills).payments.pending,
+      ).toEqual([]);
+      expect(
+        balance([opening, linked, expense], bills).payments.pending,
+      ).toEqual([]);
+    },
+  );
+
   it("counts weekly dates once, respecting installments and inactive records", () => {
     const weekly = {
       ...rent,
