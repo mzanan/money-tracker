@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { DashboardPanel } from "@/components/transactions/dashboardPanel";
+import { useDrawerStep } from "@/components/transactions/drawerStepContext";
 import { DrawerCloseButton } from "@/components/ui/drawer";
 import { Heading } from "@/components/ui/heading";
 import { TextAction } from "@/components/ui/textAction";
@@ -24,36 +25,55 @@ const colors = [
   "bg-rose-500",
 ];
 
+function GroupNavigation({
+  back,
+  onClick,
+}: {
+  back: boolean;
+  onClick: () => void;
+}) {
+  const step = useDrawerStep();
+  useEffect(() => {
+    if (back)
+      return step?.registerBack(() => {
+        onClick();
+        return true;
+      });
+  }, [back, onClick, step]);
+  return (
+    <TextAction autoFocus onClick={onClick} className="text-primary w-fit">
+      {back && <ChevronLeftIcon aria-hidden className="size-4" />}
+      {back ? "Back" : "View all groups"}
+    </TextAction>
+  );
+}
+
 export function ExpenseSummary({
   breakdown,
 }: {
   breakdown: ReturnType<typeof expenseBreakdown>;
 }) {
   const { groups, proportional: showColors, total } = breakdown;
-  const { selected, open, close, restoreFocus, highlighted, toggleHighlight } =
-    useExpenseDetail();
-  const [panel, setPanel] = useState<"all" | "rest" | null>(null);
+  const {
+    selected,
+    open,
+    panel,
+    setPanel,
+    dismiss,
+    showGroups,
+    restoreFocus,
+    highlighted,
+    toggleHighlight,
+  } = useExpenseDetail();
   const money = useMoney();
   const detail = groups.find((group) => group.label === selected);
   const limit = colors.length;
   const more = groups.length > limit;
   const rest = groups.slice(limit).reduce((sum, g) => sum + g.amount, 0);
-  function dismiss() {
-    if (detail) close();
-    setPanel(null);
-  }
-
-  function showGroups() {
-    if (!panel) setPanel("all");
-    close();
-  }
 
   const purchases = detail && (
     <div className="grid min-w-0 gap-2 wrap-anywhere">
-      <TextAction autoFocus onClick={showGroups} className="text-primary w-fit">
-        {panel && <ChevronLeftIcon aria-hidden className="size-4" />}
-        {panel ? "Back" : "View all groups"}
-      </TextAction>
+      <GroupNavigation back={!!panel} onClick={showGroups} />
       <Heading className="text-lg" aria-live="polite">
         {expenseName(detail.label)} · {money(detail.amount)}
       </Heading>
