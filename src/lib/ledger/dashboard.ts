@@ -14,7 +14,6 @@ import {
 } from "./expenseBreakdown";
 import { assetLines, isOpeningMovement } from "./movements";
 import {
-  accountItems,
   countedLines,
   flowValue,
   periodTotals,
@@ -39,11 +38,6 @@ export function dashboardBalance(
     today,
     held,
   );
-  const accounts = accountItems(
-    current,
-    (source) => !held.has(source),
-    (amount) => Math.abs(amount) > 1e-9,
-  );
   const openings = new Set(
     current
       .filter(isOpeningMovement)
@@ -56,7 +50,6 @@ export function dashboardBalance(
     assets.length > 0 && assets.every((line) => openings.has(line.accountId));
   const total = known && !balance.unrated.length ? balance.total : null;
   return {
-    accounts: known ? accounts : [],
     total,
     known,
     hasEntries: assets.length > 0,

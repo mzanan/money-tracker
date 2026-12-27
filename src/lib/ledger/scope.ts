@@ -204,21 +204,9 @@ export function heldItems(
   movements: BalanceInput,
   heldSources: ReadonlySet<string>,
 ): HeldItem[] {
-  return accountItems(
-    movements,
-    (source) => heldSources.has(source),
-    (amount) => !isNegligible(amount),
-  );
-}
-
-export function accountItems(
-  movements: BalanceInput,
-  include: (source: string) => boolean,
-  visible: (amount: number) => boolean,
-): HeldItem[] {
   const bySource = new Map<string, Map<string, number>>();
   for (const line of assets(movements)) {
-    if (!include(line.key)) continue;
+    if (!heldSources.has(line.key)) continue;
     const native = bySource.get(line.key) ?? new Map<string, number>();
     native.set(line.currency, (native.get(line.currency) ?? 0) + line.amount);
     bySource.set(line.key, native);
@@ -227,7 +215,7 @@ export function accountItems(
     .map(([source, native]) => ({
       source,
       balances: [...native]
-        .filter(([, amount]) => visible(amount))
+        .filter(([, amount]) => !isNegligible(amount))
         .map(([currency, amount]) => ({ amount, currency })),
     }))
     .filter((item) => item.balances.length > 0);

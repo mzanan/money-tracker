@@ -98,7 +98,7 @@ describe("Dashboard", () => {
     expect(balance([lunch])).toMatchObject({
       total: null,
       payments: { left: null },
-      accounts: [],
+      known: false,
     });
     expect(month([lunch])).toMatchObject({
       totals: { expense: 8.5 },
