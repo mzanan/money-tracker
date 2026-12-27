@@ -38,6 +38,7 @@ export function accountCardBalances({
       source,
       accountCurrencies,
       baseCurrency,
+      ratesByDate,
     );
     const detailIn = (code: string) =>
       scopeBalanceDetail(

@@ -34,8 +34,8 @@ export function useDaySpend({
   hasNewerMonth,
   onShiftMonth,
 }: Args) {
-  const displayCurrency = useDisplayCurrency(movements, scope);
   const ratesByDate = useRatesByDate();
+  const displayCurrency = useDisplayCurrency(movements, scope, ratesByDate);
   const baseCurrency = useSettings().base_currency;
 
   const [monthStart, monthEnd] = monthBounds(yearMonth);

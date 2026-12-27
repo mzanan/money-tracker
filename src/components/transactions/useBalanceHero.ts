@@ -49,7 +49,7 @@ export function useBalanceHero({
   const accountLabels = useAccountLabels();
   const base = settings.base_currency;
   const { ledger } = useMonthly();
-  const displayCurrency = useDisplayCurrency(ledger, scope);
+  const displayCurrency = useDisplayCurrency(ledger, scope, ratesByDate);
   const showBase = displayCurrency !== base;
   const today = useToday();
 

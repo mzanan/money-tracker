@@ -307,7 +307,6 @@ function soleAssetCurrency(
   movements: BalanceInput,
   scope: MovementScope,
 ): string | null {
-  if (isAllScope(scope)) return soleScopeCurrency(movements, scope);
   const currencies = new Set(
     assets(movements)
       .filter((line) => line.key === scope)
@@ -321,8 +320,17 @@ export function balanceDisplayCurrency(
   scope: MovementScope,
   accountCurrencies: AccountCurrencies,
   baseCurrency: string,
+  ratesByDate: RatesByDate,
 ): string {
-  const declared = isAllScope(scope) ? undefined : accountCurrencies[scope];
+  if (isAllScope(scope))
+    return scopeDisplayCurrency(
+      movements,
+      scope,
+      accountCurrencies,
+      baseCurrency,
+      ratesByDate,
+    );
+  const declared = accountCurrencies[scope];
   if (declared?.length === 1) return declared[0];
   return soleAssetCurrency(movements, scope) ?? baseCurrency;
 }
@@ -332,8 +340,18 @@ export function scopeDisplayCurrency(
   scope: MovementScope,
   accountCurrencies: AccountCurrencies,
   baseCurrency: string,
+  ratesByDate: RatesByDate = {},
 ): string {
-  const declared = isAllScope(scope) ? undefined : accountCurrencies[scope];
+  if (isAllScope(scope)) {
+    const single = soleScopeCurrency(movements, scope);
+    if (!single || single === baseCurrency) return baseCurrency;
+    const rates = Object.values(ratesByDate);
+    return rates.length &&
+      rates.every((day) => day[single] && day[baseCurrency])
+      ? baseCurrency
+      : single;
+  }
+  const declared = accountCurrencies[scope];
   if (declared?.length === 1) return declared[0];
   return soleScopeCurrency(movements, scope) ?? baseCurrency;
 }

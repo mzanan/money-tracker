@@ -70,6 +70,29 @@ function balances(
 }
 
 describe("accountCardBalances", () => {
+  const lunch = movement([
+    line({ key: "wise", currency: "VND", amount: -89000 }),
+    line({ kind: "expense", key: "food", currency: "VND", amount: 89000 }),
+  ]);
+
+  it("uses the chosen currency for All accounts and keeps Wise in VND", () => {
+    const [all, wise] = balances([lunch], {
+      "2026-12-01": { USD: 1, VND: 25000 },
+    });
+    expect(all.currency).toBe("USD");
+    expect(all.total).toBeCloseTo(-3.56);
+    expect(wise.currency).toBe("VND");
+    expect(wise.total).toBe(-89000);
+    expect(wise.totalInBase).toBeCloseTo(-3.56);
+  });
+
+  it("keeps the original total when a conversion rate is missing", () => {
+    const [all] = balances([lunch], { "2026-12-01": { USD: 1 } });
+    expect(all.currency).toBe("VND");
+    expect(all.total).toBe(-89000);
+    expect(all.unrated).toContain("VND");
+  });
+
   it("shows an account holding only an opening balance in its own currency", () => {
     const wise = balances([openingEur]).find((row) => row.source === "wise");
     expect(wise?.currency).toBe("EUR");

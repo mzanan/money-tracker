@@ -4,12 +4,13 @@ import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
 import { useSettings } from "@/hooks/useSettings";
 import { scopeDisplayCurrency } from "@/lib/ledger/scope";
 
-import type { MovementScope } from "@/lib/ledger/scope";
-import type { BalanceInput } from "@/lib/ledger/scope";
+import type { BalanceInput, MovementScope } from "@/lib/ledger/scope";
+import type { RatesByDate } from "@/types/ledger";
 
 export function useDisplayCurrency(
   movements: BalanceInput,
   scope: MovementScope,
+  ratesByDate?: RatesByDate,
 ): string {
   const settings = useSettings();
   const accountCurrencies = useAccountCurrencies();
@@ -18,5 +19,6 @@ export function useDisplayCurrency(
     scope,
     accountCurrencies,
     settings.base_currency,
+    ratesByDate,
   );
 }
