@@ -1,46 +1,48 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { format, parse } from "date-fns";
 
+import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import { getCurrency } from "@/lib/constants/currencies";
 import { ALL_SOURCES } from "@/lib/constants/sources";
-import { UNTAGGED_LABEL } from "@/lib/constants/tags";
 import {
   effectiveYearMonth,
   forwardMonthCap,
-  monthBounds,
   newestYearMonthFrom,
-  oldestYearMonthFrom,
   shiftYearMonth,
 } from "@/lib/dates";
-import { splitFixedVariable } from "@/lib/fixedExpenses";
-import { expenseMovements } from "@/lib/ledger/movements";
-import { assetLines } from "@/lib/ledger/movements";
-import { periodTotals } from "@/lib/ledger/scope";
+import {
+  dashboardBalance,
+  dashboardMonth,
+  trendWindow,
+} from "@/lib/ledger/dashboard";
+import { monthMovements } from "@/lib/ledger/scope";
+import { spendingChange } from "@/lib/ledger/spendingChange";
 import { movementSpend } from "@/lib/ledger/valuation";
 
+import type { RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
-
-const TREND_MONTHS = 6;
 
 export function useDashboardView({
   yearMonth,
   movements: lifetimeMovements,
+  reminders,
 }: {
   yearMonth: string;
   movements: Movement[];
+  reminders: RecurringPayment[];
 }) {
   const settings = useSettings();
   const ratesByDate = useRatesByDate();
   const [visibleYearMonth, setVisibleYearMonth] = useState(yearMonth);
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
 
   const oldestYearMonth = useMemo(
-    () => oldestYearMonthFrom(lifetimeMovements),
+    () =>
+      lifetimeMovements.reduce<string | null>((oldest, row) => {
+        const month = effectiveYearMonth(row);
+        return oldest === null || month < oldest ? month : oldest;
+      }, null),
     [lifetimeMovements],
   );
   const newestYearMonth = useMemo(
@@ -64,44 +66,50 @@ export function useDashboardView({
     });
   }
 
-  const monthTransactions = useMemo(() => {
-    return lifetimeMovements
-      .filter((tx) => effectiveYearMonth(tx) === visibleYearMonth)
-      .slice()
-      .sort((a, b) => {
-        if (a.occurredOn !== b.occurredOn) {
-          return a.occurredOn < b.occurredOn ? 1 : -1;
-        }
-        return a.occurredAt < b.occurredAt ? 1 : -1;
-      });
-  }, [lifetimeMovements, visibleYearMonth]);
+  const monthTransactions = useMemo(
+    () => monthMovements(lifetimeMovements, ALL_SOURCES, visibleYearMonth),
+    [lifetimeMovements, visibleYearMonth],
+  );
+
+  const { start, end, previous, next } = trendWindow(
+    yearMonth,
+    visibleYearMonth,
+    oldestYearMonth,
+    forwardCap,
+  );
 
   const trend = useMemo(() => {
     const months: {
       month: string;
-      label: string;
-      expense: number;
+      expense: number | null;
       hasData: boolean;
     }[] = [];
-    for (let i = TREND_MONTHS - 1; i >= 0; i--) {
-      const month = shiftYearMonth(yearMonth, -i);
-      const hasData = oldestYearMonth !== null && month >= oldestYearMonth;
-      let expense = 0;
-      for (const tx of expenseMovements(
-        lifetimeMovements.filter((t) => effectiveYearMonth(t) === month),
-      )) {
-        expense += movementSpend(tx, settings.base_currency, ratesByDate) ?? 0;
+    for (let month = start; month <= end; month = shiftYearMonth(month, 1)) {
+      const hasData =
+        oldestYearMonth !== null &&
+        month >= oldestYearMonth &&
+        month <= forwardCap;
+      let expense: number | null = 0;
+      for (const tx of lifetimeMovements) {
+        if (effectiveYearMonth(tx) !== month) continue;
+        const value = movementSpend(tx, settings.base_currency, ratesByDate);
+        if (value === null) {
+          expense = null;
+          break;
+        }
+        expense += value;
       }
       months.push({
         month,
-        label: format(parse(`${month}-01`, "yyyy-MM-dd", new Date()), "MMM"),
         expense,
         hasData,
       });
     }
     return months;
   }, [
-    yearMonth,
+    start,
+    end,
+    forwardCap,
     oldestYearMonth,
     lifetimeMovements,
     settings.base_currency,
@@ -111,120 +119,68 @@ export function useDashboardView({
   const hasAnyData = oldestYearMonth !== null;
 
   const trendMax = useMemo(
-    () => Math.max(...trend.map((month) => month.expense), 0),
+    () => Math.max(...trend.map((month) => month.expense ?? 0), 0),
     [trend],
   );
 
-  const topMerchants = useMemo(() => {
-    const byMerchant = new Map<string, { total: number; count: number }>();
-    for (const tx of expenseMovements(monthTransactions)) {
-      const label = tx.note?.trim();
-      if (!label) continue;
-      const value = movementSpend(tx, settings.base_currency, ratesByDate);
-      if (value == null) continue;
-      const entry = byMerchant.get(label) ?? { total: 0, count: 0 };
-      entry.total += value;
-      entry.count += 1;
-      byMerchant.set(label, entry);
-    }
-    return Array.from(byMerchant.entries())
-      .map(([label, { total, count }]) => ({ label, total, count }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 10);
-  }, [monthTransactions, settings.base_currency, ratesByDate]);
-
   const today = useToday();
-  const monthStats = useMemo(() => {
-    const rows = expenseMovements(monthTransactions);
-    const { fixed, variable } = splitFixedVariable(rows, settings.fixed_labels);
-    const variableExpense = periodTotals(
-      variable,
-      ALL_SOURCES,
-      settings.base_currency,
+  const held = useHeldSources();
+  const base = settings.base_currency;
+  const balance = useMemo(
+    () =>
+      dashboardBalance(
+        lifetimeMovements,
+        reminders,
+        base,
+        ratesByDate,
+        today,
+        held,
+      ),
+    [lifetimeMovements, reminders, base, ratesByDate, today, held],
+  );
+  const month = useMemo(
+    () => dashboardMonth(monthTransactions, base, ratesByDate),
+    [monthTransactions, base, ratesByDate],
+  );
+  const comparison = useMemo(
+    () =>
+      month.totals && month.totals.expense > 0
+        ? spendingChange(
+            lifetimeMovements,
+            monthTransactions,
+            visibleYearMonth,
+            today,
+            base,
+            ratesByDate,
+          )
+        : null,
+    [
+      month.totals,
+      lifetimeMovements,
+      monthTransactions,
+      visibleYearMonth,
+      today,
+      base,
       ratesByDate,
-    ).expense;
-    const fixedExpense = periodTotals(
-      fixed,
-      ALL_SOURCES,
-      settings.base_currency,
-      ratesByDate,
-    ).expense;
-    const expense = variableExpense + fixedExpense;
-
-    const [, end] = monthBounds(visibleYearMonth);
-    const lastCounted = today < end ? today : end;
-    const elapsedDays =
-      lastCounted.slice(0, 7) === visibleYearMonth
-        ? Number(lastCounted.slice(8, 10))
-        : Number(end.slice(8, 10));
-    return {
-      expense,
-      variableExpense,
-      fixedExpense,
-      avgPerDay: elapsedDays > 0 ? variableExpense / elapsedDays : 0,
-    };
-  }, [
-    monthTransactions,
-    settings.base_currency,
-    settings.fixed_labels,
-    today,
-    visibleYearMonth,
-    ratesByDate,
-  ]);
-
-  const cashBalances = useMemo(() => {
-    const byCurrency = new Map<string, number>();
-    for (const tx of lifetimeMovements) {
-      for (const line of assetLines(tx, "manual")) {
-        byCurrency.set(
-          line.currency,
-          (byCurrency.get(line.currency) ?? 0) + line.amount,
-        );
-      }
-    }
-    return Array.from(byCurrency.entries())
-      .map(([currency, balance]) => ({
-        currency,
-        name: getCurrency(currency).name,
-        balance,
-      }))
-      .filter(({ balance }) => Math.abs(balance) >= 0.01)
-      .sort((a, b) => a.currency.localeCompare(b.currency));
-  }, [lifetimeMovements]);
-
-  const filteredList = useMemo(() => {
-    let list: Movement[] = [];
-    if (selectedTag !== null) {
-      list = monthTransactions.filter((tx) =>
-        tx.tags.length === 0
-          ? selectedTag === UNTAGGED_LABEL
-          : tx.tags.includes(selectedTag),
-      );
-    } else if (selectedPlace !== null) {
-      list = monthTransactions;
-    }
-    return list;
-  }, [monthTransactions, selectedTag, selectedPlace]);
+    ],
+  );
 
   return {
     visibleYearMonth,
     setVisibleYearMonth,
+    balance,
+    today,
+    comparison,
+    month,
     hasOlder,
     hasNewer,
     shiftMonth,
     monthTransactions,
     trend,
+    previous,
+    next,
     trendMax,
     hasAnyData,
-    topMerchants,
-    monthExpense: monthStats.expense,
-    avgPerDay: monthStats.avgPerDay,
-    fixedExpense: monthStats.fixedExpense,
-    cashBalances,
-    selectedTag,
-    setSelectedTag,
-    selectedPlace,
-    setSelectedPlace,
-    filteredList,
+    currency: base,
   };
 }

@@ -14,10 +14,7 @@ export default async function DashboardPage() {
       <DashboardView
         yearMonth={data.yearMonth}
         movements={data.ledger.movements}
-        places={data.places}
         reminders={remindersData.reminders}
-        today={remindersData.today}
-        withdrawalSources={data.withdrawalSources}
       />
     </LedgerProviders>
   );
