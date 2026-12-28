@@ -45,6 +45,7 @@ export async function readWindow(
   options: {
     declaredCurrencies?: string[];
     displayCurrency?: string;
+    allowEarliestFallback?: boolean;
   } = {},
 ): Promise<LedgerData> {
   const transactions = await scope.selectFrom(tx, where);
@@ -92,6 +93,7 @@ export async function readWindow(
     await readFxRatesDailyFor(currencies, dates, scope.shared()),
     dates,
     currencies,
+    options.allowEarliestFallback,
   );
   return { movements, ratesByDate };
 }

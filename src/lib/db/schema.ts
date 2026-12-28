@@ -670,3 +670,50 @@ export const ledger_external_ids = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+function fundColumns() {
+  return {
+    user_id: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    currency: text("currency").notNull(),
+    amount_minor: bigint("amount_minor", { mode: "number" }).notNull(),
+  };
+}
+
+function fundPolicy(name: string) {
+  return pgPolicy(name, {
+    to: "app_rw",
+    using: sql`user_id = (SELECT current_setting('app.user_id', true))`,
+    withCheck: sql`user_id = (SELECT current_setting('app.user_id', true))`,
+  });
+}
+
+export const emergency_reserves = pgTable(
+  "emergency_reserves",
+  {
+    ...fundColumns(),
+    source: text("source").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.user_id, t.source, t.currency] }),
+    check(
+      "reserve_target_check",
+      sql`${t.amount_minor} BETWEEN 1 AND 9007199254740991`,
+    ),
+    fundPolicy("emergency_reserves_owner"),
+  ],
+).enableRLS();
+
+export const emergency_spending = pgTable(
+  "emergency_spending",
+  fundColumns(),
+  (t) => [
+    primaryKey({ columns: [t.user_id] }),
+    check(
+      "emergency_spending_check",
+      sql`${t.amount_minor} BETWEEN 0 AND 9007199254740991`,
+    ),
+    fundPolicy("emergency_spending_owner"),
+  ],
+).enableRLS();

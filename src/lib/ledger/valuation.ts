@@ -15,6 +15,7 @@ export function ratesByDateFor(
   rows: ReadonlyArray<DailyRatesRow>,
   dates: Iterable<string>,
   currencies: ReadonlySet<string>,
+  allowEarliestFallback = true,
 ): RatesByDate {
   const ordered = [...rows].sort((a, b) => a.date.localeCompare(b.date));
   const result: RatesByDate = {};
@@ -26,8 +27,8 @@ export function ratesByDateFor(
       if (currencies.has(code) && value) latest[code] = value;
     }
   };
-  absorb(ordered[0].rates);
-  let cursor = 0;
+  if (allowEarliestFallback) absorb(ordered[0].rates);
+  let cursor = allowEarliestFallback ? 0 : -1;
   for (const date of wanted) {
     while (cursor + 1 < ordered.length && ordered[cursor + 1].date <= date) {
       cursor += 1;

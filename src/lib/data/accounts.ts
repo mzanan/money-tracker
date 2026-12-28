@@ -1,8 +1,8 @@
-import { eq, inArray, isNotNull } from "drizzle-orm";
+import { eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { cache } from "react";
 
 import { forUser, type UserScope } from "@/lib/db/scope";
-import { accounts } from "@/lib/db/schema";
+import { accounts, emergency_reserves } from "@/lib/db/schema";
 import {
   accountCurrencyError,
   declaredAccountCurrencies,
@@ -165,8 +165,18 @@ export async function deleteAccountBySource(
   userId: string,
   source: string,
 ): Promise<boolean> {
-  const deleted = await forUser(userId)
-    .delete(accounts, eq(accounts.source, source))
-    .returning({ id: accounts.id });
-  return deleted.length > 0;
+  return forUser(userId).transaction(async (scope) => {
+    const [deleted] = await scope
+      .delete(accounts, eq(accounts.source, source))
+      .returning({
+        hasReserves: sql<boolean>`to_regclass('public.emergency_reserves') is not null`,
+      });
+    if (deleted?.hasReserves) {
+      await scope.delete(
+        emergency_reserves,
+        eq(emergency_reserves.source, source),
+      );
+    }
+    return !!deleted;
+  });
 }
