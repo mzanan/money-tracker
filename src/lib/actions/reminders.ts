@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { reminderLink } from "@/lib/data/debtReminders";
 import { ActionError } from "@/lib/actionError";
 import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { amountValidationError } from "@/lib/currency";
@@ -9,6 +10,9 @@ import { forUser } from "@/lib/db/scope";
 import {
   deleteReminderById,
   getReminder,
+  getReminderIn,
+  stopReminderById,
+  advanceReminder,
   insertReminder,
   updateReminderById,
 } from "@/lib/data/reminders";
@@ -29,7 +33,7 @@ import type { RecurringPayment } from "@/types/db";
 import type { FlowCandidate } from "@/types/ledger";
 import { userToday } from "@/lib/preferences.server";
 import { getRates } from "@/lib/rates";
-import { computeNextDue, normalizeInterval } from "@/lib/reminders";
+import { normalizeInterval } from "@/lib/reminders";
 import {
   createReminderSchema,
   updateReminderSchema,
@@ -197,22 +201,50 @@ function isLinkable(candidate: FlowCandidate): boolean {
   );
 }
 
+export interface ReminderPayOptions {
+  debtPayment?: {
+    debtId: string;
+    linkVersion: string;
+    amount: number;
+    currency: string;
+    on: string;
+  };
+  suggested: ReminderPaymentCandidate[];
+  recent: ReminderPaymentCandidate[];
+}
+
 export async function getReminderPayOptions(
   id: string,
   day: string,
-): Promise<
-  ActionResult<{
-    suggested: ReminderPaymentCandidate[];
-    recent: ReminderPaymentCandidate[];
-  }>
-> {
+): Promise<ActionResult<ReminderPayOptions>> {
   if (!isValidCalendarDate(day)) return { ok: false, error: "Invalid date" };
 
   const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
-  const reminder = await getReminder(user.id, id);
-  if (!reminder) return { ok: false, error: "Reminder not found" };
+  const { reminder, link } = await forUser(user.id).snapshot(async (tx) => {
+    const reminder = await getReminderIn(tx, id);
+    return { reminder, link: await reminderLink(tx, id) };
+  });
+  if (!reminder?.active) return { ok: false, error: "Reminder not found" };
+  if (link) {
+    if (!reminder.amount || !reminder.currency)
+      return { ok: false, error: "Invalid installment" };
+    return {
+      ok: true,
+      data: {
+        debtPayment: {
+          debtId: link.account_id,
+          linkVersion: link.version,
+          amount: reminder.amount,
+          currency: reminder.currency,
+          on: reminder.next_due_on,
+        },
+        suggested: [],
+        recent: [],
+      },
+    };
+  }
 
   const recentRows = (await getFlowCandidatesBetween(user.id, day, day))
     .filter(isLinkable)
@@ -282,11 +314,7 @@ export async function markReminderPaid(
     }
     const resolvedDay = day;
 
-    const installmentsPaid = reminder.installments_paid + 1;
-    const completed =
-      reminder.installments_total != null &&
-      installmentsPaid >= reminder.installments_total;
-
+    let completed = false;
     const expenseDraft =
       linkId || options?.skipExpense
         ? null
@@ -294,6 +322,7 @@ export async function markReminderPaid(
 
     let expenseAdded = false;
     await scope.transaction(async (txScope) => {
+      ({ completed } = await advanceReminder(txScope, reminder, resolvedDay));
       if (linkId) {
         const record = await getLedgerRecord(txScope, linkId);
         if (!record) throw new ActionError("Transaction not found");
@@ -311,16 +340,6 @@ export async function markReminderPaid(
           { replaceId: linkId, expected: draft },
         );
       }
-      await updateReminderById(txScope, id, {
-        last_paid_on: resolvedDay,
-        next_due_on: computeNextDue(
-          resolvedDay,
-          reminder.frequency,
-          reminder.interval_months,
-        ),
-        installments_paid: installmentsPaid,
-        active: completed ? false : reminder.active,
-      });
       if (expenseDraft) {
         const [ref] = expenseDraft.externalRefs;
         const taken = await existingExternalIds(txScope, ref.origin, [
@@ -351,7 +370,7 @@ export async function stopReminder(id: string): Promise<ActionResult> {
 
   const scope = forUser(user.id);
   try {
-    await updateReminderById(scope, id, { active: false });
+    await stopReminderById(scope, id);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (error) {

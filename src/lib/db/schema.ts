@@ -681,7 +681,7 @@ function fundColumns() {
   };
 }
 
-function fundPolicy(name: string) {
+function ownerPolicy(name: string) {
   return pgPolicy(name, {
     to: "app_rw",
     using: sql`user_id = (SELECT current_setting('app.user_id', true))`,
@@ -701,7 +701,7 @@ export const emergency_reserves = pgTable(
       "reserve_target_check",
       sql`${t.amount_minor} BETWEEN 1 AND 9007199254740991`,
     ),
-    fundPolicy("emergency_reserves_owner"),
+    ownerPolicy("emergency_reserves_owner"),
   ],
 ).enableRLS();
 
@@ -714,6 +714,38 @@ export const emergency_spending = pgTable(
       "emergency_spending_check",
       sql`${t.amount_minor} BETWEEN 0 AND 9007199254740991`,
     ),
-    fundPolicy("emergency_spending_owner"),
+    ownerPolicy("emergency_spending_owner"),
+  ],
+).enableRLS();
+
+export const debt_reminders = pgTable(
+  "debt_reminders",
+  {
+    user_id: text("user_id").notNull(),
+    account_id: text("account_id").primaryKey(),
+    reminder_id: text("reminder_id").notNull().unique(),
+    version: text("version")
+      .notNull()
+      .$defaultFn(() => crypto.randomUUID()),
+    installment_minor: bigint("installment_minor", {
+      mode: "number",
+    }).notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "debt_reminders_debt_fk",
+      columns: [t.user_id, t.account_id],
+      foreignColumns: [ledger_debts.user_id, ledger_debts.account_id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "debt_reminders_reminder_fk",
+      columns: [t.user_id, t.reminder_id],
+      foreignColumns: [recurring_payments.user_id, recurring_payments.id],
+    }).onDelete("cascade"),
+    check(
+      "debt_reminders_amount_check",
+      sql`${t.installment_minor} BETWEEN 1 AND 9007199254740991`,
+    ),
+    ownerPolicy("debt_reminders_owner"),
   ],
 ).enableRLS();

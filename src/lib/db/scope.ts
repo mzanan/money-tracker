@@ -14,6 +14,7 @@ import {
   csv_import_locks,
   fx_rates_cache,
   fx_rates_daily,
+  debt_reminders,
   emergency_reserves,
   emergency_spending,
   ledger_accounts,
@@ -40,6 +41,7 @@ export const TENANT_TABLES = [
   accounts,
   api_integrations,
   csv_import_locks,
+  debt_reminders,
   emergency_reserves,
   emergency_spending,
   ledger_accounts,
@@ -147,6 +149,12 @@ function scopeFor(userId: string, executor: Executor) {
   return {
     userId,
     shared: () => shared(executor),
+    hasDebtReminders: async () => {
+      const result = await executor.execute<{ ready: boolean }>(
+        sql`select to_regclass('public.debt_reminders') is not null as ready`,
+      );
+      return result.rows[0].ready;
+    },
     owns: (table: TenantTable) => owns(table, userId),
     selectFrom: <T extends TenantTable>(table: T, where?: SQL) =>
       scoped(

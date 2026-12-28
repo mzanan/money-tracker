@@ -1,12 +1,14 @@
 "use client";
 
+import { toast } from "sonner";
+import { safeAction } from "@/lib/safeAction";
 import { useRef, useState } from "react";
 
 import { useServerAction } from "@/hooks/useServerAction";
 import {
   getReminderPayOptions,
   markReminderPaid,
-  type ReminderPaymentCandidate,
+  type ReminderPayOptions,
 } from "@/lib/actions/reminders";
 
 import type { RecurringPayment } from "@/types/db";
@@ -19,10 +21,7 @@ export function usePayFlow(today: string) {
   );
   const [step, setStep] = useState<Step>("candidates");
   const [payDay, setPayDay] = useState(today);
-  const [payOptions, setPayOptions] = useState<{
-    suggested: ReminderPaymentCandidate[];
-    recent: ReminderPaymentCandidate[];
-  } | null>(null);
+  const [payOptions, setPayOptions] = useState<ReminderPayOptions | null>(null);
   const [checking, setChecking] = useState(false);
   const [pendingReminderId, setPendingReminderId] = useState<string | null>(
     null,
@@ -34,10 +33,15 @@ export function usePayFlow(today: string) {
     if (reminder.amount == null) return;
     const requestId = ++payRequestRef.current;
     setChecking(true);
-    const res = await getReminderPayOptions(reminder.id, day);
+    const res = await safeAction(() => getReminderPayOptions(reminder.id, day));
     if (requestId !== payRequestRef.current) return;
     setChecking(false);
-    setPayOptions(res.ok ? res.data! : { suggested: [], recent: [] });
+    if (!res.ok || !res.data) {
+      close();
+      toast.error(res.ok ? "Payment options unavailable" : res.error);
+      return;
+    }
+    setPayOptions(res.data);
   }
 
   function start(reminder: RecurringPayment) {
@@ -49,6 +53,8 @@ export function usePayFlow(today: string) {
   }
 
   function close() {
+    payRequestRef.current++;
+    setChecking(false);
     setActiveReminder(null);
     setStep("candidates");
   }
@@ -60,20 +66,16 @@ export function usePayFlow(today: string) {
   }
 
   function openAddExpense() {
-    setStep("form");
+    if (payOptions && !payOptions.debtPayment) setStep("form");
   }
 
   function backToCandidates() {
     setStep("candidates");
   }
 
-  function handleExpenseCreated(transactionId: string) {
-    confirmPaid(transactionId);
-  }
-
   function confirmPaid(linkTransactionId?: string) {
     const reminder = activeReminder;
-    if (!reminder) return;
+    if (!reminder || checking || payOptions?.debtPayment) return;
     const day = payDay;
     setPendingReminderId(reminder.id);
     close();
@@ -99,7 +101,7 @@ export function usePayFlow(today: string) {
 
   function markPaidOnly() {
     const reminder = activeReminder;
-    if (!reminder) return;
+    if (!reminder || checking || payOptions?.debtPayment) return;
     const day = payDay;
     setPendingReminderId(reminder.id);
     close();
@@ -126,6 +128,5 @@ export function usePayFlow(today: string) {
     step,
     openAddExpense,
     backToCandidates,
-    handleExpenseCreated,
   };
 }

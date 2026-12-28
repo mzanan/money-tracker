@@ -20,7 +20,12 @@ import {
 } from "@/lib/data/ledgerWrites";
 import { hasLedgerTransactions } from "@/lib/data/ledgerReads";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
-import { insertReminder, updateReminderById } from "@/lib/data/reminders";
+import { reminderLink } from "@/lib/data/debtReminders";
+import {
+  advanceReminder,
+  insertReminder,
+  updateReminderById,
+} from "@/lib/data/reminders";
 import {
   computeNextDue,
   normalizeInterval,
@@ -123,8 +128,13 @@ export async function createTransaction(
         : feeLines(source, { amount: fee, currency }, occurredOn, scaleOf)),
     ];
     const firstEntry = !(await hasLedgerTransactions(user.id));
-    const repeat = parsed.data.repeat;
+    const { repeat, reminderPayment } = parsed.data;
+    if (reminderPayment && (repeat || parsed.data.kind !== "expense"))
+      return { ok: false, error: "Invalid reminder payment" };
     const id = await scope.transaction(async (txScope) => {
+      const advanced = reminderPayment
+        ? await advanceReminder(txScope, reminderPayment, occurredOn)
+        : null;
       const recurringId = repeat
         ? await insertReminder(txScope, {
             label: repeat.label,
@@ -144,12 +154,12 @@ export async function createTransaction(
             installments_paid: 1,
             source,
           })
-        : null;
+        : (reminderPayment?.id ?? null);
       return postLedgerTransaction(txScope, {
         occurredOn,
         occurredAt: occurredAtOrNow(parsed.data.occurredAt),
         note: parsed.data.note?.trim() || null,
-        comment: null,
+        comment: advanced?.label ?? null,
         tags: normalizeTags(parsed.data.tags),
         recurringId,
         isFixed: null,
@@ -282,7 +292,11 @@ export async function updateTransaction(
         replaceId: movement.id,
         expected: draft,
       });
-      if (draft.recurringId && reminderLabel) {
+      if (
+        draft.recurringId &&
+        reminderLabel &&
+        !(await reminderLink(txScope, draft.recurringId))
+      ) {
         await updateReminderById(txScope, draft.recurringId, {
           label: reminderLabel,
         });

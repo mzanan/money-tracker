@@ -7,6 +7,7 @@ import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import type { ActionResult } from "@/lib/actions/transactions";
 import {
   debtBalances,
+  linkReminder,
   openDebt,
   payDebt,
   setNextDebtDue,
@@ -17,6 +18,7 @@ import { forUser, type UserScope } from "@/lib/db/scope";
 import { userToday } from "@/lib/preferences.server";
 import {
   debtPaymentSchema,
+  debtReminderSchema,
   openDebtSchema,
   nextDebtDueSchema,
 } from "@/lib/schemas/debt";
@@ -50,6 +52,15 @@ export async function createDebt(input: z.input<typeof openDebtSchema>) {
   const parsed = openDebtSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: "Invalid debt" };
   return save(parsed.data.openedOn, (scope) => openDebt(scope, parsed.data));
+}
+
+export async function linkDebtReminder(
+  input: z.input<typeof debtReminderSchema>,
+) {
+  const parsed = debtReminderSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Invalid debt reminder" };
+  return save(null, (scope) => linkReminder(scope, parsed.data));
 }
 
 export async function recordDebtPayment(

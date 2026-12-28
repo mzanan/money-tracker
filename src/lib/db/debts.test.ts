@@ -1,9 +1,21 @@
+import {
+  createTransaction,
+  updateTransaction,
+} from "@/lib/actions/transactions";
+import { recurring_payments } from "./schema";
+import {
+  getReminderPayOptions,
+  markReminderPaid,
+  stopReminder,
+} from "@/lib/actions/reminders";
+import { insertReminder, getReminder } from "@/lib/data/reminders";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import {
+  linkDebtReminder,
   createDebt,
   listDebts,
   recordDebtPayment,
@@ -46,7 +58,7 @@ import { emptyDraft } from "@/lib/ledger/posting";
 import { flowLines } from "@/lib/ledger/builders";
 import { storageScale } from "@/lib/constants/currencies";
 import { periodTotals, scopeBalance } from "@/lib/ledger/scope";
-import type { OpenDebt } from "@/lib/schemas/debt";
+import { debtReminderSchema, type OpenDebt } from "@/lib/schemas/debt";
 import {
   debtBalances,
   openDebt,
@@ -866,6 +878,294 @@ it("remembers the confirmed sheet match across separate imports", async () => {
     });
     expect((await review("second")).state).toBe("duplicate");
     expect(await debtBalances(scope)).toMatchObject([{ balance: 960 }]);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+async function setupLink(scope: UserScope, balance = 1000) {
+  const debtId = await openDebt(scope, opening({ balance }));
+  const reminderId = await insertReminder(scope, {
+    label: "Computer store",
+    amount: 100,
+    currency: "USD",
+    frequency: "MONTHLY",
+    next_due_on: due.on,
+  });
+  return {
+    debtId,
+    reminderId,
+    confirmed: true,
+    currency: "USD",
+    ...due,
+  } as const;
+}
+
+it("routes both views through one posting, including concurrent partial payments", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const link = await setupLink(scope);
+    const { debtId, reminderId } = link;
+    const read = () => getReminder(scope.userId, reminderId);
+    expect((await linkDebtReminder(link)).ok).toBe(true);
+    expect((await linkDebtReminder(link)).ok).toBe(true);
+    const [debt] = await debtBalances(scope);
+    const options = await getReminderPayOptions(reminderId, day);
+    expect(options).toMatchObject({
+      ok: true,
+      data: {
+        debtPayment: { debtId, linkVersion: debt.linkVersion },
+        recent: [],
+        suggested: [],
+      },
+    });
+    expect((await markReminderPaid(reminderId, day)).ok).toBe(false);
+    expect(
+      (await markReminderPaid(reminderId, day, { skipExpense: true })).ok,
+    ).toBe(false);
+    expect((await recordDebtPayment(payment(debtId))).ok).toBe(false);
+    const fromDebt = { ...payment(debtId), linkVersion: debt.linkVersion };
+    if (!options.ok || !options.data?.debtPayment)
+      throw new Error("Missing payment route");
+    const route = options.data.debtPayment;
+    const fromReminder = {
+      ...payment(route.debtId),
+      linkVersion: route.linkVersion,
+    };
+    const results = await Promise.all(
+      [fromDebt, fromReminder].map((x) => recordDebtPayment(x)),
+    );
+    expect(results.filter((x) => x.ok)).toHaveLength(1);
+    const winner = results[0].ok ? 0 : 1;
+    expect(await recordDebtPayment([fromDebt, fromReminder][winner])).toEqual(
+      results[winner],
+    );
+    expect(await read()).toMatchObject({
+      amount: 60,
+      next_due_on: due.on,
+      installments_paid: 0,
+    });
+    const [partial] = await debtBalances(scope);
+    expect(partial).toMatchObject({
+      balance: 960,
+      nextDue: { ...due, amount: 60 },
+    });
+    const rest = { ...payment(debtId, 60), linkVersion: partial.linkVersion };
+    expect((await recordDebtPayment({ ...rest, source: "absent" })).ok).toBe(
+      false,
+    );
+    expect(await read()).toMatchObject({ amount: 60, installments_paid: 0 });
+    expect((await recordDebtPayment({ ...rest, principal: 9999 })).ok).toBe(
+      false,
+    );
+    const settled = await recordDebtPayment(rest);
+    expect(settled.ok).toBe(true);
+    expect(await recordDebtPayment(rest)).toEqual(settled);
+    expect(await read()).toMatchObject({
+      amount: 100,
+      next_due_on: "2027-02-05",
+      installments_paid: 1,
+    });
+    expect(await debtBalances(scope)).toMatchObject([
+      { balance: 900, nextDue: { on: "2027-02-05", amount: 100 } },
+    ]);
+    expect(await scope.selectFrom(ledger_transactions)).toHaveLength(3);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("requires owner confirmation and keeps equal installments independent", async () => {
+  const scope = await tenant();
+  const a = await setupLink(scope, 100);
+  const b = await setupLink(scope);
+  expect((await linkDebtReminder(a)).ok).toBe(false);
+  session.id = scope.userId;
+  try {
+    expect(
+      debtReminderSchema.safeParse({ ...a, confirmed: false }).success,
+    ).toBe(false);
+    expect((await linkDebtReminder({ ...a, amount: 99 })).ok).toBe(false);
+    expect((await linkDebtReminder(a)).ok).toBe(true);
+    expect(
+      (await linkDebtReminder({ ...b, reminderId: a.reminderId })).ok,
+    ).toBe(false);
+    expect(
+      (await linkDebtReminder({ ...a, reminderId: b.reminderId })).ok,
+    ).toBe(false);
+    const debt = (await debtBalances(scope)).find(
+      (row) => row.id === a.debtId,
+    )!;
+    const input = { ...payment(a.debtId, 100), linkVersion: debt.linkVersion };
+    expect((await recordDebtPayment(input)).ok).toBe(true);
+    expect((await recordDebtPayment(input)).ok).toBe(true);
+    expect(await getReminder(scope.userId, a.reminderId)).toMatchObject({
+      active: false,
+      installments_paid: 1,
+    });
+    expect((await markReminderPaid(a.reminderId, day)).ok).toBe(false);
+    expect(await getReminder(scope.userId, b.reminderId)).toMatchObject({
+      amount: 100,
+      installments_paid: 0,
+    });
+    expect((await markReminderPaid(b.reminderId, day)).ok).toBe(true);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("caps the final installment and rejects stale requests after stopping a reminder", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const link = await setupLink(scope, 150);
+    await linkDebtReminder(link);
+    const [first] = await debtBalances(scope);
+    await payDebt(scope, {
+      ...payment(link.debtId, 100),
+      linkVersion: first.linkVersion,
+    });
+    const [second] = await debtBalances(scope);
+    expect(second.nextDue?.amount).toBe(50);
+    expect(await getReminder(scope.userId, link.reminderId)).toMatchObject({
+      amount: 50,
+    });
+    expect((await stopReminder(link.reminderId)).ok).toBe(true);
+    expect(
+      (
+        await recordDebtPayment({
+          ...payment(link.debtId, 50),
+          linkVersion: second.linkVersion,
+        })
+      ).ok,
+    ).toBe(false);
+    expect((await recordDebtPayment(payment(link.debtId, 50))).ok).toBe(true);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("protects a final installment and preserves its full amount after split payments", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const link = await setupLink(scope, 150);
+    await scope.update(recurring_payments, { installments_total: 2 });
+    expect((await linkDebtReminder(link)).ok).toBe(true);
+    const pay = async (principal: number) => {
+      const [debt] = await debtBalances(scope);
+      await payDebt(scope, {
+        ...payment(debt.id, principal),
+        linkVersion: debt.linkVersion,
+      });
+    };
+    await pay(100);
+    for (const skipExpense of [false, true]) {
+      expect(
+        (await markReminderPaid(link.reminderId, day, { skipExpense })).ok,
+      ).toBe(false);
+    }
+    expect(await scope.selectFrom(ledger_transactions)).toHaveLength(2);
+    await pay(20);
+    await pay(30);
+    expect(await getReminder(scope.userId, link.reminderId)).toMatchObject({
+      amount: 50,
+      active: false,
+      installments_paid: 2,
+    });
+    expect((await debtBalances(scope))[0].balance).toBe(0);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("edits an old expense note without modifying a linked reminder or posting a stale calendar expense", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const debtId = await openDebt(scope, opening());
+    const occurredOn = "2026-12-05";
+    const expense = {
+      kind: "expense",
+      amount: 100,
+      currency: "USD",
+      note: "Store",
+      occurredOn,
+    } as const;
+    const txn = await createTransaction({
+      ...expense,
+      repeat: { frequency: "MONTHLY", label: "Store" },
+    });
+    if (!txn.ok || !txn.data) throw new Error("Could not create expense");
+    const [row] = await scope.selectFrom(recurring_payments);
+    expect(
+      (
+        await linkDebtReminder({
+          debtId,
+          reminderId: row.id,
+          confirmed: true,
+          currency: "USD",
+          ...due,
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await updateTransaction({
+          id: txn.data.id,
+          occurredOn,
+          note: "December",
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (await getLedgerRecordsBetween(scope, occurredOn, occurredOn))[0].draft
+        .note,
+    ).toBe("December");
+    expect(
+      (await createTransaction({ ...expense, reminderPayment: row })).ok,
+    ).toBe(false);
+    expect(
+      (await markReminderPaid(row.id, day, { linkTransactionId: txn.data.id }))
+        .ok,
+    ).toBe(false);
+    expect(await scope.selectFrom(ledger_transactions)).toHaveLength(2);
+    expect(await getReminder(scope.userId, row.id)).toEqual(row);
+    expect((await debtBalances(scope))[0].reminderId).toBe(row.id);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
+it("posts a normal calendar expense and advances once, even with a stale second submission", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const link = await setupLink(scope);
+    const [row] = await scope.selectFrom(recurring_payments);
+    const input = {
+      kind: "expense",
+      amount: 100,
+      currency: "USD",
+      occurredOn: day,
+      note: "Edited",
+      reminderPayment: row,
+    } as const;
+    const results = await Promise.all([
+      createTransaction(input),
+      createTransaction(input),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(await getReminder(scope.userId, link.reminderId)).toMatchObject({
+      installments_paid: 1,
+    });
+    expect(
+      await scope.selectFrom(
+        ledger_transactions,
+        eq(ledger_transactions.recurring_id, row.id),
+      ),
+    ).toMatchObject([{ note: "Edited", comment: row.label }]);
   } finally {
     session.id = "debt-owner";
   }

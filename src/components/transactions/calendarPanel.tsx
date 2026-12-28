@@ -14,6 +14,7 @@ import type { RecurringPayment } from "@/types/db";
 
 import { DaySection } from "./daySection";
 import { PayCandidatesPanel } from "./payCandidatesPanel";
+import { PayDebtPanel } from "./payDebtPanel";
 import { PayExpensePanel } from "./payExpensePanel";
 import { useCalendarPanel } from "./useCalendarPanel";
 
@@ -68,10 +69,23 @@ export function CalendarPanel({
     <>
       {payFlow.activeReminder ? (
         <Surface className="grid min-w-0 gap-4">
-          {payFlow.step === "form" && payFlow.activeReminder.amount != null ? (
+          {payFlow.payOptions?.debtPayment ? (
+            <PayDebtPanel
+              payment={payFlow.payOptions.debtPayment}
+              reminder={payFlow.activeReminder}
+              day={payFlow.payDay}
+              close={payFlow.close}
+            />
+          ) : payFlow.step === "form" &&
+            payFlow.activeReminder.amount != null ? (
             <PayExpensePanel
               reminderLabel={payFlow.activeReminder.label}
               seed={{
+                reminderPayment: {
+                  id: payFlow.activeReminder.id,
+                  updated_at: payFlow.activeReminder.updated_at,
+                  installments_paid: payFlow.activeReminder.installments_paid,
+                },
                 kind: "expense",
                 amount: payFlow.activeReminder.amount,
                 currency: payFlow.activeReminder.currency ?? "USD",
@@ -83,7 +97,7 @@ export function CalendarPanel({
                 externalId: null,
               }}
               onBack={payFlow.backToCandidates}
-              onCreated={payFlow.handleExpenseCreated}
+              onCreated={payFlow.close}
             />
           ) : (
             <PayCandidatesPanel

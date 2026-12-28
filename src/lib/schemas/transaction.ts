@@ -41,6 +41,13 @@ export const createTransactionSchema = transactionFieldsSchema.extend({
     .positive("Fee must be greater than 0")
     .optional(),
   repeat: reminderRepeatSchema.optional(),
+  reminderPayment: z
+    .object({
+      id: z.uuid(),
+      updated_at: z.string(),
+      installments_paid: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;

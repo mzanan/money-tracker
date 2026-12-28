@@ -29,6 +29,7 @@ export const openDebtSchema = z.strictObject({
 export const debtPaymentSchema = z.strictObject({
   requestId: uuid,
   debtId: uuid,
+  linkVersion: uuid.optional(),
   replacesEntryId: uuid.optional(),
   currency,
   principal: z.number().positive(),
@@ -46,3 +47,14 @@ export const nextDebtDueSchema = z.strictObject({
 export type NextDebtDue = z.output<typeof nextDebtDueSchema>;
 export type OpenDebt = z.output<typeof openDebtSchema>;
 export type DebtPayment = z.output<typeof debtPaymentSchema>;
+
+export const debtReminderSchema = z.strictObject({
+  debtId: uuid,
+  reminderId: uuid,
+  confirmed: z.literal(true),
+  on: date,
+  currency,
+  amount: z.number().positive(),
+});
+
+export type DebtReminder = z.output<typeof debtReminderSchema>;

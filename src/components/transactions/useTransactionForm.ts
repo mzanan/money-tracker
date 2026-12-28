@@ -48,6 +48,7 @@ export interface TransactionSeed {
   timeLocked?: boolean;
   transferGroup: string | null;
   externalId: string | null;
+  reminderPayment?: import("@/lib/schemas/transaction").CreateTransactionInput["reminderPayment"];
 }
 
 export interface EditActions {
@@ -213,6 +214,7 @@ export function useTransactionForm({
     run<{ id: string } | undefined>(
       () =>
         createTransaction({
+          reminderPayment: seed.reminderPayment,
           kind,
           amount: parsed.amount,
           currency,

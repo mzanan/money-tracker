@@ -1,5 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 
+import { applyLinkedPayment, confirmLink, debtLinks } from "./debtReminders";
+import type { DebtReminder } from "@/lib/schemas/debt";
 import { ActionError } from "@/lib/actionError";
 import {
   accountAccepts,
@@ -72,13 +74,44 @@ export async function debtBalances(scope: UserScope) {
   const scaleOf = await getScaleOf();
   const rows = await debtRows(scope);
   const dates = Map.groupBy(await dueRows(scope), (item) => item.account_id);
+  const links = new Map(
+    (await debtLinks(scope)).map((link) => [link.account_id, link]),
+  );
   return rows
-    .map((row) => debtSummary(row, dates.get(row.id) ?? [], scaleOf))
+    .map((row) => {
+      const link = links.get(row.id);
+      return {
+        ...debtSummary(row, dates.get(row.id) ?? [], scaleOf),
+        reminderId: link?.reminder_id,
+        linkVersion: link?.version,
+      };
+    })
     .sort(
       (a, b) =>
         (a.nextDue?.on ?? "z").localeCompare(b.nextDue?.on ?? "z") ||
         a.id.localeCompare(b.id),
     );
+}
+
+export async function linkReminder(scope: UserScope, input: DebtReminder) {
+  const scaleOf = await getScaleOf();
+  return scope.atomic(async (tx) => {
+    const [row] = await debtRows(tx, input.debtId);
+    const dates = await dueRows(tx, input.debtId);
+    const last = dates.at(-1);
+    const due = row && debtSummary(row, dates, scaleOf).nextDue;
+    if (
+      !row ||
+      row.currency !== input.currency ||
+      due?.on !== input.on ||
+      due.amount !== input.amount ||
+      last?.due_on !== input.on ||
+      !last.amount_minor
+    ) {
+      throw new ActionError("Debt installment changed, reload and retry");
+    }
+    return confirmLink(tx, input, last.amount_minor);
+  });
 }
 
 export async function openDebt(scope: UserScope, input: OpenDebt) {
@@ -166,7 +199,8 @@ async function checkSource(
 
 export async function payDebt(scope: UserScope, input: DebtPayment) {
   const { debtId, occurredOn, source, currency } = input;
-  const amount = debtMinor(input.principal, currency, await getScaleOf());
+  const scaleOf = await getScaleOf();
+  const amount = debtMinor(input.principal, currency, scaleOf);
   if (!amount) throw new ActionError("Payment must be positive");
   return scope.atomic(async (tx) => {
     const [row] = await debtRows(tx, debtId);
@@ -179,6 +213,8 @@ export async function payDebt(scope: UserScope, input: DebtPayment) {
       refs,
       and(eq(refs.origin, ref.origin), eq(refs.external_id, ref.externalId)),
     );
+    const [link] = await debtLinks(tx, debtId);
+    const balance = row.known ? -Number(row.net) : null;
     let previous = 0;
     let previousAssetId: string | undefined;
     if (existing) {
@@ -189,6 +225,7 @@ export async function payDebt(scope: UserScope, input: DebtPayment) {
       if (await sameEntries(tx, entries, draft.lines)) {
         return existing.transaction_id;
       }
+      if (link) throw new ActionError("Cannot revise a linked installment");
       if (!input.replacesEntryId)
         throw new ActionError("Payment request already used");
       const prior = entries.find(
@@ -203,12 +240,36 @@ export async function payDebt(scope: UserScope, input: DebtPayment) {
     } else if (input.replacesEntryId) {
       throw new ActionError("Payment not found");
     } else {
-      draft.lines[1].debtDueOn = (await dueRows(tx, debtId)).at(-1)?.due_on;
+      if (input.linkVersion !== link?.version)
+        throw new ActionError("Payment changed, reload and retry");
     }
-    if (row.known && amount - previous > -Number(row.net)) {
+    if (balance !== null && amount - previous > balance) {
       throw new ActionError("Payment exceeds the outstanding balance");
     }
     await checkSource(tx, source, currency, previousAssetId);
+    if (!existing) {
+      const dates = await dueRows(tx, debtId);
+      draft.lines[1].debtDueOn = dates.at(-1)?.due_on;
+      if (link) {
+        const due = pendingDue(dates);
+        const scheduled = dates.at(-1)?.amount_minor;
+        if (!scheduled || !due?.minor || due.on !== draft.lines[1].debtDueOn)
+          throw new ActionError("No linked installment due");
+        await applyLinkedPayment(
+          tx,
+          link,
+          {
+            scheduled,
+            on: due.on,
+            minor: Math.min(due.minor, balance ?? due.minor),
+          },
+          amount,
+          balance === null ? null : balance - amount,
+          occurredOn,
+          scaleOf(currency),
+        );
+      }
+    }
     return postLedgerTransaction(tx, draft, {
       replaceId: existing?.transaction_id,
       debtEntryId: input.replacesEntryId,
