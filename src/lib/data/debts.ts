@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 
 import { applyLinkedPayment, confirmLink, debtLinks } from "./debtReminders";
 import type { DebtReminder } from "@/lib/schemas/debt";
@@ -74,6 +74,20 @@ export async function debtBalances(scope: UserScope) {
   const scaleOf = await getScaleOf();
   const rows = await debtRows(scope);
   const dates = Map.groupBy(await dueRows(scope), (item) => item.account_id);
+  const payments = await scope
+    .select({
+      accountId: entry.account_id,
+      id: entry.id,
+      on: entry.occurred_on,
+      minor: entry.amount,
+    })
+    .from(debt)
+    .innerJoin(
+      entry,
+      and(eq(entry.account_id, debt.account_id), gt(entry.amount, 0)),
+    )
+    .orderBy(desc(entry.occurred_on), desc(entry.id));
+  const history = Map.groupBy(payments, (item) => item.accountId);
   const links = new Map(
     (await debtLinks(scope)).map((link) => [link.account_id, link]),
   );
@@ -81,7 +95,12 @@ export async function debtBalances(scope: UserScope) {
     .map((row) => {
       const link = links.get(row.id);
       return {
-        ...debtSummary(row, dates.get(row.id) ?? [], scaleOf),
+        ...debtSummary(
+          row,
+          dates.get(row.id) ?? [],
+          scaleOf,
+          history.get(row.id) ?? [],
+        ),
         reminderId: link?.reminder_id,
         linkVersion: link?.version,
       };
@@ -99,7 +118,7 @@ export async function linkReminder(scope: UserScope, input: DebtReminder) {
     const [row] = await debtRows(tx, input.debtId);
     const dates = await dueRows(tx, input.debtId);
     const last = dates.at(-1);
-    const due = row && debtSummary(row, dates, scaleOf).nextDue;
+    const due = row && debtSummary(row, dates, scaleOf, []).nextDue;
     if (
       !row ||
       row.currency !== input.currency ||

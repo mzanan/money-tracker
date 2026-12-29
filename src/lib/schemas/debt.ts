@@ -57,4 +57,9 @@ export const debtReminderSchema = z.strictObject({
   amount: z.number().positive(),
 });
 
+export const unlinkReminderSchema = debtReminderSchema
+  .pick({ debtId: true, reminderId: true, confirmed: true })
+  .extend({ linkVersion: uuid });
+
+export type UnlinkReminder = z.output<typeof unlinkReminderSchema>;
 export type DebtReminder = z.output<typeof debtReminderSchema>;

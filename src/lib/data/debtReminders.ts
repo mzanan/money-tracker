@@ -8,7 +8,7 @@ import {
 import type { UserScope } from "@/lib/db/scope";
 import { fromMinor } from "@/lib/ledger/amounts";
 import { computeNextDue } from "@/lib/reminders";
-import type { DebtReminder } from "@/lib/schemas/debt";
+import type { DebtReminder, UnlinkReminder } from "@/lib/schemas/debt";
 
 export async function debtLinks(scope: UserScope, debtId?: string) {
   if (!(await scope.hasDebtReminders())) return [];
@@ -61,6 +61,16 @@ export async function confirmLink(
     installment_minor: installment,
   });
   return debtId;
+}
+
+export async function unlinkReminder(scope: UserScope, input: UnlinkReminder) {
+  return scope.atomic(async (tx) => {
+    const link = await reminderLink(tx, input.reminderId);
+    if (link?.account_id !== input.debtId || link.version !== input.linkVersion)
+      throw new ActionError("Debt link changed, reload and retry");
+    await tx.delete(links, eq(links.account_id, input.debtId));
+    return input.debtId;
+  });
 }
 
 export async function applyLinkedPayment(

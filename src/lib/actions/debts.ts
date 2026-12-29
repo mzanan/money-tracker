@@ -12,6 +12,7 @@ import {
   payDebt,
   setNextDebtDue,
 } from "@/lib/data/debts";
+import { unlinkReminder } from "@/lib/data/debtReminders";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { getUserTimezone } from "@/lib/data/userSettings";
 import { forUser, type UserScope } from "@/lib/db/scope";
@@ -19,6 +20,7 @@ import { userToday } from "@/lib/preferences.server";
 import {
   debtPaymentSchema,
   debtReminderSchema,
+  unlinkReminderSchema,
   openDebtSchema,
   nextDebtDueSchema,
 } from "@/lib/schemas/debt";
@@ -61,6 +63,15 @@ export async function linkDebtReminder(
   if (!parsed.success)
     return { ok: false as const, error: "Invalid debt reminder" };
   return save(null, (scope) => linkReminder(scope, parsed.data));
+}
+
+export async function unlinkDebtReminder(
+  input: z.input<typeof unlinkReminderSchema>,
+) {
+  const parsed = unlinkReminderSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Invalid debt reminder" };
+  return save(null, (scope) => unlinkReminder(scope, parsed.data));
 }
 
 export async function recordDebtPayment(

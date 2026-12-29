@@ -19,9 +19,17 @@ it("catches up old shortfalls first and never carries an earlier surplus into a 
 
 it("never asks for more than the remaining principal after a correction", () => {
   const summary = debtSummary(
-    { id: "id", creditor: "Store", currency: "USD", known: true, net: "-5000" },
+    {
+      id: "id",
+      creditor: "Store",
+      currency: "USD",
+      known: true,
+      net: "-5000",
+      paid: "15000",
+    },
     [installment("01", "15000"), installment("02", "0")],
     storageScale,
+    [{ id: "a", on: "2027-01-01", minor: 15000 }],
   );
   expect(summary.nextDue).toEqual({ on: "2027-02-05", amount: 50 });
 });

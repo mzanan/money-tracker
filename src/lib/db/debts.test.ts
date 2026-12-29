@@ -16,6 +16,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import {
   linkDebtReminder,
+  unlinkDebtReminder,
   createDebt,
   listDebts,
   recordDebtPayment,
@@ -166,7 +167,16 @@ it("books one partial payment and updates both balances exactly once", async () 
   });
   expect(await listDebts()).toMatchObject({
     ok: true,
-    data: [{ id, balance: 960, nextDue: { ...due, amount: 60 } }],
+    data: [
+      {
+        id,
+        balance: 960,
+        starting: 1000,
+        paid: 40,
+        history: [{ on: day, amount: 40 }],
+        nextDue: { ...due, amount: 60 },
+      },
+    ],
   });
   const records = await getLedgerRecordsBetween(scope, day, day);
   const movements = records.map((r) => r.movement);
@@ -190,7 +200,14 @@ it("keeps a missing opening unknown after payment and explicit zero settled", as
   await payDebt(scope, payment(unknown));
   await expect(payDebt(scope, payment(zero))).rejects.toThrow(/exceeds/);
   expect(await debtBalances(scope)).toMatchObject([
-    { id: unknown, balance: null, nextDue: { ...due, amount: 60 } },
+    {
+      id: unknown,
+      balance: null,
+      starting: null,
+      paid: 40,
+      history: [{ amount: 40 }],
+      nextDue: { ...due, amount: 60 },
+    },
     { id: zero, balance: 0, nextDue: null },
   ]);
   expect(await scope.selectFrom(ledger_transactions)).toHaveLength(1);
@@ -900,6 +917,61 @@ async function setupLink(scope: UserScope, balance = 1000) {
     ...due,
   } as const;
 }
+
+it("unlinks only the confirmed current pair and preserves partial payments", async () => {
+  const scope = await tenant();
+  const other = await tenant();
+  session.id = scope.userId;
+  try {
+    const link = await setupLink(scope);
+    const { debtId, reminderId, confirmed } = link;
+    expect((await linkDebtReminder(link)).ok).toBe(true);
+    const [before] = await debtBalances(scope);
+    const request = {
+      debtId,
+      reminderId,
+      confirmed,
+      linkVersion: before.linkVersion!,
+    };
+    session.id = other.userId;
+    expect((await unlinkDebtReminder(request)).ok).toBe(false);
+    session.id = scope.userId;
+    expect(
+      (await unlinkDebtReminder({ ...request, debtId: crypto.randomUUID() }))
+        .ok,
+    ).toBe(false);
+    expect(
+      (
+        await recordDebtPayment({
+          ...payment(debtId),
+          linkVersion: request.linkVersion,
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await unlinkDebtReminder(request)).ok).toBe(false);
+    const [partial] = await debtBalances(scope);
+    const bill = await getReminder(scope.userId, reminderId);
+    const current = { ...request, linkVersion: partial.linkVersion! };
+    expect((await unlinkDebtReminder(current)).ok).toBe(true);
+    expect(await debtBalances(scope)).toEqual([
+      { ...partial, reminderId: undefined, linkVersion: undefined },
+    ]);
+    expect(await getReminder(scope.userId, reminderId)).toEqual(bill);
+    expect(
+      (
+        await recordDebtPayment({
+          ...payment(debtId),
+          linkVersion: current.linkVersion,
+        })
+      ).ok,
+    ).toBe(false);
+    expect((await linkDebtReminder({ ...link, amount: 60 })).ok).toBe(true);
+    expect((await unlinkDebtReminder(current)).ok).toBe(false);
+    expect((await debtBalances(scope))[0].reminderId).toBe(reminderId);
+  } finally {
+    session.id = "debt-owner";
+  }
+});
 
 it("routes both views through one posting, including concurrent partial payments", async () => {
   const scope = await tenant();
