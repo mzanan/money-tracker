@@ -5,10 +5,10 @@ import {
   parseISO,
 } from "date-fns";
 
-import { roundForDisplay } from "@/lib/currency";
+import { roundForDisplay, roundToScale } from "@/lib/currency";
 import { monthBounds } from "@/lib/dates";
 import { matchesReminder } from "@/lib/fixedExpenses";
-import { computeNextDue } from "@/lib/reminders";
+import { computeNextDue, hasPendingInstallments } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
@@ -41,6 +41,54 @@ export type PaymentRow = Pick<
   RecurringPayment,
   "id" | "label" | "next_due_on" | "amount" | "currency"
 >;
+function installmentDates(
+  debt: DashboardDebt,
+  reminder: RecurringPayment | undefined,
+  start: string,
+  end: string,
+): PaymentRow[] {
+  const { balance, currency, nextDue, installmentAmount } = debt;
+  if (balance === 0 || !nextDue) return [];
+  const first = {
+    id: "debt:" + debt.id,
+    label: debt.creditor,
+    next_due_on: nextDue.on,
+    amount: nextDue.amount,
+    currency,
+  };
+  const rows: PaymentRow[] = [first];
+  if (
+    reminder?.frequency !== "WEEKLY" ||
+    !hasPendingInstallments(reminder) ||
+    !installmentAmount ||
+    nextDue.amount === null
+  )
+    return rows;
+  const due = parseISO(nextDue.on);
+  for (const row of monthDates(
+    { ...reminder, next_due_on: nextDue.on },
+    start,
+    end,
+  )) {
+    if (row.next_due_on === nextDue.on) continue;
+    const week = differenceInCalendarDays(parseISO(row.next_due_on), due) / 7;
+    const remaining =
+      balance === null
+        ? installmentAmount
+        : roundToScale(
+            balance - nextDue.amount - (week - 1) * installmentAmount,
+            currency,
+          );
+    if (remaining <= 0) break;
+    rows.push({
+      ...first,
+      next_due_on: row.next_due_on,
+      amount: Math.min(remaining, installmentAmount),
+    });
+  }
+  return rows;
+}
+
 function byDueDate(a: PaymentRow, b: PaymentRow) {
   return a.next_due_on.localeCompare(b.next_due_on);
 }
@@ -85,27 +133,17 @@ export function dashboardPayments(
   const month = today.slice(0, 7);
   const [start, end] = monthBounds(month);
   const linked = new Set(debts?.map((d) => d.reminderId).filter(Boolean));
-  const installments: PaymentRow[] = (debts ?? []).flatMap((d) =>
-    d.balance !== 0 && d.nextDue
-      ? [
-          {
-            id: "debt:" + d.id,
-            label: d.creditor,
-            next_due_on: d.nextDue.on,
-            amount: d.nextDue.amount,
-            currency: d.currency,
-          },
-        ]
-      : [],
+  const schedules = new Map(reminders.map((r) => [r.id, r]));
+  const installments = (debts ?? []).flatMap((debt) =>
+    installmentDates(
+      debt,
+      debt.reminderId ? schedules.get(debt.reminderId) : undefined,
+      start,
+      end,
+    ),
   );
   const active = reminders
-    .filter((r) => !linked.has(r.id))
-    .filter(
-      (r) =>
-        r.active &&
-        (r.installments_total == null ||
-          r.installments_paid < r.installments_total),
-    )
+    .filter((r) => !linked.has(r.id) && hasPendingInstallments(r))
     .sort(byDueDate);
   const later = [...active, ...installments]
     .filter((r) => r.next_due_on > end)

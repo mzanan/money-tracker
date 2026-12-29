@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/schema";
 import type { UserScope } from "@/lib/db/scope";
 import { fromMinor } from "@/lib/ledger/amounts";
-import { computeNextDue } from "@/lib/reminders";
+import { computeNextDue, hasPendingInstallments } from "@/lib/reminders";
 import type { DebtReminder, UnlinkReminder } from "@/lib/schemas/debt";
 
 export async function debtLinks(scope: UserScope, debtId?: string) {
@@ -48,7 +48,8 @@ export async function confirmLink(
   }
   const [row] = await tx.selectFrom(reminders, eq(reminders.id, reminderId));
   if (
-    !row?.active ||
+    !row ||
+    !hasPendingInstallments(row) ||
     row.currency !== currency ||
     row.next_due_on !== on ||
     row.amount !== amount
@@ -85,7 +86,8 @@ export async function applyLinkedPayment(
   const where = eq(reminders.id, link.reminder_id);
   const [row] = await tx.selectFrom(reminders, where);
   if (
-    !row?.active ||
+    !row ||
+    !hasPendingInstallments(row) ||
     row.next_due_on !== due.on ||
     row.amount !== fromMinor(due.minor, scale)
   ) {

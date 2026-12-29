@@ -2,6 +2,7 @@ import { and, desc, eq, gt, sql } from "drizzle-orm";
 
 import { applyLinkedPayment, confirmLink, debtLinks } from "./debtReminders";
 import type { DebtReminder } from "@/lib/schemas/debt";
+import { fromMinor } from "@/lib/ledger/amounts";
 import { ActionError } from "@/lib/actionError";
 import {
   accountAccepts,
@@ -103,6 +104,8 @@ export async function debtBalances(scope: UserScope) {
         ),
         reminderId: link?.reminder_id,
         linkVersion: link?.version,
+        installmentAmount:
+          link && fromMinor(link.installment_minor, scaleOf(row.currency)),
       };
     })
     .sort(

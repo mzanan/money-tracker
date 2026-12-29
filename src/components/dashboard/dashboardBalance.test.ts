@@ -104,6 +104,7 @@ it("keeps a separate-payment decision specific to the debt and reminder", () => 
       { ...match, id: "second" },
       { ...match, id: "taken" },
       { ...match, id: "inactive", active: false },
+      { ...match, id: "complete", installments_paid: 1, installments_total: 1 },
       { ...match, id: "eur", currency: "EUR" },
       { ...match, id: "amount", amount: 99 },
       { ...match, id: "date", next_due_on: today },

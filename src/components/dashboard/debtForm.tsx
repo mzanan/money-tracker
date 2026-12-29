@@ -130,10 +130,7 @@ export function DebtForm(props: DebtFormProps) {
         size="xl"
         type="submit"
         disabled={
-          f.busy ||
-          (mode === "pay" &&
-            (!f.sources.length ||
-              (debt.balance !== null && Number(f.amount) > debt.balance)))
+          f.busy || (mode === "pay" && (!f.sources.length || f.exceeds))
         }
       >
         {f.busy ? "Saving…" : mode === "pay" ? "Save payment" : title}

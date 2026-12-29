@@ -1,10 +1,23 @@
+import { hasPendingInstallments } from "@/lib/reminders";
+import { roundToScale } from "@/lib/currency";
 import type { RecurringPayment } from "@/types/db";
 import type { debtSummary } from "./debts";
 
 export type DashboardDebt = ReturnType<typeof debtSummary> & {
   reminderId?: string;
   linkVersion?: string;
+  installmentAmount?: number;
 };
+
+export function debtPaymentPreview(debt: DashboardDebt, paid: number) {
+  const { balance, currency } = debt;
+  const exceeds = balance !== null && paid > balance;
+  const remaining =
+    balance === null || exceeds || !(paid > 0)
+      ? null
+      : roundToScale(balance - paid, currency);
+  return { exceeds, remaining };
+}
 
 export function summarizeDebts(debts: DashboardDebt[]) {
   const active = debts.filter((debt) => debt.balance !== 0);
@@ -44,7 +57,7 @@ export function matchingReminders(
     if (debt.reminderId || due?.amount == null) continue;
     const rows = reminders.filter(
       (r) =>
-        r.active &&
+        hasPendingInstallments(r) &&
         !linked.has(r.id) &&
         r.currency === debt.currency &&
         r.amount === due.amount &&

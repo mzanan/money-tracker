@@ -760,3 +760,67 @@ describe("Dashboard commitments", () => {
     expect(partial.payments.left).toBe(4575);
   });
 });
+
+describe("Linked weekly installments", () => {
+  function forecast(
+    balance: number | null,
+    amount: number,
+    count = 4,
+    start = "2026-12-04",
+  ) {
+    const reminder = {
+      ...rent,
+      frequency: "WEEKLY" as const,
+      installments_total: count,
+      amount,
+      next_due_on: start,
+    };
+    const debt = {
+      id: "weekly",
+      creditor: "Bank",
+      reminderId: reminder.id,
+      installmentAmount: 100,
+      currency: "USD",
+      starting: 400,
+      balance,
+      paid: 100 - amount,
+      history: [],
+      nextDue: { on: start, amount },
+    };
+    return dashboardBalance(
+      [entry("equity", 250, "bank", "USD", "2026-12-01")],
+      [reminder],
+      "USD",
+      {},
+      "2026-12-01",
+      new Set(),
+      [debt],
+    ).payments;
+  }
+
+  it("keeps the full schedule after linking and a partial payment", () => {
+    expect(forecast(400, 100)).toMatchObject({
+      total: 400,
+      left: -150,
+      firstShortOn: "2026-12-18",
+      pending: [4, 11, 18, 25].map((day) => ({
+        next_due_on: "2026-12-" + String(day).padStart(2, "0"),
+      })),
+    });
+    expect(forecast(360, 60).pending.map((row) => row.amount)).toEqual([
+      60, 100, 100, 100,
+    ]);
+    expect(forecast(360, 60).total).toBe(360);
+  });
+
+  it("caps future weeks at the principal, installment count and month boundary", () => {
+    expect(forecast(185, 60).pending.map((row) => row.amount)).toEqual([
+      60, 100, 25,
+    ]);
+    expect(forecast(null, 60, 2).total).toBe(160);
+    expect(forecast(400, 100, 4, "2026-12-25").total).toBe(100);
+    const overdue = forecast(260, 60, 4, "2026-11-27");
+    expect(overdue.earlier).toHaveLength(1);
+    expect(overdue.total).toBe(200);
+  });
+});

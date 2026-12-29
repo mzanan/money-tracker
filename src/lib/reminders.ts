@@ -12,6 +12,19 @@ export const FREQUENCY_OPTIONS: {
   { value: "CUSTOM_MONTHS", label: "Every N months" },
 ];
 
+export function hasPendingInstallments(
+  reminder: Pick<
+    RecurringPayment,
+    "active" | "installments_total" | "installments_paid"
+  >,
+) {
+  return (
+    reminder.active &&
+    (reminder.installments_total == null ||
+      reminder.installments_paid < reminder.installments_total)
+  );
+}
+
 export function normalizeInterval(
   frequency: string,
   intervalMonths?: number | null,

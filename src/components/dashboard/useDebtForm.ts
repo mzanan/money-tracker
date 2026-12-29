@@ -17,7 +17,10 @@ import {
   resolveSourceLabel,
   tabSourcesFrom,
 } from "@/lib/constants/sources";
-import type { DashboardDebt } from "@/lib/ledger/dashboardDebts";
+import {
+  debtPaymentPreview,
+  type DashboardDebt,
+} from "@/lib/ledger/dashboardDebts";
 export type DebtFormProps = { today: string; onSaved?: () => void } & (
   | { mode: "add"; debt?: undefined }
   | { mode: "pay" | "due"; debt: DashboardDebt }
@@ -51,6 +54,8 @@ export function useDebtForm({ mode, debt, today, onSaved }: DebtFormProps) {
     )
     .map((value) => ({ value, label: resolveSourceLabel(value, labels) }));
   const source = sources.length === 1 ? sources[0].value : selected;
+  const exceeds =
+    mode === "pay" && debtPaymentPreview(debt, Number(amount)).exceeds;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -63,12 +68,7 @@ export function useDebtForm({ mode, debt, today, onSaved }: DebtFormProps) {
     if (due && !date) return setError("Set a due date for this amount.");
     if (due && !(Number(due) > 0))
       return setError("Enter a positive payment amount.");
-    if (
-      mode === "pay" &&
-      debt.balance !== null &&
-      Number(amount) > debt.balance
-    )
-      return;
+    if (exceeds) return;
     if (mode === "pay" && !source) return setError("Choose a payment account.");
     if (mode === "pay" && date > today)
       return setError("Payment date cannot be in the future.");
@@ -125,6 +125,7 @@ export function useDebtForm({ mode, debt, today, onSaved }: DebtFormProps) {
   }
   return {
     currency,
+    exceeds,
     setCurrency,
     source,
     setSource,

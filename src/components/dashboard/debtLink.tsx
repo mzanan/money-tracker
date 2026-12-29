@@ -38,7 +38,7 @@ export function DebtLink({
                     confirmed: true,
                   }),
                 {
-                  confirm: `Unlink the reminder from “${dashboardLabel(debt.creditor, hideAmounts)}”? The reminder and installment will count separately. Past payments won’t change.`,
+                  confirm: `Unlink the reminder from “${dashboardLabel(debt.creditor, hideAmounts)}”? The reminder and installment will count separately. Future reminders will keep the current amount until you edit it in Calendar. Past payments won’t change.`,
                   success: "Reminder unlinked",
                   onSuccess: () =>
                     setSeparate(pairKey(debt.id, reminderId), true),

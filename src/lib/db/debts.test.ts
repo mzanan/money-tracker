@@ -918,6 +918,35 @@ async function setupLink(scope: UserScope, balance = 1000) {
   } as const;
 }
 
+it("rejects a completed reminder even when it is still active", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const debtId = await openDebt(scope, opening({ balance: 1000 }));
+    const reminderId = await insertReminder(scope, {
+      label: "Already paid",
+      amount: 100,
+      currency: "USD",
+      frequency: "MONTHLY",
+      next_due_on: due.on,
+      active: true,
+      installments_total: 1,
+      installments_paid: 1,
+    });
+    const result = await linkDebtReminder({
+      debtId,
+      reminderId,
+      confirmed: true,
+      currency: "USD",
+      ...due,
+    });
+    expect(result.ok).toBe(false);
+    expect((await debtBalances(scope))[0].reminderId).toBeUndefined();
+  } finally {
+    session.id = "debt-owner";
+  }
+});
+
 it("unlinks only the confirmed current pair and preserves partial payments", async () => {
   const scope = await tenant();
   const other = await tenant();
@@ -950,11 +979,17 @@ it("unlinks only the confirmed current pair and preserves partial payments", asy
     ).toBe(true);
     expect((await unlinkDebtReminder(request)).ok).toBe(false);
     const [partial] = await debtBalances(scope);
+    expect(partial.installmentAmount).toBe(100);
     const bill = await getReminder(scope.userId, reminderId);
     const current = { ...request, linkVersion: partial.linkVersion! };
     expect((await unlinkDebtReminder(current)).ok).toBe(true);
     expect(await debtBalances(scope)).toEqual([
-      { ...partial, reminderId: undefined, linkVersion: undefined },
+      {
+        ...partial,
+        reminderId: undefined,
+        linkVersion: undefined,
+        installmentAmount: undefined,
+      },
     ]);
     expect(await getReminder(scope.userId, reminderId)).toEqual(bill);
     expect(
