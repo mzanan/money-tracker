@@ -1,5 +1,6 @@
 "use client";
 
+import type { DashboardFund } from "@/lib/ledger/emergencyFund";
 import type { DashboardDebt } from "@/lib/ledger/dashboardDebts";
 import { useRef } from "react";
 
@@ -30,6 +31,8 @@ import { DashboardMonth } from "./dashboardMonth";
 import { useDashboardView } from "./useDashboardView";
 
 interface Props {
+  sources: string[];
+  fund?: DashboardFund | null;
   debts?: DashboardDebt[] | null;
   yearMonth: string;
   movements: Movement[];
@@ -60,7 +63,9 @@ export function DashboardView(props: Props) {
         v.balance.hasEntries ||
         props.reminders.length > 0) && (
         <DashboardBalance
+          fund={props.fund}
           reminders={props.reminders}
+          sources={props.sources}
           balance={v.balance}
           debts={props.debts}
         />

@@ -1,3 +1,4 @@
+import { emergencyFund } from "./emergencyFund";
 import { describe, expect, it } from "vitest";
 
 import { ALL_SOURCES } from "@/lib/constants/sources";
@@ -721,7 +722,14 @@ describe("Dashboard commitments", () => {
     paid: 0,
     nextDue: { on: rent.next_due_on, amount: 425 },
   };
-  const evaluate = (reminderId?: string) =>
+  const fund = emergencyFund(
+    [{ source: "bank", currency: "USD", target: 200000, balance: 500000 }],
+    null,
+    { movements: [], ratesByDate: {} },
+    "USD",
+    today,
+  );
+  const evaluate = (reminderId?: string, reserve: typeof fund | null = fund) =>
     dashboardBalance(
       [entry("equity", 5000)],
       [rent],
@@ -730,15 +738,31 @@ describe("Dashboard commitments", () => {
       today,
       new Set(),
       [{ ...loan, reminderId }],
+      reserve,
     );
-  it("keeps equal unlinked bills distinct", () => {
+  it("keeps the full balance without any reserves", () => {
+    const empty = emergencyFund(
+      [],
+      null,
+      { movements: [], ratesByDate: {} },
+      "USD",
+      today,
+    );
+    expect(evaluate(undefined, empty)).toMatchObject({
+      total: 5000,
+      payments: { left: 4150 },
+    });
+    expect(evaluate("rent", empty).payments.left).toBe(4575);
+  });
+  it("reserves only the funded amount and keeps equal unlinked bills distinct", () => {
     const { total, payments } = evaluate();
-    expect(total).toBe(5000);
+    expect(total).toBe(3000);
     expect(payments.pending).toHaveLength(2);
-    expect(payments.left).toBe(4150);
+    expect(payments.left).toBe(2150);
+    expect(evaluate(undefined, { ...fund, funded: 1500 }).total).toBe(3500);
   });
   it("counts a confirmed installment once, even when its reminder still has the old amount", () => {
-    expect(evaluate("rent").payments.left).toBe(4575);
+    expect(evaluate("rent").payments.left).toBe(2575);
     const partial = dashboardBalance(
       [entry("equity", 4960)],
       [rent],
@@ -755,9 +779,21 @@ describe("Dashboard commitments", () => {
           nextDue: { on: rent.next_due_on, amount: 385 },
         },
       ],
+      fund,
     );
     expect(partial.payments.total).toBe(385);
-    expect(partial.payments.left).toBe(4575);
+    expect(partial.payments.left).toBe(2575);
+  });
+  it("withholds available balances when the reserve or its conversion cannot be read", () => {
+    for (const reserve of [
+      null,
+      { ...fund, funded: null },
+      { ...fund, currency: "EUR" },
+    ]) {
+      const { total, payments } = evaluate("rent", reserve);
+      expect(total).toBeNull();
+      expect(payments.left).toBeNull();
+    }
   });
 });
 

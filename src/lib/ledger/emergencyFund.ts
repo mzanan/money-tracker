@@ -5,6 +5,8 @@ import { fromMinor } from "@/lib/ledger/amounts";
 import { convertOn, movementSpend } from "@/lib/ledger/valuation";
 import type { LedgerData } from "@/types/ledger";
 
+export type DashboardFund = ReturnType<typeof emergencyFund>;
+
 export interface Reserve {
   source: string;
   currency: string;
@@ -40,7 +42,7 @@ function reserveAmounts({ source, currency, target, balance }: Reserve) {
   return {
     source,
     currency,
-    target: units(target),
+    target: fromMinor(target, scale),
     balance: units(balance),
     funded: units(funded),
     available: units(

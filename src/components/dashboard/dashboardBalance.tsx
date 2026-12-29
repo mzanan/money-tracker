@@ -1,4 +1,6 @@
+import type { DashboardFund } from "@/lib/ledger/emergencyFund";
 import type { RecurringPayment } from "@/types/db";
+import { FundOverview } from "./fundOverview";
 import { CalendarDaysIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -20,8 +22,12 @@ import { SummaryRow } from "./summaryRow";
 export function DashboardBalance({
   balance,
   debts,
+  fund,
+  sources = [],
   reminders = [],
 }: {
+  fund?: DashboardFund | null;
+  sources?: string[];
   reminders?: RecurringPayment[];
   debts?: DashboardDebt[] | null;
   balance: ReturnType<typeof dashboardBalance>;
@@ -97,9 +103,12 @@ export function DashboardBalance({
           ) : (
             available === null && (
               <p className="text-muted-foreground text-sm">
-                {known
-                  ? "Missing exchange rates for your balance."
-                  : "Missing starting balances for some accounts."}
+                {fund === null ||
+                (fund?.accounts.length && fund.funded === null)
+                  ? "Reserve balance unavailable."
+                  : known
+                    ? "Missing exchange rates for your balance."
+                    : "Missing starting balances for some accounts."}
               </p>
             )
           )}
@@ -139,6 +148,7 @@ export function DashboardBalance({
       {debts !== undefined && (
         <DebtOverview debts={debts} today={today} reminders={reminders} />
       )}
+      {fund !== undefined && <FundOverview fund={fund} sources={sources} />}
       {earlier.length > 0 && (
         <TextAction
           className="border-border text-muted-foreground gap-2 border-t pt-3 pb-1"

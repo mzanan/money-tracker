@@ -7,6 +7,7 @@ import { ALL_SOURCES } from "@/lib/constants/sources";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
+import type { DashboardFund } from "./emergencyFund";
 import type { DashboardDebt } from "./dashboardDebts";
 import { dashboardPayments } from "./dashboardPayments";
 import {
@@ -39,6 +40,7 @@ export function dashboardBalance(
   today: string,
   held: ReadonlySet<string>,
   debts?: DashboardDebt[] | null,
+  fund?: DashboardFund | null,
 ) {
   const current = movements.filter((m) => m.occurredOn <= today);
   const balance = scopeBalanceDetail(
@@ -59,7 +61,16 @@ export function dashboardBalance(
     .filter((line) => !held.has(line.key));
   const known =
     assets.length > 0 && assets.every((line) => openings.has(line.accountId));
-  const total = known && !balance.unrated.length ? balance.total : null;
+  const reserved =
+    fund === null || (fund && fund.currency !== currency)
+      ? null
+      : fund?.accounts.length
+        ? fund.funded
+        : 0;
+  const total =
+    known && !balance.unrated.length && reserved !== null
+      ? balance.total - reserved
+      : null;
   return {
     total,
     known,
