@@ -12,6 +12,7 @@ import { InstallHint } from "@/components/pwa/installHint";
 import { MergeBar } from "@/components/transactions/mergeBar";
 import { DayTotalsInAccountProvider } from "@/hooks/useDayTotalsInAccount";
 import { HideAmountsProvider } from "@/hooks/useHideAmounts";
+import { NumberFormatProvider } from "@/hooks/useNumberFormat";
 import { SettingsProvider } from "@/hooks/useSettings";
 import { getAccountMetadata } from "@/lib/data/accounts";
 import { getBellReminders } from "@/lib/data/reminders";
@@ -20,6 +21,7 @@ import {
   readDayTotalsInAccountCookie,
   readDeviceTimezoneCookie,
   readHideAmountsCookie,
+  readNumberFormatCookie,
 } from "@/lib/preferences.server";
 import type { SessionUser } from "@/lib/session";
 
@@ -36,12 +38,14 @@ export async function AppShell({
     dayTotalsInAccount,
     accountMetadata,
     deviceTimezone,
+    numberFormat,
   ] = await Promise.all([
     getUserSettings(user.id),
     readHideAmountsCookie(),
     readDayTotalsInAccountCookie(),
     getAccountMetadata(user.id),
     readDeviceTimezoneCookie(),
+    readNumberFormatCookie(),
   ]);
 
   if (!settings || !settings.onboarded_at) {
@@ -58,24 +62,26 @@ export async function AppShell({
     >
       <SettingsProvider value={settings} serverTimezone={deviceTimezone}>
         <AccountMetadataProvider value={accountMetadata}>
-          <HideAmountsProvider initial={hideAmounts}>
-            <DayTotalsInAccountProvider initial={dayTotalsInAccount}>
-              <ConfirmProvider>
-                <AnalyticsIdentify userId={user.id} />
-                <Sidebar bell={bell} />
-                <div className="lg:pl-sidebar bg-app-glow flex w-full flex-1 flex-col">
-                  <Header bell={bell} />
-                  <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
-                    {children}
-                  </main>
-                </div>
-                <BottomNav />
-                <InstallHint />
-                <MergeBar />
-              </ConfirmProvider>
-              <AutoSync />
-            </DayTotalsInAccountProvider>
-          </HideAmountsProvider>
+          <NumberFormatProvider initial={numberFormat}>
+            <HideAmountsProvider initial={hideAmounts}>
+              <DayTotalsInAccountProvider initial={dayTotalsInAccount}>
+                <ConfirmProvider>
+                  <AnalyticsIdentify userId={user.id} />
+                  <Sidebar bell={bell} />
+                  <div className="lg:pl-sidebar bg-app-glow flex w-full flex-1 flex-col">
+                    <Header bell={bell} />
+                    <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
+                      {children}
+                    </main>
+                  </div>
+                  <BottomNav />
+                  <InstallHint />
+                  <MergeBar />
+                </ConfirmProvider>
+                <AutoSync />
+              </DayTotalsInAccountProvider>
+            </HideAmountsProvider>
+          </NumberFormatProvider>
         </AccountMetadataProvider>
       </SettingsProvider>
     </LedgerSession>

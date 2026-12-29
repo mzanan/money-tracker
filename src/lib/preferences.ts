@@ -1,3 +1,4 @@
+export const NUMBER_FORMAT_COOKIE = "mt_number_format";
 export const HIDE_AMOUNTS_COOKIE = "mt_hide_amounts";
 export const TIMEZONE_COOKIE = "mt_tz";
 export const DAY_TOTALS_COOKIE = "mt_day_totals";

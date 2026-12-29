@@ -1,6 +1,6 @@
 "use client";
 
-
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { DrawerActions } from "@/components/ui/drawerActions";
 import {
   Drawer,
@@ -12,7 +12,6 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { ErrorText } from "@/components/ui/errorText";
-import { formatMoney } from "@/lib/currency";
 import type { RowFacts } from "@/types/ledger";
 import { INCOME_EXCEEDS_EXPENSE_ERROR } from "@/lib/transfer";
 
@@ -32,6 +31,7 @@ export function MarkPairTransferDialog({
   incomeTx: RowFacts;
   onSuccess: () => void;
 }) {
+  const { money } = useNumberFormat();
   const {
     sameCurrency,
     delta,
@@ -57,8 +57,8 @@ export function MarkPairTransferDialog({
           {sameCurrency && delta > 0 && (
             <p className="text-muted-foreground text-sm">
               The amounts differ by{" "}
-              {formatMoney(delta, expenseTx.currency, { precise: true })}. Split
-              it between the accounts that charged it.
+              {money(delta, expenseTx.currency, { precise: true })}. Split it
+              between the accounts that charged it.
             </p>
           )}
           <TransferFeeFields
@@ -74,7 +74,7 @@ export function MarkPairTransferDialog({
           {deltaMismatch && (
             <ErrorText>
               The fees must add up to{" "}
-              {formatMoney(delta, expenseTx.currency, { precise: true })}.
+              {money(delta, expenseTx.currency, { precise: true })}.
             </ErrorText>
           )}
         </DrawerBody>

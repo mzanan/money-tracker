@@ -1,12 +1,19 @@
 import { cookies } from "next/headers";
 
+import { numberFormatPreference } from "./numberFormat";
 import { isValidTimezone, todayInTz } from "./dates";
 import {
   DAY_TOTALS_ACCOUNT,
   DAY_TOTALS_COOKIE,
   HIDE_AMOUNTS_COOKIE,
   TIMEZONE_COOKIE,
+  NUMBER_FORMAT_COOKIE,
 } from "./preferences";
+
+export async function readNumberFormatCookie() {
+  const jar = await cookies();
+  return numberFormatPreference(jar.get(NUMBER_FORMAT_COOKIE)?.value);
+}
 
 export async function readHideAmountsCookie(): Promise<boolean> {
   const jar = await cookies();

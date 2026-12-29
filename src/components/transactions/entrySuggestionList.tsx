@@ -1,6 +1,7 @@
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import type { ReactNode } from "react";
 
-import { formatMoney, kindSign } from "@/lib/currency";
+import { kindSign } from "@/lib/currency";
 import type { EntrySuggestion } from "@/lib/entrySuggestions";
 
 import {
@@ -19,6 +20,7 @@ export function EntrySuggestionList({
   onSelect: (suggestion: EntrySuggestion) => void;
   children: ReactNode;
 }) {
+  const { money } = useNumberFormat();
   return (
     <Popover open={suggestions.length > 0}>
       <PopoverAnchor asChild>
@@ -45,7 +47,7 @@ export function EntrySuggestionList({
                 {suggestion.amount !== null && (
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                     {kindSign(suggestion.kind)}
-                    {formatMoney(suggestion.amount, suggestion.currency)}
+                    {money(suggestion.amount, suggestion.currency)}
                   </span>
                 )}
               </TappableRow>

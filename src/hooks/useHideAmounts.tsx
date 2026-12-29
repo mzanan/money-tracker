@@ -8,6 +8,7 @@ import {
   preferenceCookie,
 } from "@/lib/preferences";
 
+import { useNumberFormat } from "./useNumberFormat";
 import { createStrictContext } from "./createStrictContext";
 
 interface Ctx {
@@ -28,6 +29,7 @@ export function HideAmountsProvider({
   initial: boolean;
   children: React.ReactNode;
 }) {
+  const { display } = useNumberFormat();
   const [hideAmounts, setHideAmounts] = useState(initial);
 
   function toggleHideAmounts() {
@@ -39,7 +41,7 @@ export function HideAmountsProvider({
   }
 
   function mask(text: string) {
-    return maskAmount(text, hideAmounts);
+    return maskAmount(display(text), hideAmounts);
   }
 
   return (

@@ -1,3 +1,4 @@
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import type { DetailRow } from "@/lib/transactionDetail";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ export function TransactionDetailRows({
   mask: (text: string) => string;
   strong?: boolean;
 }) {
+  const { display } = useNumberFormat();
   return (
     <dl className="grid gap-2.5">
       {rows.map((row) => (
@@ -28,7 +30,7 @@ export function TransactionDetailRows({
               strong && "font-semibold",
             )}
           >
-            {row.isAmount ? mask(row.value) : row.value}
+            {row.isAmount ? mask(row.value) : display(row.value)}
           </dd>
         </div>
       ))}

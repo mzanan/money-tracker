@@ -8,6 +8,7 @@ import { DayTotalsCard } from "@/components/settings/dayTotalsCard";
 import { ImportedAccountsCard } from "@/components/settings/importedAccountsCard";
 import { IntegrationsCard } from "@/components/settings/integrationsCard";
 import { NonDailyLabelsCard } from "@/components/settings/nonDailyLabelsCard";
+import { NumberFormatCard } from "@/components/settings/numberFormatCard";
 import { SettingsForm } from "@/components/settings/settingsForm";
 import { SettingsGroup } from "@/components/settings/settingsGroup";
 import { SettingsNav } from "@/components/settings/settingsNav";
@@ -51,6 +52,7 @@ export default async function SettingsPage({
           <SettingsForm />
         </SettingsPanel>
         <SettingsPanel slug="display">
+          <NumberFormatCard />
           <DayTotalsCard />
         </SettingsPanel>
         <SettingsPanel slug="non-daily">

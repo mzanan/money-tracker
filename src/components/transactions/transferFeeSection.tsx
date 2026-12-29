@@ -1,7 +1,7 @@
 "use client";
 
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { AmountCurrencyField } from "@/components/ui/amountCurrencyField";
-import { formatMoney } from "@/lib/currency";
 
 import { TransferFeeFields } from "./transferFeeFields";
 
@@ -39,6 +39,7 @@ export function TransferFeeSection({
   txKind?: "expense" | "income";
   pending?: boolean;
 }) {
+  const { money, display } = useNumberFormat();
   const isIncome = txKind === "income";
   return (
     <>
@@ -65,9 +66,9 @@ export function TransferFeeSection({
       {preview && !pending && (
         <p className="text-muted-foreground text-sm">
           {isIncome ? "Sender sent" : "Recipient gets"}{" "}
-          {formatMoney(preview.credited, preview.currency)}
+          {money(preview.credited, preview.currency)}
           {preview.impliedRate !== null &&
-            `, rate ${preview.impliedRate.toPrecision(6)}`}
+            `, rate ${display(preview.impliedRate.toPrecision(6))}`}
         </p>
       )}
     </>

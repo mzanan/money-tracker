@@ -2,14 +2,10 @@
 
 import { useLayoutEffect, useRef, type ChangeEvent } from "react";
 import { amountCaret, readFieldEdit } from "@/lib/numberEdit";
-import { createNumberDisplay } from "@/lib/numberFormat";
-
-const { formatEdit, decimal, normalizePaste } = createNumberDisplay(
-  "dot",
-  "en-US",
-);
+import { useNumberFormat } from "./useNumberFormat";
 
 export function useNumberEdit(value: string, literal = false) {
+  const { formatEdit, decimal, normalizePaste } = useNumberFormat();
   const formatted = literal ? null : formatEdit(value);
   const display = formatted ?? value;
   const ref = useRef<HTMLInputElement>(null);

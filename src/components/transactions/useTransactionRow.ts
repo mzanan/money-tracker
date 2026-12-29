@@ -175,8 +175,9 @@ export function useTransactionRow(
       ? exchangeText(sides)
       : `${sign}${crossTexts?.primary ?? amounts.primary}`,
   );
+  const secondary = crossTexts?.secondary ?? amounts.secondary;
   const convertedText =
-    hideAmounts || sides ? null : (crossTexts?.secondary ?? amounts.secondary);
+    hideAmounts || sides || !secondary ? null : mask(secondary);
   const ends = isAllScope(scope) ? transferEnds(movement) : null;
   const sourceLabel = ends
     ? transferLabel(ends, accountLabels, movement.leg?.direction)

@@ -1,10 +1,11 @@
 "use client";
 
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { Loader2Icon } from "lucide-react";
 
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { transactionLabel } from "@/lib/transactions";
-import { formatMoney, kindSign } from "@/lib/currency";
+import { kindSign } from "@/lib/currency";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { TransferBadge } from "./transferBadge";
 import { useMergeBar } from "./useMergeBar";
 
 export function MergeBar() {
+  const { money } = useNumberFormat();
   const accountLabels = useAccountLabels();
   const {
     txSelectMode,
@@ -116,7 +118,7 @@ export function MergeBar() {
                   </span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums">
                     {kindSign(keepTx.kind)}
-                    {formatMoney(keepTx.amount, keepTx.currency)}
+                    {money(keepTx.amount, keepTx.currency)}
                   </span>
                 </TappableRow>
               ))}

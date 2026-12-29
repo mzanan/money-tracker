@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@/lib/currency";
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { rowCurrency, type CurrencyMap } from "@/lib/sheetImport/currency";
 import type { SheetRowCheck } from "@/lib/sheetImport/check";
 import {
@@ -36,6 +36,7 @@ export function SheetPreviewTable({
   currency: string;
   onToggle: (index: number) => void;
 }) {
+  const { money } = useNumberFormat();
   if (!rows.length) return null;
   return (
     <Table containerClassName="max-h-96 overflow-auto">
@@ -71,7 +72,7 @@ export function SheetPreviewTable({
                 {row.description}
               </TableCell>
               <TableCell className="text-right font-mono whitespace-nowrap">
-                {code ? formatMoney(signed, code) : signed}
+                {code ? money(signed, code) : signed}
               </TableCell>
               <TableCell>
                 {isRowLocked(check) ? (

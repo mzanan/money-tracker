@@ -40,7 +40,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       {
         slug: "display",
         label: "Display",
-        hint: "How amounts are shown on account cards.",
+        hint: "Number format and daily totals.",
         icon: EyeIcon,
       },
       {

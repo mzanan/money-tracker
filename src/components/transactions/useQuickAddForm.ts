@@ -16,6 +16,7 @@ import {
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useEntrySuggestionCatalog } from "@/hooks/useEntrySuggestionCatalog";
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { useRates } from "@/hooks/useRates";
 import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
@@ -62,6 +63,7 @@ export function useQuickAddForm({
   initialEntryType = "expense",
 }: QuickAddFormOptions) {
   const settings = useSettings();
+  const { display } = useNumberFormat();
   const timezone = useTimezone();
   const ratesQuery = useRates();
   const { run, pending } = useServerAction();
@@ -248,7 +250,9 @@ export function useQuickAddForm({
           }),
         ),
         {
-          success: transferToast(rounded, currency, transferDraft.notReceived),
+          success: display(
+            transferToast(rounded, currency, transferDraft.notReceived),
+          ),
           onSuccess: () => {
             setAmount("");
             setDescription("");
@@ -301,7 +305,9 @@ export function useQuickAddForm({
           }),
         ),
         {
-          success: withdrawalToast(booked, withdrawalDraft.chargedCurrency),
+          success: display(
+            withdrawalToast(booked, withdrawalDraft.chargedCurrency),
+          ),
           onSuccess: () => {
             setAmount("");
             setDescription("");
@@ -353,13 +359,15 @@ export function useQuickAddForm({
         }),
       ),
       {
-        success: entryToast({
-          kind,
-          amount: rounded,
-          fee: roundedFee,
-          currency,
-          repeat: repeatInput,
-        }),
+        success: display(
+          entryToast({
+            kind,
+            amount: rounded,
+            fee: roundedFee,
+            currency,
+            repeat: repeatInput,
+          }),
+        ),
         onSuccess: () => {
           setAmount("");
           setDescription("");
@@ -397,7 +405,7 @@ export function useQuickAddForm({
     setCurrency,
     currencies: settings.currencies,
     numericAmount,
-    preview,
+    preview: preview && display(preview),
     ratesPending: ratesQuery.isPending,
     ratesStale: ratesQuery.data?.stale ?? false,
     baseCurrency: settings.base_currency,
