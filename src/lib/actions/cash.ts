@@ -168,13 +168,6 @@ export async function recordCashWithdrawal(
   const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
   const scope = forUser(user.id);
-  const chargedError = await sourceCurrencyError(
-    user.id,
-    source,
-    chargedCurrency,
-    "charged",
-  );
-  if (chargedError) return { ok: false, error: chargedError };
 
   try {
     const [accountLabels, scaleOf] = await Promise.all([
@@ -205,7 +198,7 @@ export async function recordCashWithdrawal(
           withdrawalRef(MANUAL_SOURCE, id, "in"),
         ],
       },
-      { id },
+      { id, checks: [{ source, currency: chargedCurrency, side: "charged" }] },
     );
     revalidatePath("/", "layout");
     return { ok: true };
@@ -321,13 +314,6 @@ export async function recordWithdrawalExpense(
   const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
   const scope = forUser(user.id);
-  const chargedError = await sourceCurrencyError(
-    user.id,
-    source,
-    chargedCurrency,
-    "charged",
-  );
-  if (chargedError) return { ok: false, error: chargedError };
 
   try {
     const scaleOf = await getScaleOf();
@@ -356,7 +342,7 @@ export async function recordWithdrawalExpense(
         lines: conversion.lines,
         externalRefs: [withdrawalRef(source, id)],
       },
-      { id },
+      { id, checks: [{ source, currency: chargedCurrency, side: "charged" }] },
     );
     revalidatePath("/", "layout");
     return { ok: true };

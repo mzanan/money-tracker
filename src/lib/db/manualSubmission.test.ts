@@ -1,3 +1,4 @@
+import { setAccountCurrencies } from "@/lib/actions/accounts";
 import { recordTransfer } from "@/lib/actions/transfers";
 import {
   recordCashExchange,
@@ -300,4 +301,75 @@ it("accepts a corrected retry after rejection and records one income", async () 
   for (const result of results) expect(result).toEqual(results[0]);
   expect(await scope.selectFrom(ledger_transactions)).toHaveLength(1);
   expect(await scope.selectFrom(manual_submissions)).toHaveLength(1);
+});
+
+it("confirms saved transfers and withdrawals after account currency restrictions change", async () => {
+  const scope = forUser(session.id);
+  const { occurredOn, currency } = expense;
+  const bank = { source: "bank", currency, amount: 12, occurredOn };
+  const saves = [
+    (submissionId: string) =>
+      recordTransfer({ ...bank, destinationSource: "manual", submissionId }),
+    (submissionId: string) =>
+      recordCashWithdrawal({
+        ...bank,
+        chargedCurrency: currency,
+        total: 12,
+        submissionId,
+      }),
+    (submissionId: string) =>
+      recordWithdrawalExpense({
+        source: "bank",
+        cashAmount: 12,
+        cashCurrency: currency,
+        chargedCurrency: currency,
+        occurredOn,
+        total: 12,
+        submissionId,
+      }),
+  ];
+  const ids = saves.map(() => crypto.randomUUID());
+  expect(await setAccountCurrencies("bank", ["USD"])).toEqual({ ok: true });
+  for (const [i, save] of saves.entries())
+    expect(await save(ids[i])).toEqual({ ok: true });
+  expect(await setAccountCurrencies("bank", ["EUR"])).toEqual({ ok: true });
+  for (const [i, save] of saves.entries()) {
+    expect.soft(await save(ids[i])).toEqual({ ok: true });
+    expect(await save(crypto.randomUUID())).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("EUR"),
+    });
+  }
+  expect(await scope.selectFrom(ledger_transactions)).toHaveLength(3);
+  expect(await scope.selectFrom(manual_submissions)).toHaveLength(3);
+});
+
+it("checks the current destination currency only when posting a new credit", async () => {
+  const input = {
+    submissionId: crypto.randomUUID(),
+    source: "bank",
+    destinationSource: "wise",
+    amount: 15,
+    currency: "USD",
+    occurredOn: expense.occurredOn,
+  };
+  expect(await recordTransfer(input)).toEqual({ ok: true });
+  expect(await setAccountCurrencies("wise", ["EUR"])).toEqual({ ok: true });
+  expect(await recordTransfer(input)).toEqual({ ok: true });
+  expect(
+    await recordTransfer({ ...input, submissionId: crypto.randomUUID() }),
+  ).toMatchObject({
+    ok: false,
+    error: expect.stringContaining("EUR"),
+  });
+  expect(
+    await recordTransfer({
+      ...input,
+      receivedOn: null,
+      submissionId: crypto.randomUUID(),
+    }),
+  ).toEqual({ ok: true });
+  expect(
+    await forUser(session.id).selectFrom(ledger_transactions),
+  ).toHaveLength(2);
 });

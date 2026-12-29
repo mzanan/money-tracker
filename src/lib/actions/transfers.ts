@@ -8,7 +8,7 @@ import { isSupportedCurrency } from "@/lib/constants/currencies";
 import { BUDGET_MONTH_LOCK_ERROR } from "@/lib/budgetMonth";
 import { forUser } from "@/lib/db/scope";
 import { accountCurrencyError } from "@/lib/accountCurrencies";
-import { getAccountCurrencies } from "@/lib/data/accounts";
+import { getAccountCurrencies, type CurrencyCheck } from "@/lib/data/accounts";
 import {
   deleteLedgerTransactions,
   getLedgerRecord,
@@ -201,30 +201,16 @@ export async function recordTransfer(
   if (!user) return { ok: false, error: "Not authenticated" };
   const scope = forUser(user.id);
 
-  const accountCurrencies = await getAccountCurrencies(user.id, [
-    source,
-    destinationSource,
-  ]);
-  const originError = accountCurrencyError({
-    currency,
-    allowed: accountCurrencies[source],
-    accountLabel: labelForSource(source),
-    side: "sent",
-  });
-  if (originError) return { ok: false, error: originError };
-  const destinationError = pending
-    ? null
-    : accountCurrencyError({
-        currency: destinationCurrency,
-        allowed: accountCurrencies[destinationSource],
-        accountLabel: labelForSource(destinationSource),
-        side: "received",
-      });
-  if (destinationError) return { ok: false, error: destinationError };
-
   try {
     const scaleOf = await getScaleOf();
     const id = crypto.randomUUID();
+    const checks: CurrencyCheck[] = [{ source, currency, side: "sent" }];
+    if (!pending)
+      checks.push({
+        source: destinationSource,
+        currency: destinationCurrency,
+        side: "received",
+      });
     await postManualDraft(
       scope,
       parsed.data,
@@ -251,7 +237,7 @@ export async function recordTransfer(
         }),
         externalRefs: [mirrorRef(destinationSource, id)],
       },
-      { id },
+      { id, checks },
     );
     revalidatePath("/", "layout");
     return { ok: true };

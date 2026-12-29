@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 
+import { accountCurrencyErrorIn, type CurrencyCheck } from "./accounts";
 import { hasLedgerTransactions } from "./ledgerReads";
 import { ActionError } from "@/lib/actionError";
 import { ledger_transactions, manual_submissions } from "@/lib/db/schema";
@@ -61,9 +62,13 @@ export function postManualDraft(
   scope: UserScope,
   input: Submission,
   draft: LedgerDraft,
-  options: { id: string },
+  { id, checks }: { id: string; checks?: CurrencyCheck[] },
 ) {
-  return saveManualSubmission(scope, input, (tx) =>
-    postLedgerTransaction(tx, draft, options),
-  );
+  return saveManualSubmission(scope, input, async (tx) => {
+    if (checks) {
+      const error = await accountCurrencyErrorIn(tx, checks);
+      if (error) throw new ActionError(error);
+    }
+    return postLedgerTransaction(tx, draft, { id });
+  });
 }

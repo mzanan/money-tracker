@@ -29,7 +29,7 @@ export function getAccountMetadata(userId: string) {
   return accountMetadataIn(forUser(userId));
 }
 
-export async function accountMetadataIn(scope: UserScope) {
+export async function accountMetadataIn(scope: UserScope, sources?: string[]) {
   const rows = await scope
     .select({
       source: accounts.source,
@@ -38,7 +38,7 @@ export async function accountMetadataIn(scope: UserScope) {
       purpose: accounts.purpose,
       expected_on: accounts.expected_on,
     })
-    .from(accounts);
+    .from(accounts, sources ? inArray(accounts.source, sources) : undefined);
   return {
     labels: Object.fromEntries(rows.map((row) => [row.source, row.label])),
     currencies: declaredAccountCurrencies(rows),
@@ -100,22 +100,39 @@ export const getHeldAccounts = cache(async function getHeldAccounts(
   return heldAccountsFrom(rows);
 });
 
-export async function sourceCurrencyError(
+export type CurrencyCheck = {
+  source: string;
+  currency: string;
+  side: "charged" | "own" | "sent" | "received";
+};
+
+export async function accountCurrencyErrorIn(
+  scope: UserScope,
+  checks: CurrencyCheck[],
+): Promise<string | null> {
+  const { currencies, labels } = await accountMetadataIn(
+    scope,
+    checks.map(({ source }) => source),
+  );
+  for (const { source, currency, side } of checks) {
+    const error = accountCurrencyError({
+      currency,
+      allowed: currencies[source],
+      accountLabel: resolveSourceLabel(source, labels),
+      side,
+    });
+    if (error) return error;
+  }
+  return null;
+}
+
+export function sourceCurrencyError(
   userId: string,
   source: string,
   currency: string,
   side: "charged" | "own",
-): Promise<string | null> {
-  const [accountCurrencies, accountLabels] = await Promise.all([
-    getAccountCurrencies(userId, [source]),
-    getAccountLabels(userId),
-  ]);
-  return accountCurrencyError({
-    currency,
-    allowed: accountCurrencies[source],
-    accountLabel: resolveSourceLabel(source, accountLabels),
-    side,
-  });
+) {
+  return accountCurrencyErrorIn(forUser(userId), [{ source, currency, side }]);
 }
 
 type AccountEdit = Partial<
