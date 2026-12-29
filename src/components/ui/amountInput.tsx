@@ -1,7 +1,7 @@
 "use client";
 
 import { useAmountInput } from "@/hooks/useAmountInput";
-import { amountInputScale, formatAmountDisplay } from "@/lib/currency";
+import { amountInputScale } from "@/lib/currency";
 import type { AmountPrecision } from "@/types/amount";
 import { cn, omitKeys } from "@/lib/utils";
 
@@ -24,21 +24,30 @@ export function AmountInput({
   ...rest
 }: AmountInputProps) {
   const props = omitKeys(rest, ["currency", "decimals"]);
-  const { ref, handleChange, handleKeyDown } = useAmountInput(
-    value,
-    onChange,
-    amountInputScale(rest),
-  );
+  const { ref, handleChange, handleBlur, display, invalid, error } =
+    useAmountInput(value, onChange, amountInputScale(rest));
 
   return (
-    <Input
-      {...props}
-      ref={ref}
-      inputMode="decimal"
-      value={formatAmountDisplay(value)}
-      onChange={handleChange}
-      onKeyDown={handleKeyDown}
-      className={cn("tabular-nums", className)}
-    />
+    <>
+      <Input
+        {...props}
+        ref={ref}
+        data-amount-input=""
+        inputMode="decimal"
+        value={display}
+        aria-invalid={invalid || props["aria-invalid"]}
+        onBlur={(event) => {
+          handleBlur();
+          props.onBlur?.(event);
+        }}
+        onChange={handleChange}
+        className={cn("tabular-nums", className)}
+      />
+      {invalid && (
+        <span role="alert" className="sr-only">
+          {error}
+        </span>
+      )}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ChevronLeftIcon, Loader2Icon } from "lucide-react";
 
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { AmountField } from "@/components/ui/amountCurrencyField";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/dateField";
@@ -149,7 +150,10 @@ export function OnHoldDrawer({
         </DrawerBody>
         {panel.row ? (
           <DrawerFooter>
-            <Button disabled={panel.pending} onClick={panel.submit}>
+            <Button
+              disabled={panel.pending}
+              onClick={submitWithAmounts(panel.submit)}
+            >
               {panel.pending && <Loader2Icon className="animate-spin" />}
               Record return
             </Button>

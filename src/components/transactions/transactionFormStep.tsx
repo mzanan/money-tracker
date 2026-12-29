@@ -2,6 +2,7 @@
 
 import { Loader2Icon } from "lucide-react";
 
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { Button } from "@/components/ui/button";
 import { StepShell } from "@/components/ui/stepShell";
 
@@ -59,7 +60,7 @@ export function TransactionFormStep({
             Cancel
           </Button>
           <Button
-            onClick={form.submit}
+            onClick={submitWithAmounts(form.submit)}
             disabled={form.pending || !form.canSubmit}
           >
             {form.pending && <Loader2Icon className="animate-spin" />}

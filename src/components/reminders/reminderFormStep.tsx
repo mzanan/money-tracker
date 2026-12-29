@@ -3,6 +3,7 @@
 import { Loader2Icon } from "lucide-react";
 
 import { AmountInput } from "@/components/ui/amountInput";
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currencySelect";
 import { Input } from "@/components/ui/input";
@@ -77,7 +78,7 @@ export function ReminderFormStep({
             Cancel
           </Button>
           <Button
-            onClick={submit}
+            onClick={submitWithAmounts(submit)}
             disabled={pending || !label.trim() || !nextDueOn}
           >
             {pending && <Loader2Icon className="animate-spin" />}

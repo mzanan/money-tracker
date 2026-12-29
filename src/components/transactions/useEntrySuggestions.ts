@@ -52,6 +52,7 @@ export function useEntrySuggestions({
   const [appliedKey, setAppliedKey] = useState<string | null>(() =>
     description ? suggestionKey(description) : null,
   );
+  const descriptionField = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [filledAmount, setFilledAmount] = useState<string | null>(null);
   const [filledTags, setFilledTags] = useState<string[] | null>(null);
@@ -104,8 +105,11 @@ export function useEntrySuggestions({
     }
     fill.resetModes?.();
     setAppliedKey(suggestion.key);
+    const amountField = descriptionField.current
+      ?.closest('form, [role="dialog"]')
+      ?.querySelector<HTMLInputElement>("input[data-entry-amount]");
     const amountFill = suggestionAmountFill(suggestion, {
-      amount,
+      amount: amountField?.validity.customError ? null : amount,
       filledAmount,
       currencies,
     });
@@ -131,6 +135,7 @@ export function useEntrySuggestions({
   }, [listVisible]);
 
   const ref = useCallback((node: HTMLElement | null) => {
+    descriptionField.current = node;
     if (!node) return;
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;

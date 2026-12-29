@@ -1,80 +1,79 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
-
-import {
-  countSignificantAmountChars,
-  positionAfterSignificantAmountChars,
-  sanitizeAmountDigits,
-} from "@/lib/currency";
+import { useLayoutEffect, useState } from "react";
+import { toast } from "sonner";
+import { compatibleAmount, resolveAmountEdit } from "@/lib/amountEntry";
+import { useNumberEdit } from "./useNumberEdit";
 
 export function useAmountInput(
   value: string,
   onChange: (raw: string) => void,
   decimals: number,
 ) {
-  const ref = useRef<HTMLInputElement>(null);
-  const restoreDigitsRef = useRef<number | null>(null);
+  const [draft, setDraft] = useState<{
+    text: string;
+    value: string | null;
+    suspended?: string;
+    literal?: boolean;
+    protectDecimal?: boolean;
+  } | null>(null);
+  const compatible = compatibleAmount(value, decimals, draft?.suspended);
+  const invalidScale = !!value && !compatible;
+  const error =
+    decimals === 0
+      ? "Enter a whole number without separators."
+      : `Enter up to ${decimals} decimal places without thousands separators.`;
+  if (invalidScale && draft?.suspended !== value) {
+    setDraft({ text: value, value: null, suspended: value });
+  } else if (!invalidScale && draft && (draft.value ?? "") !== value) {
+    setDraft(null);
+  }
+  useLayoutEffect(() => {
+    if (invalidScale) toast.error(error);
+    if (compatible !== value) onChange(compatible);
+  }, [invalidScale, onChange, error, compatible, value]);
 
-  useEffect(() => {
-    const sanitized = sanitizeAmountDigits(value, decimals);
-    if (sanitized !== value) onChange(sanitized);
-  }, [value, decimals, onChange]);
+  const invalid = invalidScale || draft?.value === null;
+  const { ref, display, readEdit, restoreCaret } = useNumberEdit(
+    draft?.text ?? value,
+    draft?.literal,
+  );
+
+  function handleBlur() {
+    if (invalid) toast.error(error);
+    else setDraft(null);
+  }
 
   useLayoutEffect(() => {
-    if (restoreDigitsRef.current === null || !ref.current) return;
-    const pos = positionAfterSignificantAmountChars(
-      ref.current.value,
-      restoreDigitsRef.current,
-    );
-    ref.current.setSelectionRange(pos, pos);
-    restoreDigitsRef.current = null;
-  });
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const el = event.currentTarget;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (start === null || end === null || start !== end) return;
-
-    if (
-      event.key === "Backspace" &&
-      start > 0 &&
-      !/[\d.]/.test(el.value[start - 1])
-    ) {
-      event.preventDefault();
-      const rawIndex = countSignificantAmountChars(el.value, start);
-      if (rawIndex === 0) return;
-      restoreDigitsRef.current = rawIndex - 1;
-      onChange(
-        sanitizeAmountDigits(
-          value.slice(0, rawIndex - 1) + value.slice(rawIndex),
-          decimals,
-        ),
-      );
-    } else if (
-      event.key === "Delete" &&
-      end < el.value.length &&
-      !/[\d.]/.test(el.value[end])
-    ) {
-      event.preventDefault();
-      const rawIndex = countSignificantAmountChars(el.value, end);
-      restoreDigitsRef.current = rawIndex;
-      onChange(
-        sanitizeAmountDigits(
-          value.slice(0, rawIndex) + value.slice(rawIndex + 1),
-          decimals,
-        ),
-      );
-    }
-  }
+    ref.current?.setCustomValidity(invalid ? error : "");
+  }, [invalid, error, ref]);
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const el = event.target;
-    const cursor = el.selectionStart ?? el.value.length;
-    restoreDigitsRef.current = countSignificantAmountChars(el.value, cursor);
-    onChange(sanitizeAmountDigits(el.value, decimals));
+    const input = readEdit(event, draft?.protectDecimal);
+    const typedSeparator = !!draft && !draft.literal && !draft.suspended;
+    const edit = resolveAmountEdit(input, decimals, typedSeparator);
+    if (edit.value === null && !invalid && input.bulk) toast.error(error);
+    if (edit.value === null && (input.bulk || edit.protectDecimal)) {
+      setDraft({
+        text: event.target.value,
+        value: null,
+        literal: true,
+        protectDecimal: edit.protectDecimal,
+      });
+      restoreCaret(
+        event.target.selectionStart ?? event.target.value.length,
+        false,
+      );
+      onChange("");
+      return;
+    }
+    setDraft(edit.draft);
+    restoreCaret(
+      edit.cursor,
+      !invalid && edit.value === value && edit.draft?.text === draft?.text,
+    );
+    onChange(edit.value ?? "");
   }
 
-  return { ref, handleChange, handleKeyDown };
+  return { ref, display, handleChange, handleBlur, invalid, error };
 }

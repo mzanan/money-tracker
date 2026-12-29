@@ -16,6 +16,7 @@ import {
 import type { FeePayer } from "@/lib/transfer";
 
 export interface FeeDraft {
+  id: string;
   amount: string;
   payer: FeePayer;
 }
@@ -47,7 +48,7 @@ export function TransferFeeFields({
         const currency =
           fee.payer === "origin" ? sourceCurrency : destinationCurrency;
         return (
-          <div key={index} className="flex items-end gap-2">
+          <div key={fee.id} className="flex items-end gap-2">
             <AmountField
               id={`${idPrefix}-fee-${index}`}
               label={`Fee (${currency})`}
@@ -101,7 +102,10 @@ export function TransferFeeFields({
           size="sm"
           className="justify-self-start"
           onClick={() =>
-            onChange([...fees, { amount: "", payer: "destination" }])
+            onChange([
+              ...fees,
+              { id: crypto.randomUUID(), amount: "", payer: "destination" },
+            ])
           }
         >
           <PlusIcon />

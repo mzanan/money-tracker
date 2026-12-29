@@ -32,6 +32,7 @@ export function HeroAmountField({
       </label>
       <div className="flex h-12 items-center gap-2">
         <AmountInput
+          data-entry-amount=""
           id={id}
           data-autofocus={autoFocus || undefined}
           autoComplete="off"

@@ -24,7 +24,9 @@ import type { TransactionKind } from "@/types/db";
 
 import type { FeeDraft } from "./transferFeeFields";
 
-const EMPTY_FEES: FeeDraft[] = [{ amount: "", payer: "origin" }];
+function originFee(id: string): FeeDraft {
+  return { id, amount: "", payer: "origin" };
+}
 
 export function useTransferDraft({
   txSource,
@@ -47,7 +49,9 @@ export function useTransferDraft({
   const accountCurrencies = useAccountCurrencies();
   const settings = useSettings();
   const [selected, setSelectedState] = useState("");
-  const [allFees, setAllFees] = useState<FeeDraft[]>(EMPTY_FEES);
+  const [allFees, setAllFees] = useState<FeeDraft[]>(() => [
+    originFee("initial"),
+  ]);
   const [receivedAmount, setReceivedAmount] = useState("");
   const [receivedCurrency, setReceivedCurrency] = useState(txCurrency);
   const [notReceivedChoice, setNotReceivedChoice] = useState(false);
@@ -60,7 +64,7 @@ export function useTransferDraft({
   const fees = notReceived
     ? originFees.length > 0
       ? originFees
-      : EMPTY_FEES
+      : [originFee("pending")]
     : allFees;
 
   function setFees(next: FeeDraft[]) {
@@ -89,7 +93,7 @@ export function useTransferDraft({
 
   function resetDestination() {
     setSelectedState("");
-    setAllFees(EMPTY_FEES);
+    setAllFees([originFee(crypto.randomUUID())]);
     setReceivedAmount("");
     setReceivedCurrency(txCurrency);
   }

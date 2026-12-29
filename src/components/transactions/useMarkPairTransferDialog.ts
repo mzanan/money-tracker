@@ -31,6 +31,7 @@ export function useMarkPairTransferDialog({
 
   const [fees, setFees] = useState<FeeDraft[]>([
     {
+      id: "initial",
       amount: toInputDigits(delta, expenseTx.currency),
       payer: "origin",
     },

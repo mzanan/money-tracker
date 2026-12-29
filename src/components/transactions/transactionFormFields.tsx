@@ -86,6 +86,7 @@ export function TransactionFormFields({
           <Label htmlFor="tx-form-amount">Amount</Label>
           <div className="flex items-center gap-1.5">
             <AmountInput
+              data-entry-amount=""
               id="tx-form-amount"
               value={amount}
               onChange={setAmount}

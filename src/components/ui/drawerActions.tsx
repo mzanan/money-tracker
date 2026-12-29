@@ -1,6 +1,7 @@
 import { Loader2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { Button } from "@/components/ui/button";
 import { DrawerFooter } from "@/components/ui/drawer";
 
@@ -35,7 +36,7 @@ export function DrawerActions({
       <Button
         className="sm:flex-1"
         disabled={pending || disabled}
-        onClick={onSubmit}
+        onClick={submitWithAmounts(onSubmit)}
       >
         {pending && <Loader2Icon className="animate-spin" />}
         {submitLabel}

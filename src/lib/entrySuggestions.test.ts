@@ -94,9 +94,18 @@ describe("entry suggestions", () => {
   });
 
   it("skips CSV imports", () => {
+    expect(buildEntrySuggestions([expense("Grab", "csv:wise:abc")])).toEqual(
+      [],
+    );
+  });
+
+  it("leaves an invalid amount untouched when applying a suggestion", () => {
     expect(
-      buildEntrySuggestions([expense("Grab", "csv:wise:abc")]),
-    ).toEqual([]);
+      suggestionAmountFill(
+        { amount: 5, currency: "USD" },
+        { amount: null, filledAmount: null, currencies: ["USD"] },
+      ),
+    ).toBeNull();
   });
 
   it("clears an amount filled by an earlier suggestion", () => {

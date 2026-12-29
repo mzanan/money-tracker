@@ -2,6 +2,7 @@
 
 import { Loader2Icon } from "lucide-react";
 
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { Button } from "@/components/ui/button";
 import { StepShell } from "@/components/ui/stepShell";
 import type { PendingTransfer } from "@/lib/ledger/movements";
@@ -29,7 +30,10 @@ export function CreditTransferStep({
           <Button variant="ghost" onClick={onBack}>
             Cancel
           </Button>
-          <Button disabled={!form.canSubmit} onClick={form.submit}>
+          <Button
+            disabled={!form.canSubmit}
+            onClick={submitWithAmounts(form.submit)}
+          >
             {form.pending && <Loader2Icon className="animate-spin" />}
             Confirm
           </Button>

@@ -1,3 +1,4 @@
+import { currencyDisplayDecimals } from "@/lib/constants/currencies";
 import { toInputDigits } from "@/lib/currency";
 import type { TransactionKind } from "@/types/db";
 import type { FlowFields } from "@/lib/schemas/transaction";
@@ -9,10 +10,15 @@ export interface FlowDraft {
 }
 
 export function flowDraftOf(seed: FlowFields): FlowDraft {
+  const digits = toInputDigits(seed.amount, seed.currency);
+  const [whole, fraction] = digits.split(".");
+  const amount = fraction
+    ? whole + "." + fraction.padEnd(currencyDisplayDecimals(seed.currency), "0")
+    : digits;
   return {
     kind: seed.kind,
     currency: seed.currency,
-    amount: toInputDigits(seed.amount, seed.currency),
+    amount,
   };
 }
 

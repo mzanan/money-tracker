@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AmountField } from "@/components/ui/amountCurrencyField";
+import { submitWithAmounts } from "@/components/ui/submitWithAmounts";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/dateField";
 import { Label } from "@/components/ui/label";
@@ -72,7 +73,10 @@ export function PayDebtPanel({
       insetClassName="-mx-5 px-5"
       footerClassName="bg-card border-transparent"
       footer={
-        <Button onClick={submit} disabled={pending || !source}>
+        <Button
+          onClick={submitWithAmounts(submit)}
+          disabled={pending || !source}
+        >
           Record debt payment
         </Button>
       }

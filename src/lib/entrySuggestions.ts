@@ -102,9 +102,14 @@ export function suggestionAmountFill(
     amount,
     filledAmount,
     currencies,
-  }: { amount: string; filledAmount: string | null; currencies: string[] },
+  }: {
+    amount: string | null;
+    filledAmount: string | null;
+    currencies: string[];
+  },
 ): { amount: string; currency: string | null } | null {
-  if (amount !== "" && amount !== filledAmount) return null;
+  if (amount === null || (amount !== "" && amount !== filledAmount))
+    return null;
   const digits =
     suggestion.amount !== null && currencies.includes(suggestion.currency)
       ? toInputDigits(suggestion.amount, suggestion.currency)
