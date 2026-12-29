@@ -12,6 +12,7 @@ import { computeNextDue } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
+import type { DashboardDebt } from "./dashboardDebts";
 import { convertAsOf } from "./valuation";
 
 function monthDates(reminder: RecurringPayment, start: string, end: string) {
@@ -36,7 +37,11 @@ function monthDates(reminder: RecurringPayment, start: string, end: string) {
   return dates;
 }
 
-function byDueDate(a: RecurringPayment, b: RecurringPayment) {
+export type PaymentRow = Pick<
+  RecurringPayment,
+  "id" | "label" | "next_due_on" | "amount" | "currency"
+>;
+function byDueDate(a: PaymentRow, b: PaymentRow) {
   return a.next_due_on.localeCompare(b.next_due_on);
 }
 
@@ -75,10 +80,26 @@ export function dashboardPayments(
   rates: RatesByDate,
   today: string,
   available: number | null,
+  debts?: DashboardDebt[] | null,
 ) {
   const month = today.slice(0, 7);
   const [start, end] = monthBounds(month);
+  const linked = new Set(debts?.map((d) => d.reminderId).filter(Boolean));
+  const installments: PaymentRow[] = (debts ?? []).flatMap((d) =>
+    d.balance !== 0 && d.nextDue
+      ? [
+          {
+            id: "debt:" + d.id,
+            label: d.creditor,
+            next_due_on: d.nextDue.on,
+            amount: d.nextDue.amount,
+            currency: d.currency,
+          },
+        ]
+      : [],
+  );
   const active = reminders
+    .filter((r) => !linked.has(r.id))
     .filter(
       (r) =>
         r.active &&
@@ -86,9 +107,11 @@ export function dashboardPayments(
           r.installments_paid < r.installments_total),
     )
     .sort(byDueDate);
-  const later = active.find((r) => r.next_due_on > end);
+  const later = [...active, ...installments]
+    .filter((r) => r.next_due_on > end)
+    .sort(byDueDate)[0];
   const unpaid = unpaidFilter(history, today);
-  const pending = active
+  const bills = active
     .flatMap((reminder) => monthDates(reminder, start, end))
     .sort(
       (a, b) =>
@@ -97,7 +120,16 @@ export function dashboardPayments(
     )
     .filter(unpaid)
     .sort(byDueDate);
-  const earlier = active.filter((r) => r.next_due_on < start && unpaid(r));
+  const pending = [
+    ...bills,
+    ...installments.filter(
+      (r) => r.next_due_on >= start && r.next_due_on <= end,
+    ),
+  ].sort(byDueDate);
+  const earlier = [
+    ...active.filter((r) => r.next_due_on < start && unpaid(r)),
+    ...installments.filter((r) => r.next_due_on < start),
+  ].sort(byDueDate);
   let due = 0;
   let firstShortIndex: number | null = null;
   let missingAmount = false;
@@ -121,7 +153,7 @@ export function dashboardPayments(
         firstShortIndex ??= index;
     }
   }
-  const total = missingAmount || missingRate ? null : due;
+  const total = debts === null || missingAmount || missingRate ? null : due;
   const left =
     pending.length && total !== null && available !== null
       ? roundForDisplay(available - total, currency)

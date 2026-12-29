@@ -709,3 +709,54 @@ describe("Dashboard six-month navigation", () => {
     });
   });
 });
+
+describe("Dashboard commitments", () => {
+  const loan = {
+    id: "loan",
+    creditor: "Bank",
+    currency: "USD",
+    balance: 1000,
+    starting: 1000,
+    history: [],
+    paid: 0,
+    nextDue: { on: rent.next_due_on, amount: 425 },
+  };
+  const evaluate = (reminderId?: string) =>
+    dashboardBalance(
+      [entry("equity", 5000)],
+      [rent],
+      "USD",
+      {},
+      today,
+      new Set(),
+      [{ ...loan, reminderId }],
+    );
+  it("keeps equal unlinked bills distinct", () => {
+    const { total, payments } = evaluate();
+    expect(total).toBe(5000);
+    expect(payments.pending).toHaveLength(2);
+    expect(payments.left).toBe(4150);
+  });
+  it("counts a confirmed installment once, even when its reminder still has the old amount", () => {
+    expect(evaluate("rent").payments.left).toBe(4575);
+    const partial = dashboardBalance(
+      [entry("equity", 4960)],
+      [rent],
+      "USD",
+      {},
+      today,
+      new Set(),
+      [
+        {
+          ...loan,
+          reminderId: "rent",
+          balance: 960,
+          paid: 40,
+          nextDue: { on: rent.next_due_on, amount: 385 },
+        },
+      ],
+    );
+    expect(partial.payments.total).toBe(385);
+    expect(partial.payments.left).toBe(4575);
+  });
+});

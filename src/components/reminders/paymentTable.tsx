@@ -12,14 +12,14 @@ import { formatAmount } from "@/lib/currency";
 import { formatDateShort, formatDayShort } from "@/lib/dates";
 import { dashboardLabel } from "@/lib/ledger/dashboard";
 import { cn } from "@/lib/utils";
-import type { RecurringPayment } from "@/types/db";
+import type { PaymentRow } from "@/lib/ledger/dashboardPayments";
 
 export function PaymentTable({
   rows,
   today,
   firstShortIndex = null,
 }: {
-  rows: RecurringPayment[];
+  rows: PaymentRow[];
   today: string;
   firstShortIndex?: number | null;
 }) {

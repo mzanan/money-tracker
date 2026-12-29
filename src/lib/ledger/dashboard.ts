@@ -7,6 +7,7 @@ import { ALL_SOURCES } from "@/lib/constants/sources";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
 
+import type { DashboardDebt } from "./dashboardDebts";
 import { dashboardPayments } from "./dashboardPayments";
 import {
   expenseBreakdown,
@@ -37,6 +38,7 @@ export function dashboardBalance(
   rates: RatesByDate,
   today: string,
   held: ReadonlySet<string>,
+  debts?: DashboardDebt[] | null,
 ) {
   const current = movements.filter((m) => m.occurredOn <= today);
   const balance = scopeBalanceDetail(
@@ -69,6 +71,7 @@ export function dashboardBalance(
       rates,
       today,
       total,
+      debts,
     ),
   };
 }
