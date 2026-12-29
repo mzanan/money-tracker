@@ -83,7 +83,8 @@ export function emergencyFund(
   return {
     currency,
     accounts,
-    funded: rounded(total),
+    asOf: today,
+    funded: total,
     manual,
     months,
     estimatedMonthly: rounded(estimatedMonthly),

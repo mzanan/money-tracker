@@ -26,7 +26,7 @@ export function FundOverview({
   if (!fund)
     return (
       <p role="alert" className="text-muted-foreground text-sm">
-        Emergency fund unavailable.
+        Emergency fund unavailable. Reload to try again.
       </p>
     );
   const { coverageMonths: months, funded, currency } = fund;
@@ -144,7 +144,9 @@ function FundDetails({
         />
         <p className="text-muted-foreground text-xs">
           {manual
-            ? "Your estimate"
+            ? estimatedMonthly === null
+              ? "Your estimate · Three-month average unavailable"
+              : `Your estimate · Three-month average: ${money(estimatedMonthly, { currency })}`
             : estimatedMonthly === null
               ? "Add an estimate until you have three complete months of spending."
               : "Average of the last three complete months"}

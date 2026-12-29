@@ -789,6 +789,7 @@ describe("Dashboard commitments", () => {
       null,
       { ...fund, funded: null },
       { ...fund, currency: "EUR" },
+      { ...fund, asOf: "2026-12-25" },
     ]) {
       const { total, payments } = evaluate("rent", reserve);
       expect(total).toBeNull();
@@ -859,4 +860,28 @@ describe("Linked weekly installments", () => {
     expect(overdue.earlier).toHaveLength(1);
     expect(overdue.total).toBe(200);
   });
+});
+
+it("subtracts reserves before rounding foreign balances for display", () => {
+  const ratesByDate = { [today]: { USD: 1, VND: 25000 } };
+  const fund = emergencyFund(
+    [{ source: "bank", currency: "VND", target: 25000100, balance: 25000200 }],
+    null,
+    { movements: [], ratesByDate },
+    "USD",
+    today,
+  );
+  const result = dashboardBalance(
+    [entry("equity", 25000200, "bank", "VND")],
+    [{ ...rent, amount: 0.01 }],
+    "USD",
+    ratesByDate,
+    today,
+    new Set(),
+    [],
+    fund,
+  );
+  expect(result.total).toBeCloseTo(0.004, 8);
+  expect(result.payments.left).toBe(-0.01);
+  expect(result.payments.firstShortIndex).toBe(0);
 });

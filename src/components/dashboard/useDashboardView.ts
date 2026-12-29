@@ -2,7 +2,8 @@
 
 import type { DashboardDebt } from "@/lib/ledger/dashboardDebts";
 import type { DashboardFund } from "@/lib/ledger/emergencyFund";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
@@ -31,7 +32,7 @@ export function useDashboardView({
   movements: lifetimeMovements,
   reminders,
   debts,
-  fund,
+  fund: snapshot,
 }: {
   debts?: DashboardDebt[] | null;
   fund?: DashboardFund | null;
@@ -132,6 +133,13 @@ export function useDashboardView({
   const today = useToday();
   const held = useHeldSources();
   const base = settings.base_currency;
+  const router = useRouter();
+  const staleFund =
+    snapshot != null && (snapshot.asOf !== today || snapshot.currency !== base);
+  const fund = staleFund ? null : snapshot;
+  useEffect(() => {
+    if (staleFund) router.refresh();
+  }, [staleFund, router]);
   const balance = useMemo(
     () =>
       dashboardBalance(
@@ -177,6 +185,7 @@ export function useDashboardView({
     visibleYearMonth,
     setVisibleYearMonth,
     balance,
+    fund,
     today,
     comparison,
     month,

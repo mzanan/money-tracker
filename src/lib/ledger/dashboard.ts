@@ -62,7 +62,8 @@ export function dashboardBalance(
   const known =
     assets.length > 0 && assets.every((line) => openings.has(line.accountId));
   const reserved =
-    fund === null || (fund && fund.currency !== currency)
+    fund === null ||
+    (fund && (fund.currency !== currency || fund.asOf !== today))
       ? null
       : fund?.accounts.length
         ? fund.funded

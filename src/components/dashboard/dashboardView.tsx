@@ -63,7 +63,7 @@ export function DashboardView(props: Props) {
         v.balance.hasEntries ||
         props.reminders.length > 0) && (
         <DashboardBalance
-          fund={props.fund}
+          fund={v.fund}
           reminders={props.reminders}
           sources={props.sources}
           balance={v.balance}

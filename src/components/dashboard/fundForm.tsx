@@ -20,18 +20,14 @@ export function FundForm(props: FundFormProps) {
     choices,
     source,
     setSelected,
-    save,
+    clear,
+    submit,
+    canSave,
     changeCurrency,
     accountName,
   } = useFundForm(props);
   return (
-    <form
-      className="grid gap-4 pb-6 text-sm"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save(Number(amount));
-      }}
-    >
+    <form className="grid gap-4 pb-6 text-sm" onSubmit={submit}>
       <TextAction
         className="text-primary"
         disabled={pending}
@@ -84,18 +80,16 @@ export function FundForm(props: FundFormProps) {
           reserve first.
         </p>
       )}
-      <Button
-        size="xl"
-        type="submit"
-        disabled={
-          pending || !amount || (!monthly && (!source || Number(amount) <= 0))
-        }
-      >
+      <Button size="xl" type="submit" disabled={!canSave}>
         {monthly ? "Save estimate" : "Save reserve"}
       </Button>
       {original != null && (
-        <TextAction disabled={pending} onClick={() => save(null)}>
-          {monthly ? "Use automatic estimate" : "Remove reserve"}
+        <TextAction disabled={pending} onClick={clear}>
+          {monthly
+            ? props.fund.estimatedMonthly === null
+              ? "Remove estimate"
+              : "Use automatic estimate"
+            : "Remove reserve"}
         </TextAction>
       )}
     </form>

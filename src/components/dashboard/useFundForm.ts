@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useDrawerStep } from "@/components/transactions/drawerStepContext";
 import { useSettings } from "@/hooks/useSettings";
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
@@ -46,6 +46,16 @@ export function useFundForm({ kind, fund, sources, account }: FundFormProps) {
     .map((value) => ({ value, label: resolveSourceLabel(value, labels) }));
   const source =
     account?.source ?? (choices.length === 1 ? choices[0].value : selected);
+  const value = Number(amount);
+  const canSave =
+    !pending &&
+    !!amount &&
+    Number.isFinite(value) &&
+    (monthly ? value >= 0 : !!source && value > 0);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (canSave) save(value);
+  }
   function save(value: number | null) {
     run(
       () =>
@@ -60,7 +70,9 @@ export function useFundForm({ kind, fund, sources, account }: FundFormProps) {
         confirm:
           value === null && !monthly
             ? "Remove this reserve? The money will be available for spending."
-            : undefined,
+            : value === null && fund.estimatedMonthly === null
+              ? "Remove your estimate? Coverage will be unknown until three complete months of spending are available."
+              : undefined,
       },
     );
   }
@@ -83,7 +95,9 @@ export function useFundForm({ kind, fund, sources, account }: FundFormProps) {
     choices,
     source,
     setSelected,
-    save,
+    clear: () => save(null),
+    submit,
+    canSave,
     changeCurrency,
     accountName,
   };
