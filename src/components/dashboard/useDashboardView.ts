@@ -1,5 +1,6 @@
 "use client";
 
+import type { DashboardDebt } from "@/lib/ledger/dashboardDebts";
 import { useMemo, useState } from "react";
 
 import { useHeldSources } from "@/hooks/useHeldAccounts";
@@ -28,7 +29,9 @@ export function useDashboardView({
   yearMonth,
   movements: lifetimeMovements,
   reminders,
+  debts,
 }: {
+  debts?: DashboardDebt[] | null;
   yearMonth: string;
   movements: Movement[];
   reminders: RecurringPayment[];
@@ -135,8 +138,9 @@ export function useDashboardView({
         ratesByDate,
         today,
         held,
+        debts,
       ),
-    [lifetimeMovements, reminders, base, ratesByDate, today, held],
+    [lifetimeMovements, reminders, base, ratesByDate, today, held, debts],
   );
   const month = useMemo(
     () => dashboardMonth(monthTransactions, base, ratesByDate),

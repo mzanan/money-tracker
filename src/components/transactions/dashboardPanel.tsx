@@ -31,12 +31,14 @@ export function DashboardPanel({
   open,
   onClose,
   panelKey,
+  stable = false,
   children,
 }: {
   title: string;
   open: boolean;
   onClose: () => void;
   panelKey?: string;
+  stable?: boolean;
   children: ReactNode;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -97,7 +99,7 @@ export function DashboardPanel({
   }, [panelKey, open, setStepsSynced]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || stable) return;
     const content = contentRef.current;
     const header = headerRef.current;
     if (!content) return;
@@ -109,7 +111,7 @@ export function DashboardPanel({
     observer.observe(content);
     if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, [open]);
+  }, [open, stable]);
 
   return (
     <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
@@ -119,9 +121,11 @@ export function DashboardPanel({
           true
         }
         style={
-          drawerHeight
+          stable || drawerHeight
             ? ({
-                "--drawer-height": `${drawerHeight}px`,
+                "--drawer-height": stable
+                  ? "min(80dvh,40rem)"
+                  : `${drawerHeight}px`,
               } as React.CSSProperties)
             : undefined
         }
@@ -140,7 +144,7 @@ export function DashboardPanel({
         <div
           ref={contentRef}
           className={cn(
-            "grid min-w-0 gap-5 overflow-y-auto px-4",
+            "grid min-w-0 content-start gap-5 overflow-y-auto px-4",
             steps.length > 0 ? "pt-4 pb-0" : "pb-8",
           )}
         >

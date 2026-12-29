@@ -1,5 +1,6 @@
 "use client";
 
+import type { DashboardDebt } from "@/lib/ledger/dashboardDebts";
 import { useRef } from "react";
 
 import { useHideAmounts } from "@/hooks/useHideAmounts";
@@ -29,6 +30,7 @@ import { DashboardMonth } from "./dashboardMonth";
 import { useDashboardView } from "./useDashboardView";
 
 interface Props {
+  debts?: DashboardDebt[] | null;
   yearMonth: string;
   movements: Movement[];
   reminders: RecurringPayment[];
@@ -54,8 +56,14 @@ export function DashboardView(props: Props) {
         </div>
       </div>
       <DashboardMonth view={v} />
-      {(v.balance.hasEntries || props.reminders.length > 0) && (
-        <DashboardBalance balance={v.balance} />
+      {(props.debts !== undefined ||
+        v.balance.hasEntries ||
+        props.reminders.length > 0) && (
+        <DashboardBalance
+          reminders={props.reminders}
+          balance={v.balance}
+          debts={props.debts}
+        />
       )}
       {v.hasAnyData && <SpendingTrend view={v} />}
     </div>
