@@ -1,0 +1,10 @@
+.entryForm
+  :is(
+    [role="tablist"],
+    [data-slot="entry-amount"],
+    button:not([role="switch"]),
+    input,
+    summary
+  ) {
+  border-radius: var(--radius);
+}

@@ -30,7 +30,7 @@ const twMerge = extendTailwindMerge<"account-card-tone" | "surface">({
       bottom: [{ bottom: ["fab", "consent"] }],
       "ring-color": [{ ring: ["income", "expense"] }],
       surface: [{ surface: ["card"] }],
-      "bg-image": [{ bg: ["glow", "app-glow"] }],
+      "bg-image": [{ bg: ["glow", "app-glow", "entry-amount"] }],
       "account-card-tone": [
         {
           "account-card": [

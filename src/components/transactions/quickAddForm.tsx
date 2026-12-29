@@ -17,7 +17,7 @@ import { RepeatFields } from "@/components/reminders/repeatFields";
 
 import { AccountSelect } from "./accountSelect";
 import { EntrySuggestionList } from "./entrySuggestionList";
-import type { EntryType } from "@/lib/entryTypes";
+import { ENTRY_AMOUNT_LABELS, type EntryType } from "@/lib/entryTypes";
 
 import { EntryTypeTabs } from "./entryTypeTabs";
 import { HeroAmountField } from "./heroAmountField";
@@ -25,6 +25,7 @@ import { DateField } from "@/components/ui/dateField";
 import { TransferCreditFields } from "./transferCreditFields";
 import { TransferFeeSection } from "./transferFeeSection";
 import { useQuickAddForm } from "./useQuickAddForm";
+import styles from "./quickAddForm.module.css";
 
 interface Props {
   recentTags: string[];
@@ -134,7 +135,11 @@ export function QuickAddForm({
     );
 
   return (
-    <form id={formId} onSubmit={handleSubmit} className="grid gap-6">
+    <form
+      id={formId}
+      onSubmit={handleSubmit}
+      className={`${styles.entryForm} grid gap-6`}
+    >
       <EntryTypeTabs
         value={entryType}
         options={entryTypes}
@@ -144,6 +149,7 @@ export function QuickAddForm({
       <div className="grid gap-3">
         <div className="grid gap-1.5">
           <HeroAmountField
+            label={ENTRY_AMOUNT_LABELS[entryType]}
             id={`${formId}-amount`}
             value={amount}
             onChange={setAmount}

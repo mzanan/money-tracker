@@ -5,6 +5,7 @@ import { CurrencySelect } from "@/components/ui/currencySelect";
 
 export function HeroAmountField({
   id,
+  label,
   value,
   onChange,
   currency,
@@ -13,6 +14,7 @@ export function HeroAmountField({
   autoFocus,
 }: {
   id: string;
+  label: string;
   value: string;
   onChange: (value: string) => void;
   currency: string;
@@ -21,34 +23,39 @@ export function HeroAmountField({
   autoFocus?: boolean;
 }) {
   return (
-    <div className="bg-surface-2 focus-within:ring-ring/50 flex h-16 items-center gap-2 rounded-xl px-4 transition-shadow focus-within:ring-3">
-      <AmountInput
-        id={id}
-        data-autofocus={autoFocus || undefined}
-        autoComplete="off"
-        placeholder="0"
-        value={value}
-        onChange={onChange}
-        currency={currency}
-        aria-label="Amount"
-        variant="ghost"
-        className="h-full min-w-0 flex-1 px-0 text-3xl font-semibold tabular-nums md:text-3xl"
-        required
-      />
-      {currencies.length > 1 ? (
-        <CurrencySelect
-          value={currency}
-          onValueChange={onCurrencyChange}
-          currencies={currencies}
-          ariaLabel="Currency"
+    <div
+      data-slot="entry-amount"
+      className="bg-entry-amount focus-within:ring-ring/50 px-4 py-3 transition-shadow focus-within:ring-3"
+    >
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <div className="flex h-12 items-center gap-2">
+        <AmountInput
+          id={id}
+          data-autofocus={autoFocus || undefined}
+          autoComplete="off"
+          placeholder="0"
+          value={value}
+          onChange={onChange}
+          currency={currency}
           variant="ghost"
-          className="text-muted-foreground h-9 shrink-0 px-1 text-sm font-medium"
+          className="h-full min-w-0 flex-1 px-0 text-3xl font-semibold tabular-nums placeholder:text-current/65 md:text-3xl"
+          required
         />
-      ) : (
-        <span className="text-muted-foreground shrink-0 text-sm font-medium">
-          {currency}
-        </span>
-      )}
+        {currencies.length > 1 ? (
+          <CurrencySelect
+            value={currency}
+            onValueChange={onCurrencyChange}
+            currencies={currencies}
+            ariaLabel="Currency"
+            variant="ghost"
+            className="shrink-0 bg-white/10 [&_svg]:text-current"
+          />
+        ) : (
+          <span className="shrink-0 text-sm font-medium">{currency}</span>
+        )}
+      </div>
     </div>
   );
 }

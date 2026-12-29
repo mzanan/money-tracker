@@ -7,6 +7,13 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   withdrawal: "Withdrawal",
 };
 
+export const ENTRY_AMOUNT_LABELS: Record<EntryType, string> = {
+  expense: "Amount spent",
+  income: "Amount received",
+  transfer: "Total debited",
+  withdrawal: "Cash received",
+};
+
 export function availableEntryTypes(
   transfer: boolean,
   withdrawal: boolean,
