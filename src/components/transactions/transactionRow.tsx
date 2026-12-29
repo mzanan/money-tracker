@@ -9,7 +9,6 @@ import {
   CopyIcon,
   EllipsisIcon,
   PencilLineIcon,
-  PinIcon,
   Trash2Icon,
   WalletIcon,
   CircleCheckIcon,
@@ -23,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { OverflowRow } from "@/components/ui/overflowRow";
@@ -64,7 +64,6 @@ export function TransactionRow({
     canDuplicate,
     canSetReminder,
     canEditReminder,
-    canToggleFixed,
     canUndoTransfer,
     getDetailMovement,
     handleRowClick,
@@ -74,7 +73,6 @@ export function TransactionRow({
     reminderSeed,
     canDelete,
     lockAmountFields,
-    resolvedFixed,
     editSeed,
     duplicateSeed,
     editActions,
@@ -94,7 +92,6 @@ export function TransactionRow({
     handleUndoTransfer,
     handleUndoMoveToCash,
     handleDelete,
-    handleToggleFixed,
     handleShiftBudgetMonth,
     stepApi,
     runAfterMenuClose,
@@ -284,15 +281,19 @@ export function TransactionRow({
             render={
               <Button
                 variant="ghost"
-                size="icon-xs"
-                aria-label="More actions"
+                size="icon-sm-touch"
+                disabled={txSelectMode}
+                aria-label={`More actions for ${description || sourceLabel}`}
                 className="text-muted-foreground hover:text-foreground -mr-0.5"
               >
                 <EllipsisIcon />
               </Button>
             }
           />
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            className="w-56 max-w-[calc(100vw-2rem)]"
+          >
             <DropdownMenuItem onSelect={openEdit}>
               <PencilLineIcon />
               Edit
@@ -327,10 +328,11 @@ export function TransactionRow({
                 {budgetMonthLabel}
               </DropdownMenuItem>
             )}
+            {(canSetReminder || canEditReminder) && <DropdownMenuSeparator />}
             {canSetReminder && (
               <DropdownMenuItem onSelect={openSetReminder}>
                 <BellPlusIcon />
-                Set reminder
+                Set recurring reminder
               </DropdownMenuItem>
             )}
             {canEditReminder && (
@@ -339,12 +341,7 @@ export function TransactionRow({
                 Edit reminder
               </DropdownMenuItem>
             )}
-            {canToggleFixed && (
-              <DropdownMenuItem onSelect={handleToggleFixed}>
-                <PinIcon />
-                {resolvedFixed ? "Mark as daily" : "Mark as non-daily"}
-              </DropdownMenuItem>
-            )}
+            {canDelete && <DropdownMenuSeparator />}
             {canDelete && (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"

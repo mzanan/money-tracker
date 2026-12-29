@@ -10,10 +10,7 @@ import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useLedgerMovements } from "@/hooks/useLedgerMovements";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import {
-  deleteTransaction,
-  setTransactionFixed,
-} from "@/lib/actions/transactions";
+import { deleteTransaction } from "@/lib/actions/transactions";
 import { undoMoveWithdrawalToCash } from "@/lib/actions/cash";
 import { setBudgetMonthShift, unmarkTransfer } from "@/lib/actions/transfers";
 import { isAccountCurrency } from "@/lib/accountCurrencies";
@@ -27,7 +24,7 @@ import {
   isSyncedExternalId,
   isWithdrawalExternalId,
 } from "@/lib/externalIds";
-import { isFixedTransaction } from "@/lib/fixedExpenses";
+import { flowCandidateOf, hasReminderRef } from "@/lib/ledger/candidates";
 import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import {
   crossCurrencyFlow,
@@ -76,7 +73,6 @@ export function useTransactionRow(
   const tx = rowFacts(movement, scope);
   const remove = useServerAction();
   const transfer = useServerAction();
-  const fixedToggle = useServerAction();
   const budgetMonthShift = useServerAction();
   const runAfterMenuClose = useDeferredMenuAction();
   const stepApi = useDrawerStep();
@@ -104,9 +100,13 @@ export function useTransactionRow(
     isSynced || isTransfer || isWithdrawal || isOpening || cross !== null;
   const isFlowRow = !isOpening;
   const canDuplicate = isFlowRow;
-  const canSetReminder = isFlowRow && movement.recurringId == null;
+  const reminderCandidate =
+    !isWithdrawal && movement.recurringId == null
+      ? flowCandidateOf(movement)
+      : null;
+  const canSetReminder =
+    reminderCandidate?.kind === "expense" && !hasReminderRef(reminderCandidate);
   const canEditReminder = isFlowRow && movement.recurringId != null;
-  const canToggleFixed = isFlowRow && !isTransfer;
   const canUndoTransfer = isTransfer && !canUndoMoveToCash;
   const canMarkTransfer =
     isFlowRow && !isTransfer && !isWithdrawal && !canUndoMoveToCash;
@@ -194,7 +194,6 @@ export function useTransactionRow(
     note: null,
     linkTransactionId: movement.id,
   };
-  const resolvedFixed = isFixedTransaction(movement, settings.fixed_labels);
 
   const editSeed = {
     kind: tx.kind,
@@ -233,15 +232,6 @@ export function useTransactionRow(
 
   function toggleSelected() {
     if (!isOpening) toggleTxSelected(tx);
-  }
-
-  function handleToggleFixed() {
-    const next = !resolvedFixed;
-    runAfterMenuClose(() =>
-      fixedToggle.run(() => setTransactionFixed(tx.id, next), {
-        success: next ? "Marked as non-daily" : "Marked as daily",
-      }),
-    );
   }
 
   function handleUndoTransfer() {
@@ -298,7 +288,6 @@ export function useTransactionRow(
     canDuplicate,
     canSetReminder,
     canEditReminder,
-    canToggleFixed,
     canUndoTransfer,
     getDetailMovement,
     handleRowClick,
@@ -308,7 +297,6 @@ export function useTransactionRow(
     reminderSeed,
     canDelete,
     lockAmountFields,
-    resolvedFixed,
     editSeed,
     duplicateSeed,
     editActions,
@@ -328,7 +316,6 @@ export function useTransactionRow(
     handleUndoTransfer,
     handleUndoMoveToCash,
     handleDelete,
-    handleToggleFixed,
     handleShiftBudgetMonth,
     stepApi,
     runAfterMenuClose,
