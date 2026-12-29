@@ -340,9 +340,10 @@ export function QuickAddForm({
         </FormSection>
       )}
 
-      <div className="bg-popover sticky bottom-0 -mb-4 pt-2 pb-4">
+      <div className="bg-popover sticky bottom-0 pt-2 pb-4">
         <Button
           type="submit"
+          onMouseDown={(event) => event.preventDefault()}
           disabled={submitDisabled}
           size="xl"
           className="w-full"

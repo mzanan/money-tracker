@@ -113,9 +113,12 @@ export function DashboardPanel({
     return () => observer.disconnect();
   }, [open, stable]);
 
+  const isEntry = panelKey === "add";
+
   return (
     <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
       <DrawerContent
+        keyboardAware={isEntry}
         initialFocus={() =>
           contentRef.current?.querySelector<HTMLElement>("[data-autofocus]") ??
           true
@@ -145,7 +148,8 @@ export function DashboardPanel({
           ref={contentRef}
           className={cn(
             "grid min-w-0 content-start gap-5 overflow-y-auto px-4",
-            steps.length > 0 ? "pt-4 pb-0" : "pb-8",
+            steps.length > 0 && "pt-4",
+            isEntry ? "pb-0!" : steps.length === 0 && "pb-8",
           )}
         >
           <DrawerStepContext.Provider value={stepApi}>

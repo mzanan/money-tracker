@@ -122,16 +122,18 @@ function DrawerSwipeHandle({
 }
 
 function DrawerContent({
+  keyboardAware = false,
   className,
   children,
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props & { keyboardAware?: boolean }) {
   const { hasSnapPoints, modal, showSwipeHandle, size, swipeDirection } =
     useDrawer();
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
 
-  return (
+  const avoidKeyboard = keyboardAware && swipeDirection === "down";
+  const portal = (
     <DrawerPortal data-slot="drawer-portal">
       {modal === true && (
         <DrawerOverlay data-snap-points={hasSnapPoints ? "" : undefined} />
@@ -171,6 +173,8 @@ function DrawerContent({
             "data-[swipe-direction=left]:left-0 data-[swipe-direction=left]:origin-left data-[swipe-direction=left]:[--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)] data-[swipe-direction=left]:[--translate-x:calc(var(--drawer-swipe-movement-x)+var(--stack-peek-offset)+(var(--stack-shrink)*100%))]",
             // Direction: right.
             "data-[swipe-direction=right]:right-0 data-[swipe-direction=right]:origin-right data-[swipe-direction=right]:[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)] data-[swipe-direction=right]:[--translate-x:calc(var(--drawer-swipe-movement-x)-var(--stack-peek-offset)-(var(--stack-shrink)*100%))]",
+            avoidKeyboard &&
+              "max-h-[min(var(--drawer-content-max-height),calc(100dvh-var(--drawer-keyboard-inset,0px)))] data-[swipe-direction=down]:bottom-[var(--drawer-keyboard-inset,0px)]",
             className,
           )}
           {...props}
@@ -187,6 +191,14 @@ function DrawerContent({
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>
     </DrawerPortal>
+  );
+
+  return keyboardAware ? (
+    <DrawerPrimitive.VirtualKeyboardProvider>
+      {portal}
+    </DrawerPrimitive.VirtualKeyboardProvider>
+  ) : (
+    portal
   );
 }
 
