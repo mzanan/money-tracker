@@ -4,6 +4,7 @@ import {
   connectSession,
   createLedgerClient,
   ledgerChanged,
+  ledgerKey,
   leaveSession,
   monthKey,
   readLedger,
@@ -83,6 +84,30 @@ it("keeps the session closed on a failed initial check and recovers on focus", a
   win.dispatchEvent(new Event("focus"));
   await vi.waitFor(() => expect(verified).toHaveBeenLastCalledWith("verified"));
   expect(close).not.toHaveBeenCalled();
+  disconnect();
+});
+it("still verifies a page on focus when only the bell is active", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(null))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", fetch);
+  const { client, win, disconnect, verified } = tab("current");
+  await vi.waitFor(() => expect(verified).toHaveBeenCalledWith("verified"));
+  const queryFn = vi.fn(async () => ["Gym"]);
+  const bell = new QueryObserver(client, {
+    queryKey: [...ledgerKey, "current", "bell"],
+    meta: { background: true },
+    initialData: ["Gym", "Internet"],
+    queryFn,
+  });
+  const stop = bell.subscribe(() => {});
+  win.dispatchEvent(new Event("focus"));
+  await vi.waitFor(() =>
+    expect(verified).toHaveBeenLastCalledWith(expect.any(Error)),
+  );
+  expect(bell.getCurrentResult().data).toEqual(["Gym"]);
+  stop();
   disconnect();
 });
 it("ignores an earlier verification after disconnecting", async () => {

@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type QueryFilters } from "@tanstack/react-query";
 
 export function createLedgerClient() {
   return new QueryClient({
@@ -15,6 +15,11 @@ export function createLedgerClient() {
 
 const channelName = "money-tracker-session";
 export const ledgerKey = ["monthly"] as const;
+const pageReads: QueryFilters = {
+  queryKey: ledgerKey,
+  predicate: (query) => query.meta?.background !== true,
+};
+
 export function signedOut() {
   if (typeof BroadcastChannel === "undefined") return;
   const channel = new BroadcastChannel(channelName);
@@ -44,9 +49,8 @@ export function connectSession(
   function invalidate() {
     if (controller.signal.aborted) return;
     if (
-      !client.isFetching({ queryKey: ledgerKey }) &&
-      !client.getQueryCache().findAll({ queryKey: ledgerKey, type: "active" })
-        .length
+      !client.isFetching(pageReads) &&
+      !client.getQueryCache().findAll({ ...pageReads, type: "active" }).length
     )
       verify();
     void client.cancelQueries({ queryKey: ledgerKey });

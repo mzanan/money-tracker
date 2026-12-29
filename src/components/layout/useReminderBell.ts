@@ -15,6 +15,7 @@ export function useReminderBell(initialData: BellProps) {
     queryFn: ({ signal }) =>
       readLedger<BellProps>(session, { kind: "bell" }, signal),
     initialData,
+    meta: { background: true },
     refetchOnMount: false,
   });
 
@@ -29,7 +30,7 @@ export function useReminderBell(initialData: BellProps) {
     close: () => setOpen(false),
     rows: data.rows,
     today: data.today,
-    count: isError ? 0 : data.rows.length,
+    count: data.rows.length,
     isFetching,
     isError,
   };

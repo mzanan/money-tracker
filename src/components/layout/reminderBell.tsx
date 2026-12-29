@@ -24,16 +24,22 @@ export function ReminderBell(props: BellProps) {
         className="relative"
         aria-haspopup="dialog"
         onClick={show}
-        aria-label={count > 0 ? `Reminders, ${count} due soon` : "Reminders"}
+        aria-label={
+          isError
+            ? "Reminders unavailable"
+            : count > 0
+              ? `Reminders, ${count} due soon`
+              : "Reminders"
+        }
       >
         <BellIcon className="size-4" />
-        {count > 0 && (
+        {(isError || count > 0) && (
           <Badge
             size="xs"
             aria-hidden
             className="absolute -top-1 -right-1 min-w-4 px-1"
           >
-            {count}
+            {isError ? "!" : count}
           </Badge>
         )}
       </Button>
