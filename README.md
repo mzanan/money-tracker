@@ -258,12 +258,12 @@ scripts/                      # copia desde Turso, roles de la app y de backup (
 - **Privacy toggle**: ojito al lado de "Total balance" / "Total spent"
   enmascara los aggregates. Persistido en cookie `mt_hide_amounts`
   (server-readable, sin flash al recargar).
-- **Reminders**: se gestionan en el calendario de Home. El Dashboard muestra
-  los pagos del mes actual y separa los recordatorios anteriores. Una
-  campana en el header/sidebar muestra cuántos vencen en 7 días y abre el panel
-  (`/?panel=calendar`); el banner del home lista solo vencidos, hoy y
-  mañana. El feed iCal (`/api/calendar/[token].ics`) los
-  expone a Google/iOS/Outlook Calendar.
+- **Reminders** are managed in the Home calendar. The bell opens a list of
+  overdue payments and the next seven days without leaving the current page.
+  It refreshes on open, on return and after changes in another tab. Dashboard
+  separates this month's payments from earlier ones. Home highlights overdue
+  payments, today and tomorrow. The iCal feed (`/api/calendar/[token].ics`)
+  works with Google, iOS and Outlook calendars.
 - **Huso horario**: `occurred_on` es un `date` puro asignado al cargar (día del
   dispositivo, o del override en settings). Cambiar el huso **no** re-mapea
   registros viejos.

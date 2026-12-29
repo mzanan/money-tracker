@@ -5,98 +5,14 @@ import { DashboardPanel } from "@/components/transactions/dashboardPanel";
 import { DrawerCloseButton } from "@/components/ui/drawer";
 import { Heading } from "@/components/ui/heading";
 import { Surface } from "@/components/ui/surface";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { PaymentTable } from "@/components/reminders/paymentTable";
 import { TextAction } from "@/components/ui/textAction";
-import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useMoney } from "@/hooks/useMoney";
-import { formatAmount } from "@/lib/currency";
-import {
-  formatDateShort,
-  formatDayShort,
-  formatYearMonthShort,
-} from "@/lib/dates";
-import { dashboardLabel, type dashboardBalance } from "@/lib/ledger/dashboard";
+import { formatDayShort, formatYearMonthShort } from "@/lib/dates";
+import type { dashboardBalance } from "@/lib/ledger/dashboard";
 import { cn } from "@/lib/utils";
-import type { RecurringPayment } from "@/types/db";
 
 import { SummaryRow } from "./summaryRow";
-
-function PaymentTable({
-  rows,
-  today,
-  firstShortIndex = null,
-}: {
-  rows: RecurringPayment[];
-  today: string;
-  firstShortIndex?: number | null;
-}) {
-  const money = useMoney();
-  const { mask, hideAmounts } = useHideAmounts();
-  const code = rows[0]?.currency;
-  const single =
-    code && rows.every((row) => row.currency === code) ? code : null;
-  return (
-    <Table containerClassName="border-0" className="table-fixed text-sm">
-      <TableHeader className="bg-transparent">
-        <TableRow className="text-muted-foreground text-xs">
-          <TableHead className="w-1/4 font-medium">Due</TableHead>
-          <TableHead className="font-medium">Payment</TableHead>
-          <TableHead className="w-[32%] text-right font-medium">
-            {single ?? "Amount"}
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map(({ id, next_due_on: date, label, amount, currency }, i) => {
-          const short = firstShortIndex !== null && i >= firstShortIndex;
-          const sameYear = today.slice(0, 4) === date.slice(0, 4);
-          return (
-            <TableRow
-              key={id + ":" + date}
-              className={cn(
-                "even:bg-foreground/[0.035] wrap-anywhere",
-                short && "text-destructive",
-              )}
-            >
-              <TableCell
-                className={cn(
-                  "rounded-l-lg py-3 text-xs",
-                  !short && "text-muted-foreground",
-                )}
-              >
-                <time dateTime={date}>
-                  {date === today
-                    ? "Today"
-                    : sameYear
-                      ? formatDayShort(date)
-                      : formatDateShort(date)}
-                </time>
-              </TableCell>
-              <TableCell className="py-3 font-medium">
-                {dashboardLabel(label, hideAmounts)}
-                {short && <span className="block text-xs">Not covered</span>}
-              </TableCell>
-              <TableCell className="rounded-r-lg py-3 text-right font-semibold tabular-nums">
-                {amount == null || !currency
-                  ? "Unknown"
-                  : single
-                    ? mask(formatAmount(amount, currency))
-                    : money(amount, { currency })}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
-  );
-}
 
 export function DashboardBalance({
   balance,

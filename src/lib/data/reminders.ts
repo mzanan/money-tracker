@@ -25,15 +25,15 @@ export async function getActiveReminders(
     .orderBy(asc(recurring_payments.next_due_on));
 }
 
-export async function getDueSoonCount(
+export async function getBellReminders(
   userId: string,
   timezone: string | null | undefined,
-): Promise<number> {
+) {
   const [reminders, today] = await Promise.all([
     getActiveReminders(userId),
     userToday(timezone),
   ]);
-  return dueSoon(reminders, today, REMINDER_BELL_DAYS).length;
+  return { rows: dueSoon(reminders, today, REMINDER_BELL_DAYS), today };
 }
 
 export async function getRemindersData(): Promise<RemindersData> {

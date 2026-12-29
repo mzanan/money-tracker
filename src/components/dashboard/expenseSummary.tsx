@@ -1,3 +1,4 @@
+import { StripedRows } from "@/components/ui/stripedRows";
 import { useEffect } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
@@ -81,12 +82,9 @@ export function ExpenseSummary({
       <Heading className="text-lg" aria-live="polite">
         {display(expenseName(detail.label))} · {money(detail.amount)}
       </Heading>
-      <ul className="divide-border max-h-80 divide-y overflow-auto">
+      <StripedRows className="max-h-80 overflow-auto">
         {detail.items.map((item) => (
-          <li
-            key={item.id}
-            className="even:bg-foreground/[0.035] rounded-lg px-2 py-3"
-          >
+          <li key={item.id} className="py-3">
             <SummaryRow
               label={
                 item.note === detail.label
@@ -97,7 +95,7 @@ export function ExpenseSummary({
             />
           </li>
         ))}
-      </ul>
+      </StripedRows>
     </div>
   );
 
@@ -198,12 +196,12 @@ export function ExpenseSummary({
 
   function renderList(list: ReturnType<typeof makeRow>[], inPanel: boolean) {
     return (
-      <div className="grid min-w-0 wrap-anywhere">
+      <StripedRows className="grid min-w-0 wrap-anywhere">
         {list.map(({ group, name, color, dimmed, toggle }) => (
-          <div
+          <li
             key={group.label ?? ""}
             className={cn(
-              "even:bg-foreground/[0.035] flex min-w-0 items-center rounded-lg px-2 motion-safe:transition-opacity",
+              "flex min-w-0 items-center motion-safe:transition-opacity",
               !inPanel && dimmed && "opacity-35 has-focus-visible:opacity-100",
             )}
           >
@@ -261,9 +259,9 @@ export function ExpenseSummary({
                 className="text-muted-foreground size-4 shrink-0"
               />
             </button>
-          </div>
+          </li>
         ))}
-      </div>
+      </StripedRows>
     );
   }
 }

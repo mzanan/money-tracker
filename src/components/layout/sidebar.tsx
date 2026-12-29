@@ -13,12 +13,12 @@ import { Button } from "@/components/ui/button";
 
 import { BaseCurrencyPicker } from "./baseCurrencyPicker";
 import { Brand } from "./brand";
-import { ReminderBell } from "./reminderBell";
+import { ReminderBell, type BellProps } from "./reminderBell";
 import { NAV_ITEMS } from "./navItems";
 import { ThemeToggle } from "./themeToggle";
 import { useSignOut } from "./useSignOut";
 
-export function Sidebar({ reminderCount }: { reminderCount: number }) {
+export function Sidebar({ bell }: { bell: BellProps }) {
   const pathname = usePathname();
   const handleSignOut = useSignOut();
 
@@ -51,14 +51,11 @@ export function Sidebar({ reminderCount }: { reminderCount: number }) {
       </nav>
 
       <div className="mt-auto grid gap-4 px-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-xs">Currency</span>
-          <BaseCurrencyPicker />
-        </div>
+        <BaseCurrencyPicker labeled />
         <div className="border-sidebar-border flex items-center justify-between gap-1 border-t pt-4">
           <div className="flex items-center gap-0.5">
             {ASSISTANT_ENABLED && <AssistantWidget />}
-            <ReminderBell count={reminderCount} />
+            <ReminderBell {...bell} />
             <ThemeToggle />
           </div>
           <Button

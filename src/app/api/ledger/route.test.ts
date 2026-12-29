@@ -4,13 +4,16 @@ import { POST } from "./route";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   month: vi.fn(),
+  bell: vi.fn(),
   history: vi.fn(),
 }));
 vi.mock("@/lib/session", () => ({ getSessionResult: mocks.session }));
 vi.mock("@/lib/data/monthData", () => ({ getMonthPageData: mocks.month }));
 
+vi.mock("@/lib/data/reminders", () => ({ getBellReminders: mocks.bell }));
 vi.mock("@/lib/data/historyPage", () => ({ historyPage: mocks.history }));
 vi.mock("@/lib/data/userSettings", () => ({
+  getUserTimezone: async () => ({ timezone: "Asia/Ho_Chi_Minh" }),
   getUserSettings: async () => ({ base_currency: "VND" }),
 }));
 vi.mock("@/lib/preferences.server", () => ({
@@ -40,6 +43,20 @@ it("uses only the authenticated owner and prevents HTTP caching", async () => {
   expect(res.status).toBe(200);
   expect(res.headers.get("cache-control")).toBe("private, no-store");
   expect(mocks.month).toHaveBeenCalledWith("owner", "2026-12", true);
+});
+it("refreshes due payments for the current session after another tab pays", async () => {
+  const query = { kind: "bell", userId: "other", timezone: "UTC" };
+  const today = "2026-12-29";
+  const before = { rows: [{ label: "Internet" }], today };
+  const after = { rows: [], today };
+  mocks.bell.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
+  expect((await request(query, "previous")).status).toBe(409);
+  expect(mocks.bell).not.toHaveBeenCalled();
+  const first = await request(query);
+  expect(first.headers.get("cache-control")).toBe("private, no-store");
+  expect(await first.json()).toEqual(before);
+  expect(await (await request(query)).json()).toEqual(after);
+  expect(mocks.bell).toHaveBeenLastCalledWith("owner", "Asia/Ho_Chi_Minh");
 });
 it("validates the active session without sending account details or reading a month", async () => {
   const res = await request({ kind: "session" });

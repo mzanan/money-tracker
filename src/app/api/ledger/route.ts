@@ -2,7 +2,8 @@ import { z } from "zod";
 import { getSessionResult } from "@/lib/session";
 import { isValidYearMonth, isValidCalendarDate } from "@/lib/dates";
 import { getMonthPageData } from "@/lib/data/monthData";
-import { getUserSettings } from "@/lib/data/userSettings";
+import { getBellReminders } from "@/lib/data/reminders";
+import { getUserSettings, getUserTimezone } from "@/lib/data/userSettings";
 import { userToday } from "@/lib/preferences.server";
 import { historyPage } from "@/lib/data/historyPage";
 import { listTransactionTags } from "@/lib/data/ledgerReads";
@@ -12,6 +13,7 @@ import { CURRENCY_CODES } from "@/lib/constants/currencies";
 
 const body = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("session") }),
+  z.object({ kind: z.literal("bell") }),
   z.object({ kind: z.literal("tags") }),
   z.object({
     kind: z.literal("month"),
@@ -46,6 +48,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return reply(null, 400);
   const input = parsed.data;
   if (input.kind === "session") return reply(null);
+  if (input.kind === "bell") {
+    const settings = await getUserTimezone(user.id);
+    return reply(await getBellReminders(user.id, settings?.timezone));
+  }
   if (input.kind === "tags")
     return reply(
       dedupeTags((await listTransactionTags(user.id)).flatMap((r) => r.tags)),
