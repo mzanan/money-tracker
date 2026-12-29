@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import { recordCashExchange } from "@/lib/actions/cash";
@@ -13,6 +14,7 @@ export function useCashExchangeForm(onDone?: () => void) {
   const settings = useSettings();
   const timezone = useTimezone();
   const { run, pending } = useServerAction();
+  const prepareSubmission = useManualSubmission();
 
   const [outAmount, setOutAmount] = useState("");
   const [outCurrency, setOutCurrency] = useState(settings.currencies[0]);
@@ -31,14 +33,16 @@ export function useCashExchangeForm(onDone?: () => void) {
       return;
     }
     run(
-      () =>
+      prepareSubmission((submissionId) =>
         recordCashExchange({
+          submissionId,
           outAmount: out,
           outCurrency,
           inAmount: incoming,
           inCurrency,
           occurredOn: date,
         }),
+      ),
       {
         success: `Exchanged ${outCurrency} → ${inCurrency}`,
         onSuccess: () => {

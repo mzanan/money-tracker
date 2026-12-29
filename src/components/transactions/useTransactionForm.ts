@@ -10,6 +10,7 @@ import { useOccurredTime } from "./useOccurredTime";
 import { useTagPicker } from "./useTagPicker";
 import { useTransferDraft } from "./useTransferDraft";
 import { useWithdrawalDraft } from "./useWithdrawalDraft";
+import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
 import { convertToWithdrawal, moveWithdrawalToCash } from "@/lib/actions/cash";
@@ -78,6 +79,7 @@ export function useTransactionForm({
 }) {
   const settings = useSettings();
   const { run, pending } = useServerAction();
+  const prepareSubmission = useManualSubmission();
 
   const [seedFlow] = useState(() => flowDraftOf(seed));
   const [kind, setKind] = useState<Kind>(seedFlow.kind);
@@ -212,8 +214,9 @@ export function useTransactionForm({
       return;
     }
     run<{ id: string } | undefined>(
-      () =>
+      prepareSubmission((submissionId) =>
         createTransaction({
+          submissionId,
           reminderPayment: seed.reminderPayment,
           kind,
           amount: parsed.amount,
@@ -224,6 +227,7 @@ export function useTransactionForm({
           occurredAt: occurredTime.occurredAtFor(date),
           source,
         }),
+      ),
       runOptions,
     );
   }

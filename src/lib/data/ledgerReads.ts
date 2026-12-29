@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 
-import { forUser } from "@/lib/db/scope";
+import { forUser, type UserScope } from "@/lib/db/scope";
 import { ledger_transactions } from "@/lib/db/schema";
 
-export async function hasLedgerTransactions(userId: string): Promise<boolean> {
-  const rows = await forUser(userId)
+export async function hasLedgerTransactions(
+  scope: UserScope,
+): Promise<boolean> {
+  const rows = await scope
     .select({ id: ledger_transactions.id })
     .from(ledger_transactions)
     .limit(1);

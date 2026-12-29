@@ -749,3 +749,20 @@ export const debt_reminders = pgTable(
     ownerPolicy("debt_reminders_owner"),
   ],
 ).enableRLS();
+
+export const manual_submissions = pgTable(
+  "manual_submissions",
+  {
+    user_id: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    request_id: text("request_id").notNull(),
+    input_hash: text("input_hash").notNull(),
+    transaction_id: text("transaction_id").notNull(),
+    first_entry: boolean("first_entry").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.user_id, t.request_id] }),
+    ownerPolicy("manual_submissions_owner"),
+  ],
+).enableRLS();

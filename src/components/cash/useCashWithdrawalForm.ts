@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
+import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import { preferredAccountCurrency } from "@/lib/accountCurrencies";
@@ -15,6 +16,7 @@ export function useCashWithdrawalForm(sources: string[], onDone?: () => void) {
   const settings = useSettings();
   const timezone = useTimezone();
   const { run, pending } = useServerAction();
+  const prepareSubmission = useManualSubmission();
 
   const [amount, setAmount] = useState("");
   const [currency, setCurrencyState] = useState(
@@ -78,8 +80,9 @@ export function useCashWithdrawalForm(sources: string[], onDone?: () => void) {
     const parsedRate = rateFilled ? parseAmountInput(rate) : null;
     const parsedFee = feeFilled ? parseAmountInput(fee) : null;
     run(
-      () =>
+      prepareSubmission((submissionId) =>
         recordCashWithdrawal({
+          submissionId,
           amount: parsed,
           currency,
           source,
@@ -89,6 +92,7 @@ export function useCashWithdrawalForm(sources: string[], onDone?: () => void) {
           rate: parsedRate ?? undefined,
           fee: parsedFee ?? undefined,
         }),
+      ),
       {
         success: "Withdrawal recorded",
         onSuccess: () => {

@@ -11,7 +11,9 @@ export function useAddEntryPanel({
   addSources: string[];
   selectedSource: string;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState(() =>
+    defaultAddSource(selectedSource, addSources),
+  );
 
   const source =
     picked && addSources.includes(picked)

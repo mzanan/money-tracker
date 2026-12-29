@@ -34,7 +34,20 @@ const transactionFieldsSchema = flowFieldsSchema.extend(
   detailFieldsSchema.shape,
 );
 
+export const submissionIdSchema = z
+  .uuid("Reload before saving this entry.")
+  .toLowerCase();
+
+export function invalidManualEntry(error: z.ZodError) {
+  const issue = error.issues[0];
+  return {
+    ok: false as const,
+    error: issue?.path[0] === "submissionId" ? issue.message : "Invalid data",
+  };
+}
+
 export const createTransactionSchema = transactionFieldsSchema.extend({
+  submissionId: submissionIdSchema,
   fee: z
     .number()
     .finite("Invalid fee")

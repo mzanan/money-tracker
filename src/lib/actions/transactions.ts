@@ -18,7 +18,7 @@ import {
   getLedgerRecords,
   postLedgerTransaction,
 } from "@/lib/data/ledgerWrites";
-import { hasLedgerTransactions } from "@/lib/data/ledgerReads";
+import { saveManualSubmission } from "@/lib/data/manualSubmission";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { reminderLink } from "@/lib/data/debtReminders";
 import {
@@ -127,48 +127,51 @@ export async function createTransaction(
         ? []
         : feeLines(source, { amount: fee, currency }, occurredOn, scaleOf)),
     ];
-    const firstEntry = !(await hasLedgerTransactions(user.id));
     const { repeat, reminderPayment } = parsed.data;
     if (reminderPayment && (repeat || parsed.data.kind !== "expense"))
       return { ok: false, error: "Invalid reminder payment" };
-    const id = await scope.transaction(async (txScope) => {
-      const advanced = reminderPayment
-        ? await advanceReminder(txScope, reminderPayment, occurredOn)
-        : null;
-      const recurringId = repeat
-        ? await insertReminder(txScope, {
-            label: repeat.label,
-            amount: parsed.data.amount,
-            currency,
-            frequency: repeat.frequency,
-            interval_months: normalizeInterval(
-              repeat.frequency,
-              repeat.intervalMonths,
-            ),
-            last_paid_on: occurredOn,
-            next_due_on: computeNextDue(
-              occurredOn,
-              repeat.frequency,
-              repeat.intervalMonths,
-            ),
-            installments_paid: 1,
-            source,
-          })
-        : (reminderPayment?.id ?? null);
-      return postLedgerTransaction(txScope, {
-        occurredOn,
-        occurredAt: occurredAtOrNow(parsed.data.occurredAt),
-        note: parsed.data.note?.trim() || null,
-        comment: advanced?.label ?? null,
-        tags: normalizeTags(parsed.data.tags),
-        recurringId,
-        isFixed: null,
-        budgetMonth: null,
-        lines,
-        externalRefs: [],
-      });
-    });
-    if (firstEntry) await trackActivation(user.id);
+    const { id, firstEntry, replayed } = await saveManualSubmission(
+      scope,
+      parsed.data,
+      async (txScope) => {
+        const advanced = reminderPayment
+          ? await advanceReminder(txScope, reminderPayment, occurredOn)
+          : null;
+        const recurringId = repeat
+          ? await insertReminder(txScope, {
+              label: repeat.label,
+              amount: parsed.data.amount,
+              currency,
+              frequency: repeat.frequency,
+              interval_months: normalizeInterval(
+                repeat.frequency,
+                repeat.intervalMonths,
+              ),
+              last_paid_on: occurredOn,
+              next_due_on: computeNextDue(
+                occurredOn,
+                repeat.frequency,
+                repeat.intervalMonths,
+              ),
+              installments_paid: 1,
+              source,
+            })
+          : (reminderPayment?.id ?? null);
+        return postLedgerTransaction(txScope, {
+          occurredOn,
+          occurredAt: occurredAtOrNow(parsed.data.occurredAt),
+          note: parsed.data.note?.trim() || null,
+          comment: advanced?.label ?? null,
+          tags: normalizeTags(parsed.data.tags),
+          recurringId,
+          isFixed: null,
+          budgetMonth: null,
+          lines,
+          externalRefs: [],
+        });
+      },
+    );
+    if (firstEntry && !replayed) await trackActivation(user.id);
     revalidatePath("/", "layout");
     return { ok: true, data: { id } };
   } catch (error) {

@@ -40,12 +40,18 @@ import {
 } from "@/lib/ledger/withdrawals";
 import { getUser } from "@/lib/session";
 import { normalizeTags } from "@/lib/transactions";
-import { occurredAtSchema } from "@/lib/schemas/transaction";
+import { postManualDraft } from "@/lib/data/manualSubmission";
+import {
+  invalidManualEntry,
+  occurredAtSchema,
+  submissionIdSchema,
+} from "@/lib/schemas/transaction";
 import { resolveWithdrawalCharge, withdrawalNote } from "@/lib/withdrawal";
 
 import type { ActionResult } from "./transactions";
 
 const withdrawalSchema = z.object({
+  submissionId: submissionIdSchema,
   amount: z.number().finite().positive(),
   currency: z.string().refine(isSupportedCurrency),
   source: z.string().min(1),
@@ -132,7 +138,7 @@ export async function recordCashWithdrawal(
   input: CashWithdrawalInput,
 ): Promise<ActionResult> {
   const parsed = withdrawalSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid data" };
+  if (!parsed.success) return invalidManualEntry(parsed.error);
   const { amount, currency, source, occurredOn, chargedCurrency, total, rate } =
     parsed.data;
   const sourceError = withdrawableSourceError(source);
@@ -176,8 +182,9 @@ export async function recordCashWithdrawal(
       getScaleOf(),
     ]);
     const id = crypto.randomUUID();
-    await postLedgerTransaction(
+    await postManualDraft(
       scope,
+      parsed.data,
       {
         ...emptyDraft(occurredOn),
         note: `Cash withdrawal from ${resolveSourceLabel(source, accountLabels)}`,
@@ -211,6 +218,7 @@ export async function recordCashWithdrawal(
 }
 
 const exchangeSchema = z.object({
+  submissionId: submissionIdSchema,
   outAmount: z.number().finite().positive(),
   outCurrency: z.string().refine(isSupportedCurrency),
   inAmount: z.number().finite().positive(),
@@ -224,7 +232,7 @@ export async function recordCashExchange(
   input: CashExchangeInput,
 ): Promise<ActionResult> {
   const parsed = exchangeSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid data" };
+  if (!parsed.success) return invalidManualEntry(parsed.error);
   const { outAmount, outCurrency, inAmount, inCurrency, occurredOn } =
     parsed.data;
   if (outCurrency === inCurrency) {
@@ -247,8 +255,9 @@ export async function recordCashExchange(
   try {
     const scaleOf = await getScaleOf();
     const id = crypto.randomUUID();
-    await postLedgerTransaction(
+    await postManualDraft(
       scope,
+      parsed.data,
       {
         ...emptyDraft(occurredOn),
         note: `Cash exchange ${outCurrency} → ${inCurrency}`,
@@ -278,6 +287,7 @@ export async function recordCashExchange(
 }
 
 const withdrawalExpenseSchema = z.object({
+  submissionId: submissionIdSchema,
   cashAmount: z.number().finite().positive(),
   cashCurrency: z.string().refine(isSupportedCurrency),
   chargedCurrency: z.string().refine(isSupportedCurrency),
@@ -296,7 +306,7 @@ export async function recordWithdrawalExpense(
   input: WithdrawalExpenseInput,
 ): Promise<ActionResult> {
   const parsed = withdrawalExpenseSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid data" };
+  if (!parsed.success) return invalidManualEntry(parsed.error);
   const { cashAmount, cashCurrency, chargedCurrency, total, occurredOn, tags } =
     parsed.data;
   const source = normalizeSource(parsed.data.source);
@@ -336,8 +346,9 @@ export async function recordWithdrawalExpense(
     );
     if (!conversion.ok) return conversion;
     const id = crypto.randomUUID();
-    await postLedgerTransaction(
+    await postManualDraft(
       scope,
+      parsed.data,
       {
         ...emptyDraft(occurredOn, parsed.data.occurredAt),
         note: conversion.note,

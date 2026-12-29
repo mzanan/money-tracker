@@ -17,11 +17,12 @@ import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useEntrySuggestionCatalog } from "@/hooks/useEntrySuggestionCatalog";
 import { useRates } from "@/hooks/useRates";
+import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 import { recordWithdrawalExpense } from "@/lib/actions/cash";
-import { recordTransfer } from "@/lib/actions/transfers";
 import { createTransaction } from "@/lib/actions/transactions";
+import { recordTransfer } from "@/lib/actions/transfers";
 import {
   formatConverted,
   parseAmountInput,
@@ -64,6 +65,7 @@ export function useQuickAddForm({
   const timezone = useTimezone();
   const ratesQuery = useRates();
   const { run, pending } = useServerAction();
+  const prepareSubmission = useManualSubmission();
   const tagsId = useId();
   const formId = useId();
 
@@ -227,8 +229,9 @@ export function useQuickAddForm({
         parseAmountInput,
       );
       run(
-        () =>
+        prepareSubmission((submissionId) =>
           recordTransfer({
+            submissionId,
             amount: rounded,
             currency,
             source,
@@ -243,6 +246,7 @@ export function useQuickAddForm({
               ? { received: transferDraft.received }
               : {}),
           }),
+        ),
         {
           success: transferToast(rounded, currency, transferDraft.notReceived),
           onSuccess: () => {
@@ -281,8 +285,9 @@ export function useQuickAddForm({
         return;
       }
       run(
-        () =>
+        prepareSubmission((submissionId) =>
           recordWithdrawalExpense({
+            submissionId,
             cashAmount: rounded,
             cashCurrency: currency,
             chargedCurrency: withdrawalDraft.chargedCurrency,
@@ -294,6 +299,7 @@ export function useQuickAddForm({
             note: description.trim() || null,
             tags: parseTagsInput(tagsInput),
           }),
+        ),
         {
           success: withdrawalToast(booked, withdrawalDraft.chargedCurrency),
           onSuccess: () => {
@@ -331,8 +337,9 @@ export function useQuickAddForm({
       : undefined;
 
     run(
-      () =>
+      prepareSubmission((submissionId) =>
         createTransaction({
+          submissionId,
           kind,
           amount: rounded,
           currency,
@@ -344,6 +351,7 @@ export function useQuickAddForm({
           fee: roundedFee,
           repeat: repeatInput,
         }),
+      ),
       {
         success: entryToast({
           kind,

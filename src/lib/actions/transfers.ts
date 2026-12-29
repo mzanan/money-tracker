@@ -41,7 +41,12 @@ import {
 import { isOpeningMovement, simpleFlow } from "@/lib/ledger/movements";
 import { OPENING_LOCK_ERROR } from "@/lib/externalIds";
 import { occurredAtOrNow } from "@/lib/ledger/posting";
-import { occurredAtSchema } from "@/lib/schemas/transaction";
+import { postManualDraft } from "@/lib/data/manualSubmission";
+import {
+  invalidManualEntry,
+  occurredAtSchema,
+  submissionIdSchema,
+} from "@/lib/schemas/transaction";
 import {
   aggregateFeesBySide,
   creditDateError,
@@ -103,6 +108,7 @@ const transferFeeSchema = z.object({
 });
 
 const recordTransferSchema = z.object({
+  submissionId: submissionIdSchema,
   amount: z.number().finite().positive(),
   currency: z.string().refine(isSupportedCurrency),
   source: z.string().trim().min(1).max(32),
@@ -127,7 +133,7 @@ export async function recordTransfer(
   input: RecordTransferInput,
 ): Promise<ActionResult> {
   const parsed = recordTransferSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid data" };
+  if (!parsed.success) return invalidManualEntry(parsed.error);
   const { amount, currency, occurredOn, tags } = parsed.data;
   const receivedOn =
     parsed.data.receivedOn === undefined ? occurredOn : parsed.data.receivedOn;
@@ -219,8 +225,9 @@ export async function recordTransfer(
   try {
     const scaleOf = await getScaleOf();
     const id = crypto.randomUUID();
-    await postLedgerTransaction(
+    await postManualDraft(
       scope,
+      parsed.data,
       {
         occurredOn,
         occurredAt: occurredAtOrNow(parsed.data.occurredAt),

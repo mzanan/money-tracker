@@ -36,6 +36,13 @@
       "when": 1798441967854,
       "tag": "0004_debt_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798523049724,
+      "tag": "0005_manual_submissions",
+      "breakpoints": true
     }
   ]
 }

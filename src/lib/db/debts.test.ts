@@ -1202,6 +1202,7 @@ it("edits an old expense note without modifying a linked reminder or posting a s
     } as const;
     const txn = await createTransaction({
       ...expense,
+      submissionId: crypto.randomUUID(),
       repeat: { frequency: "MONTHLY", label: "Store" },
     });
     if (!txn.ok || !txn.data) throw new Error("Could not create expense");
@@ -1231,7 +1232,13 @@ it("edits an old expense note without modifying a linked reminder or posting a s
         .note,
     ).toBe("December");
     expect(
-      (await createTransaction({ ...expense, reminderPayment: row })).ok,
+      (
+        await createTransaction({
+          ...expense,
+          reminderPayment: row,
+          submissionId: crypto.randomUUID(),
+        })
+      ).ok,
     ).toBe(false);
     expect(
       (await markReminderPaid(row.id, day, { linkTransactionId: txn.data.id }))
@@ -1260,8 +1267,8 @@ it("posts a normal calendar expense and advances once, even with a stale second 
       reminderPayment: row,
     } as const;
     const results = await Promise.all([
-      createTransaction(input),
-      createTransaction(input),
+      createTransaction({ ...input, submissionId: crypto.randomUUID() }),
+      createTransaction({ ...input, submissionId: crypto.randomUUID() }),
     ]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(await getReminder(scope.userId, link.reminderId)).toMatchObject({
