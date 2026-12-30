@@ -15,9 +15,9 @@ export function BottomNav() {
     <nav
       aria-label="Primary"
       data-slot="bottom-nav"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden"
+      className="bg-background/95 border-border fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
-      <div className="bg-background/80 shadow-float ring-border/70 pointer-events-auto mx-auto flex h-16 max-w-xs items-stretch justify-around rounded-full p-1.5 ring-1 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-xl items-stretch justify-around p-1.5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActivePath(pathname, href);
           return (
@@ -27,8 +27,7 @@ export function BottomNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "text-micro flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full font-medium transition-colors duration-300",
-                active && "bg-muted",
-                navLinkTextClass(active),
+                active ? "text-primary font-semibold" : navLinkTextClass(false),
               )}
             >
               <Icon className="size-5" />

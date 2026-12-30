@@ -1,5 +1,7 @@
 "use client";
 
+import { useDrawerStep } from "@/components/transactions/drawerStepContext";
+import { ReminderFormStep } from "@/components/reminders/reminderFormStep";
 import { DashboardPanel } from "@/components/transactions/dashboardPanel";
 import { PaymentTable } from "@/components/reminders/paymentTable";
 import { DrawerCloseButton } from "@/components/ui/drawer";
@@ -13,15 +15,35 @@ import { useReminderBell, type BellProps } from "./useReminderBell";
 
 export type { BellProps } from "./useReminderBell";
 
-export function ReminderBell(props: BellProps) {
+function AddReminder() {
+  const steps = useDrawerStep();
+  if (!steps) return null;
+  return (
+    <Button
+      onClick={() =>
+        steps.push({
+          key: "new-reminder",
+          content: <ReminderFormStep onBack={steps.pop} />,
+        })
+      }
+    >
+      New reminder
+    </Button>
+  );
+}
+
+export function ReminderBell({
+  labeled,
+  ...props
+}: BellProps & { labeled?: boolean }) {
   const { open, show, close, rows, today, count, isFetching, isError } =
     useReminderBell(props);
   return (
     <>
       <Button
         variant="ghost"
-        size="icon-sm"
-        className="relative"
+        size={labeled ? "sm" : "icon-sm"}
+        className="relative h-11 gap-1 px-1"
         aria-haspopup="dialog"
         onClick={show}
         aria-label={
@@ -33,6 +55,7 @@ export function ReminderBell(props: BellProps) {
         }
       >
         <BellIcon className="size-4" />
+        {labeled && <span>Reminders</span>}
         {(isError || count > 0) && (
           <Badge
             size="xs"
@@ -59,6 +82,7 @@ export function ReminderBell(props: BellProps) {
         ) : (
           <p className="text-muted-foreground text-sm">No payments due soon.</p>
         )}
+        <AddReminder />
       </DashboardPanel>
     </>
   );
