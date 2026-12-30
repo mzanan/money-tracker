@@ -19,6 +19,7 @@ interface Props {
   existingSources?: string[];
   mode?: ImageImportMode;
   onDone?: () => void;
+  onCancel?: () => void;
   consumeShareCookie?: boolean;
 }
 
@@ -29,6 +30,7 @@ export function ScreenshotImporter({
   existingSources = [],
   mode = "screenshot",
   onDone,
+  onCancel = onDone,
   consumeShareCookie = false,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -142,8 +144,8 @@ export function ScreenshotImporter({
               {selectedCount}/{items.length} selected
             </p>
             <div className="flex items-center gap-2">
-              {onDone && (
-                <Button variant="ghost" onClick={onDone} disabled={pending}>
+              {onCancel && (
+                <Button variant="ghost" onClick={onCancel} disabled={pending}>
                   Cancel
                 </Button>
               )}

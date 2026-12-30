@@ -78,6 +78,8 @@ export function MonthDashboard({
     inTransit,
     panelTitle,
     addSources,
+    transferTargets,
+    addSource,
     addType,
     openAdd,
     quickActionsRef,
@@ -235,8 +237,10 @@ export function MonthDashboard({
             <AddEntryPanel
               key={addType}
               initialEntryType={addType}
+              importSources={importSources}
               addSources={addSources}
-              selectedSource={c.selectedSource}
+              transferTargets={transferTargets}
+              selectedSource={addSource}
               recentTags={recentTags ?? []}
               onAdded={c.closePanel}
             />

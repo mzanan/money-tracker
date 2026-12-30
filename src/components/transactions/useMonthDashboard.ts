@@ -11,7 +11,6 @@ import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import { isAllScope, onScopedDate } from "@/lib/ledger/scope";
 import {
   addableSources,
-  homeHiddenSources,
   resolveSourceLabel,
   tabSourcesFrom,
 } from "@/lib/constants/sources";
@@ -148,13 +147,13 @@ export function useMonthDashboard({
     [isDaily, c.movedOutList, daySpend.selectedDate, c.selectedSource],
   );
 
+  const transferTargets = useMemo(
+    () => addableSources(sources, settings.archived_sources ?? []),
+    [sources, settings.archived_sources],
+  );
   const addSources = useMemo(
-    () =>
-      addableSources(
-        sources,
-        homeHiddenSources(settings.archived_sources ?? [], heldSources),
-      ),
-    [sources, settings.archived_sources, heldSources],
+    () => transferTargets.filter((source) => !heldSources.has(source)),
+    [transferTargets, heldSources],
   );
 
   const panelOpen = c.panel !== "none";
@@ -181,9 +180,11 @@ export function useMonthDashboard({
 
   const inTransit = useMemo(() => pendingTransfers(movements), [movements]);
 
-  const [addType, setAddType] = useState<EntryType>("expense");
-  function openAdd(type: EntryType) {
-    setAddType(type);
+  const [entry, setEntry] = useState<{ type: EntryType; source?: string }>({
+    type: "expense",
+  });
+  function openAdd(type: EntryType, source?: string) {
+    setEntry({ type, source });
     c.openPanel("add");
   }
   const quickActions = useInView<HTMLDivElement>();
@@ -216,7 +217,9 @@ export function useMonthDashboard({
     shownPanel,
     panelTitle: PANEL_TITLES[shownPanel],
     addSources,
-    addType,
+    transferTargets,
+    addType: entry.type,
+    addSource: entry.source ?? c.selectedSource,
     openAdd,
     quickActionsRef: quickActions.ref,
     quickActionsVisible: quickActions.inView,
