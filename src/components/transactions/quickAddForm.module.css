@@ -8,3 +8,9 @@
   ) {
   border-radius: var(--radius);
 }
+
+.transferDetails input {
+  background-color: transparent;
+  border-style: solid;
+  border-width: 1px;
+}

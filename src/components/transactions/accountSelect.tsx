@@ -27,7 +27,7 @@ export function AccountSelect({
   id?: string;
   emptyMessage?: string;
   size?: "sm" | "default";
-  variant?: "default" | "filled";
+  variant?: React.ComponentProps<typeof SelectTrigger>["variant"];
 }) {
   const accountLabels = useAccountLabels();
   if (sources === null) {
