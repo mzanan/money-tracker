@@ -9,18 +9,14 @@ import {
 import { cn } from "@/lib/utils";
 
 import { AccountCardsSkeleton } from "./accountCardsSkeleton";
-import { BalanceHeroSkeleton } from "./balanceHeroSkeleton";
 import { MonthListSkeleton } from "./monthListSkeleton";
-import { QuickActionsSkeleton } from "./quickActionsSkeleton";
 
 export function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-xl lg:max-w-none">
-      <AccountCardsSkeleton />
-      <div className={cn(HOME_COLUMNS, "mt-3 lg:mt-8")}>
+      <div className={HOME_COLUMNS}>
         <div className={cn(HOME_SIDE, "grid min-w-0 gap-5")}>
-          <BalanceHeroSkeleton />
-          <QuickActionsSkeleton className="max-lg:-order-1" />
+          <AccountCardsSkeleton />
         </div>
         <div className={HOME_LIST_COLUMN}>
           <div className={HOME_LIST_HEADER}>

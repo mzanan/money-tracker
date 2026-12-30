@@ -1,20 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
+  const [element, ref] = useState<T | null>(null);
   const [inView, setInView] = useState(true);
 
   useEffect(() => {
-    const element = ref.current;
     if (!element) return;
     const observer = new IntersectionObserver(([entry]) =>
       setInView(entry.isIntersecting),
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [element]);
 
   return { ref, inView };
 }
