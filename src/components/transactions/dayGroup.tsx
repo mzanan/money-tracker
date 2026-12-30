@@ -2,9 +2,10 @@
 
 import { ChevronRightIcon } from "lucide-react";
 
+import { unratedNote } from "@/lib/ledger/accountCards";
 import { cn } from "@/lib/utils";
 import type { DayTotals } from "@/lib/ledger/days";
-import type { MovementScope } from "@/lib/ledger/scope";
+import { isAllScope, type MovementScope } from "@/lib/ledger/scope";
 
 import { TappableRow } from "@/components/ui/tappableRow";
 
@@ -70,16 +71,23 @@ export function DayGroup({
             </span>
           </span>
         </span>
-        <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+        <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right wrap-anywhere tabular-nums">
           {incomeLabel && (
             <span className="text-income text-[15px] font-medium">
               {incomeLabel}
             </span>
           )}
-          {expenseLabel && (
-            <span className="text-foreground text-[15px] font-medium">
-              {expenseLabel}
+          {day.unratedExpenses?.length ? (
+            <span className="text-muted-foreground text-xs">
+              {unratedNote(day.unratedExpenses)}
             </span>
+          ) : (
+            expenseLabel && (
+              <span className="text-foreground text-[15px] font-medium">
+                {isAllScope(scope) ? "Spent" : "Out"}{" "}
+                {expenseLabel.replace(/^-/, "")}
+              </span>
+            )
           )}
         </span>
       </TappableRow>

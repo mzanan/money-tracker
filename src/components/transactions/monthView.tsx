@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/emptyState";
 import { Surface } from "@/components/ui/surface";
 
+import { isOpeningMovement } from "@/lib/ledger/movements";
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
 
@@ -20,7 +21,6 @@ export function MonthView({
   scope,
   groupCarriedOver = true,
   dayTotalsCurrency,
-
   reorderable = false,
 }: {
   movements: Movement[];
@@ -29,7 +29,6 @@ export function MonthView({
   scope: MovementScope;
   groupCarriedOver?: boolean;
   dayTotalsCurrency?: string;
-
   reorderable?: boolean;
 }) {
   const {
@@ -65,23 +64,25 @@ export function MonthView({
 
   return (
     <Surface padding="list">
-      <div className="flex justify-end px-3 pt-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={txSelectMode}
-          onClick={() => {
-            if (!txSelectMode && effectiveOpen.length === 0 && firstDate) {
-              toggleDay(firstDate);
-            }
-            setTxSelectMode(!txSelectMode);
-          }}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <ListChecksIcon />
-          {txSelectMode ? "Done" : "Merge duplicates"}
-        </Button>
-      </div>
+      {(txSelectMode || movements.some((m) => !isOpeningMovement(m))) && (
+        <div className="flex justify-end px-3 pt-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={txSelectMode}
+            onClick={() => {
+              if (!txSelectMode && effectiveOpen.length === 0 && firstDate) {
+                toggleDay(firstDate);
+              }
+              setTxSelectMode(!txSelectMode);
+            }}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <ListChecksIcon />
+            {txSelectMode ? "Done" : "Merge duplicates"}
+          </Button>
+        </div>
+      )}
       {days.length === 0 && (
         <EmptyState className="px-3 py-8 text-center">{emptyLabel}</EmptyState>
       )}

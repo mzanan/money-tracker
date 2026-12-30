@@ -14,6 +14,10 @@ import {
   CircleCheckIcon,
 } from "lucide-react";
 
+import { moveBreakdown } from "@/lib/moneyMove";
+import { formatMoney } from "@/lib/currency";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
+import { isAllScope } from "@/lib/ledger/scope";
 import { formatDayShort } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +68,7 @@ export function TransactionRow({
     canDuplicate,
     canSetReminder,
     canEditReminder,
-    canUndoTransfer,
+    transferChangeLabel,
     getDetailMovement,
     handleRowClick,
     amountText,
@@ -96,6 +100,16 @@ export function TransactionRow({
     stepApi,
     runAfterMenuClose,
   } = useTransactionRow(movement, scope, showDate, showBudgetMonthBadges);
+
+  const { mask } = useHideAmounts();
+  const move = isAllScope(scope) ? moveBreakdown(movement) : null;
+  const display = ({
+    amount,
+    currency,
+  }: {
+    amount: number;
+    currency: string;
+  }) => mask(formatMoney(amount, currency));
 
   function openEdit() {
     if (stepApi) {
@@ -234,42 +248,77 @@ export function TransactionRow({
           </span>
         )}
       </div>
-      <div className="min-w-0 flex-1">
-        <span className="text-foreground block truncate text-sm leading-tight font-medium first-letter:uppercase">
-          {description || sourceLabel}
-        </span>
-        <OverflowRow className="mt-1">
-          {chips.map((chip) => (
-            <RowChip key={chip.key} chip={chip} />
-          ))}
-        </OverflowRow>
-        {(showDate || description) && (
-          <span className="text-muted-foreground text-meta mt-0.5 block truncate">
-            {showDate && formatDayShort(tx.occurredOn)}
-            {showDate && description ? " · " : ""}
-            {description && sourceLabel}
+      {move ? (
+        <div className="grid min-w-0 flex-1 gap-1 text-sm wrap-anywhere tabular-nums">
+          <div className="flex flex-wrap justify-between gap-x-2 font-semibold">
+            <span>{sourceLabel}</span>
+            <span>
+              {move.fees.length
+                ? "Fee " + move.fees.map(display).join(" + ")
+                : "No fee"}
+            </span>
+          </div>
+          <span className="text-muted-foreground text-xs">
+            Sent {display(move.sent)} · Received {display(move.received)}
           </span>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <span
-          className={cn(
-            "text-sm leading-tight font-semibold tabular-nums",
-            isMovedOut
-              ? "text-muted-foreground"
-              : amountKind === "income"
-                ? "text-income"
-                : "text-foreground",
+          {description && (
+            <span className="text-muted-foreground truncate text-xs">
+              {description}
+            </span>
           )}
-        >
-          {amountText}
-        </span>
-        {convertedText && (
-          <span className="text-muted-foreground text-caption mt-0.5 tabular-nums">
-            {convertedText}
-          </span>
-        )}
-      </div>
+          {showDate && (
+            <span className="text-muted-foreground text-xs">
+              {formatDayShort(tx.occurredOn)}
+            </span>
+          )}
+          <OverflowRow>
+            {chips
+              .filter((chip) => chip.key !== "kind")
+              .map((chip) => (
+                <RowChip key={chip.key} chip={chip} />
+              ))}
+          </OverflowRow>
+        </div>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1">
+            <span className="text-foreground block truncate text-sm leading-tight font-medium first-letter:uppercase">
+              {description || sourceLabel}
+            </span>
+            <OverflowRow className="mt-1">
+              {chips.map((chip) => (
+                <RowChip key={chip.key} chip={chip} />
+              ))}
+            </OverflowRow>
+            {(showDate || description) && (
+              <span className="text-muted-foreground text-meta mt-0.5 block truncate">
+                {showDate && formatDayShort(tx.occurredOn)}
+                {showDate && description ? " · " : ""}
+                {description && sourceLabel}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end">
+            <span
+              className={cn(
+                "text-sm leading-tight font-semibold tabular-nums",
+                isMovedOut
+                  ? "text-muted-foreground"
+                  : amountKind === "income"
+                    ? "text-income"
+                    : "text-foreground",
+              )}
+            >
+              {amountText}
+            </span>
+            {convertedText && (
+              <span className="text-muted-foreground text-caption mt-0.5 tabular-nums">
+                {convertedText}
+              </span>
+            )}
+          </div>
+        </>
+      )}
       <div
         className={cn(
           "flex items-center gap-1",
@@ -316,10 +365,10 @@ export function TransactionRow({
                 Undo move to Cash
               </DropdownMenuItem>
             )}
-            {canUndoTransfer && (
+            {transferChangeLabel && (
               <DropdownMenuItem onSelect={handleUndoTransfer}>
                 <BanknoteIcon />
-                Undo transfer
+                {transferChangeLabel}
               </DropdownMenuItem>
             )}
             {canShiftMonth && (
@@ -396,6 +445,14 @@ export function TransactionRow({
         <TransactionDetailDialog
           movement={getDetailMovement()}
           chips={chips}
+          onEdit={
+            lockAmountFields
+              ? undefined
+              : () => {
+                  detailDialog.setOpen(false);
+                  openEdit();
+                }
+          }
           open={detailDialog.open}
           onOpenChange={detailDialog.setOpen}
         />

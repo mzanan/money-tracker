@@ -9,6 +9,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
 import type { RowChipItem } from "@/lib/transactionDisplay";
 import type { Movement } from "@/types/ledger";
 
@@ -17,11 +18,13 @@ import { TransactionDetailBody } from "./transactionDetailBody";
 import { useTransactionDetail } from "./useTransactionDetail";
 
 export function TransactionDetailDialog({
+  onEdit,
   movement,
   chips,
   open,
   onOpenChange,
 }: {
+  onEdit?: () => void;
   movement: Movement;
   chips: RowChipItem[];
   open: boolean;
@@ -39,6 +42,11 @@ export function TransactionDetailDialog({
         </DrawerHeader>
         <DrawerBody>
           <TransactionDetailBody detail={detail} chips={chips} mask={mask} />
+          {onEdit && (
+            <Button variant="outline" onClick={onEdit}>
+              Edit transaction
+            </Button>
+          )}
         </DrawerBody>
       </DrawerContent>
     </Drawer>
