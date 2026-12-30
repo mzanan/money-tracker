@@ -16,14 +16,17 @@ export function SourceTabMenu({
   source,
   label,
   cashActions,
+  onOpening,
   reimport = false,
 }: {
   source: string;
   label: string;
   cashActions?: { onWithdraw?: () => void; onExchange: () => void };
+  onOpening?: () => void;
   reimport?: boolean;
 }) {
   const {
+    runAfterMenuClose,
     isDefault,
     makeDefault,
     clearDefault,
@@ -49,7 +52,15 @@ export function SourceTabMenu({
           </Button>
         }
       />
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        className="w-max min-w-44 [&_[role=menuitem]]:min-h-11"
+      >
+        {onOpening && (
+          <DropdownMenuItem onSelect={() => runAfterMenuClose(onOpening)}>
+            Opening balance
+          </DropdownMenuItem>
+        )}
         {isDefault ? (
           <DropdownMenuItem onSelect={clearDefault}>
             Remove as default

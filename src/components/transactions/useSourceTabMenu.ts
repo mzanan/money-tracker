@@ -34,6 +34,7 @@ export function useSourceTabMenu(
   }
 
   return {
+    runAfterMenuClose,
     isDefault,
     makeDefault: () => setDefault(source),
     clearDefault: () => setDefault("all"),

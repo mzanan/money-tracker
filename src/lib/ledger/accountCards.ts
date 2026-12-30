@@ -12,6 +12,7 @@ export interface AccountCardBalance {
   currency: string;
   total: number;
   totalInBase: number | null;
+  incomplete: boolean;
   unrated: string[];
 }
 
@@ -54,6 +55,7 @@ export function accountCardBalances({
       source,
       currency,
       total: own.total,
+      incomplete: own.unrated.length > 0,
       totalInBase: inBase?.total ?? null,
       unrated: [...new Set([...own.unrated, ...(inBase?.unrated ?? [])])],
     };

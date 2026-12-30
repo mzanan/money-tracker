@@ -98,6 +98,7 @@ describe("accountCardBalances", () => {
       "2026-12-01": { USD: 1 },
     }).find((row) => row.source === "wise");
     expect(wise?.total).toBeCloseTo(50);
+    expect(wise?.incomplete).toBe(true);
     expect(wise?.unrated).toEqual(["EUR"]);
     expect(unratedNote(wise?.unrated ?? [])).toBe("No rate for EUR");
   });
@@ -123,6 +124,8 @@ describe("accountCardBalances", () => {
     );
     expect(wise?.currency).toBe("VND");
     expect(wise?.unrated).toEqual(["VND"]);
+    expect(wise?.total).toBe(1_000_000);
+    expect(wise?.incomplete).toBe(false);
   });
 
   it("flags a small unrated crypto balance", () => {

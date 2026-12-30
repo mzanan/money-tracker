@@ -10,6 +10,7 @@ import { forUser, type UserScope } from "@/lib/db/scope";
 import { fromMinor } from "@/lib/ledger/amounts";
 import { ledgerTransactionId } from "@/lib/ledger/movements";
 import { valuationDates } from "@/lib/ledger/valuation";
+import { readOpeningBalances } from "./openingBalances";
 import { accountMetadataIn } from "./accounts";
 import { adjacentActivityDates } from "./adjacentActivityDates";
 import { getScaleOf } from "./cryptoAssets";
@@ -172,6 +173,7 @@ export async function monthlyLedger(
       yearMonth,
       today,
       accountMetadata,
+      openings: await readOpeningBalances(scope),
       adjacentActivityDates: await adjacentActivityDates(scope, yearMonth),
       sources,
       withdrawalSources,
