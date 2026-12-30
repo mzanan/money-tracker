@@ -6,11 +6,12 @@ import { reminderLink } from "@/lib/data/debtReminders";
 import { ActionError } from "@/lib/actionError";
 import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { amountValidationError } from "@/lib/currency";
-import { forUser } from "@/lib/db/scope";
+import { forUser, type UserScope } from "@/lib/db/scope";
 import {
   deleteReminderById,
   getReminder,
   getReminderIn,
+  reminderPaymentError,
   stopReminderById,
   advanceReminder,
   insertReminder,
@@ -27,7 +28,7 @@ import {
   postLedgerTransaction,
 } from "@/lib/data/ledgerWrites";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
-import { hasReminderRef } from "@/lib/ledger/candidates";
+import { canStartReminder, isLinkableExpense } from "@/lib/ledger/candidates";
 import { reminderExpenseDraft } from "@/lib/ledger/reminderDraft";
 import type { RecurringPayment } from "@/types/db";
 import type { FlowCandidate } from "@/types/ledger";
@@ -54,6 +55,16 @@ function reminderAmountError(
 ): string | null {
   if (amount == null || !currency) return null;
   return amountValidationError(amount, currency);
+}
+
+async function unlinkedExpense(scope: UserScope, id: string) {
+  const record = await getLedgerRecord(scope, id);
+  if (!record) throw new ActionError("Transaction not found");
+  if (record.draft.recurringId != null)
+    throw new ActionError(LINKED_ELSEWHERE_ERROR);
+  if (!canStartReminder(record.movement))
+    throw new ActionError("Only unlinked expenses can be used for reminders");
+  return record.draft;
 }
 
 export async function createReminder(
@@ -89,18 +100,14 @@ export async function createReminder(
         interval_months: normalizeInterval(d.frequency, d.intervalMonths),
         installments_total: d.installmentsTotal ?? null,
         installments_paid: linkId ? 1 : 0,
+        active: !linkId || d.installmentsTotal !== 1,
         last_paid_on: d.lastPaidOn ?? null,
         next_due_on: d.nextDueOn,
         source: d.source?.trim() || null,
         note: d.note?.trim() || null,
       });
       if (linkId) {
-        const record = await getLedgerRecord(txScope, linkId);
-        if (!record) throw new ActionError("Transaction not found");
-        const { draft } = record;
-        if (draft.recurringId != null) {
-          throw new ActionError(LINKED_ELSEWHERE_ERROR);
-        }
+        const draft = await unlinkedExpense(txScope, linkId);
         await postLedgerTransaction(
           txScope,
           { ...draft, recurringId: reminderId },
@@ -193,14 +200,6 @@ function toCandidate(candidate: FlowCandidate): ReminderPaymentCandidate {
   };
 }
 
-function isLinkable(candidate: FlowCandidate): boolean {
-  return (
-    candidate.kind === "expense" &&
-    candidate.recurringId == null &&
-    !hasReminderRef(candidate)
-  );
-}
-
 export interface ReminderPayOptions {
   debtPayment?: {
     debtId: string;
@@ -222,10 +221,18 @@ export async function getReminderPayOptions(
   const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
-  const { reminder, link } = await forUser(user.id).snapshot(async (tx) => {
-    const reminder = await getReminderIn(tx, id);
-    return { reminder, link: await reminderLink(tx, id) };
-  });
+  const { reminder, link, error } = await forUser(user.id).snapshot(
+    async (tx) => {
+      const reminder = await getReminderIn(tx, id);
+      const link = await reminderLink(tx, id);
+      const error =
+        reminder?.active && !link
+          ? await reminderPaymentError(tx, reminder)
+          : null;
+      return { reminder, link, error };
+    },
+  );
+  if (error) return { ok: false, error };
   if (!reminder?.active) return { ok: false, error: "Reminder not found" };
   if (link) {
     if (!reminder.amount || !reminder.currency)
@@ -247,7 +254,7 @@ export async function getReminderPayOptions(
   }
 
   const recentRows = (await getFlowCandidatesBetween(user.id, day, day))
-    .filter(isLinkable)
+    .filter(isLinkableExpense)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 
   let suggested: ReminderPaymentCandidate[] = [];
@@ -267,7 +274,7 @@ export async function getReminderPayOptions(
       ],
       rates,
     );
-    suggested = result.matches.filter(isLinkable).map(toCandidate);
+    suggested = result.matches.filter(isLinkableExpense).map(toCandidate);
   }
 
   const suggestedIds = new Set(suggested.map((s) => s.id));
@@ -301,35 +308,22 @@ export async function markReminderPaid(
 
   try {
     const linkId = options?.linkTransactionId;
-    if (linkId) {
-      const record = await getLedgerRecord(scope, linkId);
-      if (!record) return { ok: false, error: "Transaction not found" };
-      if (
-        record.movement.recurringId != null &&
-        record.movement.recurringId !== id
-      ) {
-        return { ok: false, error: LINKED_ELSEWHERE_ERROR };
-      }
-      day = record.movement.occurredOn;
-    }
-    const resolvedDay = day;
 
     let completed = false;
     const expenseDraft =
       linkId || options?.skipExpense
         ? null
-        : reminderExpenseDraft(reminder, resolvedDay, await getScaleOf());
+        : reminderExpenseDraft(reminder, day, await getScaleOf());
 
     let expenseAdded = false;
     await scope.transaction(async (txScope) => {
-      ({ completed } = await advanceReminder(txScope, reminder, resolvedDay));
-      if (linkId) {
-        const record = await getLedgerRecord(txScope, linkId);
-        if (!record) throw new ActionError("Transaction not found");
-        const { draft } = record;
-        if (draft.recurringId != null && draft.recurringId !== id) {
-          throw new ActionError(LINKED_ELSEWHERE_ERROR);
-        }
+      const draft = linkId ? await unlinkedExpense(txScope, linkId) : null;
+      ({ completed } = await advanceReminder(
+        txScope,
+        reminder,
+        draft?.occurredOn ?? day,
+      ));
+      if (draft && linkId) {
         await postLedgerTransaction(
           txScope,
           {

@@ -103,6 +103,7 @@ export interface RowFacts {
 }
 
 export interface FlowCandidate {
+  isWithdrawal?: boolean;
   id: string;
   kind: "income" | "expense";
   source: string;

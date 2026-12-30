@@ -1,5 +1,6 @@
 import { isSyncedSource } from "@/lib/constants/sources";
-import { EXTERNAL_ID_PREFIX } from "@/lib/externalIds";
+import { isWithdrawalMovement } from "@/lib/ledger/edits";
+import { EXTERNAL_ID_PREFIX, isWithdrawalExternalId } from "@/lib/externalIds";
 import { principalAssetLines, simpleFlow } from "@/lib/ledger/movements";
 import type { CandidateMatch } from "@/lib/imageExtract";
 import type { FlowCandidate, Movement } from "@/types/ledger";
@@ -12,6 +13,11 @@ export function flowCandidateOf(movement: Movement): FlowCandidate | null {
   const [line] = principalAssetLines(movement);
   return {
     id: movement.id,
+    isWithdrawal:
+      isWithdrawalMovement(movement) ||
+      movement.externalRefs.some((ref) =>
+        isWithdrawalExternalId(ref.externalId),
+      ),
     kind: flow.kind,
     source: flow.source,
     amount: flow.amount,
@@ -41,4 +47,22 @@ export function candidateMatchOf(candidate: FlowCandidate): CandidateMatch {
     note: candidate.note,
     synced: isSyncedSource(candidate.source),
   };
+}
+
+export function isReminderExpense(
+  candidate: FlowCandidate | null,
+): candidate is FlowCandidate & { kind: "expense"; isWithdrawal: false } {
+  return candidate?.kind === "expense" && candidate.isWithdrawal === false;
+}
+
+export function isLinkableExpense(candidate: FlowCandidate | null): boolean {
+  return (
+    isReminderExpense(candidate) &&
+    candidate.recurringId == null &&
+    !hasReminderRef(candidate)
+  );
+}
+
+export function canStartReminder(movement: Movement): boolean {
+  return isLinkableExpense(flowCandidateOf(movement));
 }

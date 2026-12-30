@@ -24,7 +24,7 @@ import {
   isSyncedExternalId,
   isWithdrawalExternalId,
 } from "@/lib/externalIds";
-import { flowCandidateOf, hasReminderRef } from "@/lib/ledger/candidates";
+import { canStartReminder } from "@/lib/ledger/candidates";
 import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
 import {
   crossCurrencyFlow,
@@ -100,12 +100,7 @@ export function useTransactionRow(
     isSynced || isTransfer || isWithdrawal || isOpening || cross !== null;
   const isFlowRow = !isOpening;
   const canDuplicate = isFlowRow;
-  const reminderCandidate =
-    !isWithdrawal && movement.recurringId == null
-      ? flowCandidateOf(movement)
-      : null;
-  const canSetReminder =
-    reminderCandidate?.kind === "expense" && !hasReminderRef(reminderCandidate);
+  const canSetReminder = canStartReminder(movement);
   const canEditReminder = isFlowRow && movement.recurringId != null;
   const canUndoTransfer = isTransfer && !canUndoMoveToCash;
   const canMarkTransfer =
