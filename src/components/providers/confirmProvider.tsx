@@ -50,7 +50,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Are you sure?</DialogTitle>
-            <DialogDescription>{message}</DialogDescription>
+            <DialogDescription className="wrap-anywhere">
+              {message}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => settle(false)}>

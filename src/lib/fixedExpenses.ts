@@ -1,4 +1,5 @@
-import { simpleFlow, spentFlow } from "@/lib/ledger/movements";
+import { flowCandidateOf, isReminderExpense } from "@/lib/ledger/candidates";
+import { spentFlow } from "@/lib/ledger/movements";
 import { computeNextDue } from "@/lib/reminders";
 
 import type { RecurringPayment } from "@/types/db";
@@ -67,9 +68,13 @@ export function matchesReminderWithoutLink(
   movement: Movement,
   reminder: RecurringPayment,
 ): boolean {
-  if (movement.recurringId != null) return false;
-  const flow = simpleFlow(movement);
-  if (!flow || flow.kind !== "expense") return false;
+  if (
+    movement.recurringId != null ||
+    movement.undoneReminderIds?.includes(reminder.id)
+  )
+    return false;
+  const flow = flowCandidateOf(movement);
+  if (!isReminderExpense(flow)) return false;
   const label = normalizeFixedLabel(reminder.label);
   const note = normalizeFixedLabel(movement.note);
   if (label === "" || note === "") return false;

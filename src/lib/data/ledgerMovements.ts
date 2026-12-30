@@ -11,6 +11,7 @@ import {
   ledger_external_ids,
   ledger_transactions,
 } from "@/lib/db/schema";
+import { withPaymentHistory } from "./paymentHistory";
 import { buildMovements } from "@/lib/ledger/movements";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import {
@@ -68,7 +69,7 @@ export const getLedgerData = cache(
     const rateRows = await readFxRatesDailyFor(currencies);
 
     return {
-      movements,
+      movements: await withPaymentHistory(scope, movements),
       ratesByDate: ratesByDateFor(
         rateRows,
         valuationDates(movements, today),

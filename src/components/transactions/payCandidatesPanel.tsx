@@ -3,6 +3,7 @@
 import { ChevronLeftIcon } from "lucide-react";
 
 import { useAccountLabels } from "@/hooks/useAccountLabels";
+import { paymentDifference } from "@/lib/paymentReview";
 import { useMoney } from "@/hooks/useMoney";
 import { resolveSourceLabel } from "@/lib/constants/sources";
 import { formatDateShort, formatYmd, parseYmd } from "@/lib/dates";
@@ -19,9 +20,11 @@ import { usePayCandidatesPanel } from "./usePayCandidatesPanel";
 
 function CandidateButton({
   match,
+  review,
   onClick,
 }: {
   match: ReminderPaymentCandidate;
+  review: boolean;
   onClick: () => void;
 }) {
   const accountLabels = useAccountLabels();
@@ -40,8 +43,8 @@ function CandidateButton({
           {match.note ? ` · ${match.note}` : ""}
         </span>
         <span className="text-muted-foreground block text-xs">
-          {formatDateShort(match.occurredOn)} · links the reminder, no new
-          expense
+          {formatDateShort(match.occurredOn)} ·{" "}
+          {review ? "Review before linking" : "Link this payment"}
         </span>
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums">
@@ -53,7 +56,7 @@ function CandidateButton({
 
 function CandidateSkeleton() {
   return (
-    <div className="border-border grid gap-2 rounded-inset border px-4 py-3">
+    <div className="border-border rounded-inset grid gap-2 border px-4 py-3">
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-3 w-1/3" />
     </div>
@@ -92,7 +95,6 @@ export function PayCandidatesPanel({
     yesterday,
     isToday,
     isYesterday,
-    dayLabel,
     pickDay,
   } = usePayCandidatesPanel({ day, today, loading, onChooseDay });
   const money = useMoney();
@@ -157,7 +159,7 @@ export function PayCandidatesPanel({
 
       {hasAmount ? (
         <div className="grid gap-2">
-          <span className="text-eyebrow">Expenses on {dayLabel}</span>
+          <span className="text-eyebrow">Existing expenses</span>
           {showLoading ? (
             <>
               <CandidateSkeleton />
@@ -168,12 +170,13 @@ export function PayCandidatesPanel({
               <CandidateButton
                 key={match.id}
                 match={match}
+                review={Boolean(paymentDifference(reminder, day, match))}
                 onClick={() => onLink(match.id)}
               />
             ))
           ) : (
             <p className="text-muted-foreground px-1 text-sm">
-              No expense found for {dayLabel}.
+              No expense found for {formatDateShort(day)}.
             </p>
           )}
           <Button variant="outline" disabled={loading} onClick={onCreate}>

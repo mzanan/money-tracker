@@ -4,6 +4,10 @@ import { toast } from "sonner";
 import { safeAction } from "@/lib/safeAction";
 import { useRef, useState } from "react";
 
+import { useConfirm } from "@/components/providers/confirmProvider";
+import { useMoney } from "@/hooks/useMoney";
+import { formatDateShort } from "@/lib/dates";
+import { paymentDifference } from "@/lib/paymentReview";
 import { useServerAction } from "@/hooks/useServerAction";
 import {
   getReminderPayOptions,
@@ -26,6 +30,8 @@ export function usePayFlow(today: string) {
   const [pendingReminderId, setPendingReminderId] = useState<string | null>(
     null,
   );
+  const confirm = useConfirm();
+  const money = useMoney();
   const { run, pending } = useServerAction();
   const payRequestRef = useRef(0);
 
@@ -73,19 +79,42 @@ export function usePayFlow(today: string) {
     setStep("candidates");
   }
 
-  function confirmPaid(linkTransactionId?: string) {
+  async function confirmPaid(linkTransactionId: string) {
     const reminder = activeReminder;
     if (!reminder || checking || payOptions?.debtPayment) return;
     const day = payDay;
+    const candidate =
+      payOptions &&
+      [...payOptions.suggested, ...payOptions.recent].find(
+        (c) => c.id === linkTransactionId,
+      );
+    if (!candidate || reminder.amount == null) return;
+    const difference = paymentDifference(reminder, day, candidate);
+    if (difference) {
+      const request = payRequestRef.current;
+      const expense = money(candidate.amount, {
+        currency: candidate.currency,
+        precise: true,
+      });
+      const expected = money(reminder.amount, {
+        currency: reminder.currency ?? undefined,
+        precise: true,
+      });
+      const ok = await confirm(
+        `${difference} Use ${candidate.note || "this expense"} (${expense}, ${formatDateShort(candidate.occurredOn)}) to mark ${reminder.label} paid? You selected ${expected} on ${formatDateShort(day)}. This counts as one payment without adding another expense.`,
+      );
+      if (!ok || request !== payRequestRef.current) return;
+    }
     setPendingReminderId(reminder.id);
     close();
     run(
       () =>
-        markReminderPaid(
-          reminder.id,
-          day,
-          linkTransactionId ? { linkTransactionId } : undefined,
-        ),
+        markReminderPaid(reminder.id, day, {
+          linkTransactionId,
+          candidate,
+          confirmed: Boolean(difference),
+          expected: reminder,
+        }),
       {
         success: (data) =>
           data?.completed
@@ -105,12 +134,19 @@ export function usePayFlow(today: string) {
     const day = payDay;
     setPendingReminderId(reminder.id);
     close();
-    run(() => markReminderPaid(reminder.id, day, { skipExpense: true }), {
-      success: (data) =>
-        data?.completed
-          ? "Last payment, reminder completed"
-          : "Marked paid, next due updated",
-    });
+    run(
+      () =>
+        markReminderPaid(reminder.id, day, {
+          skipExpense: true,
+          expected: reminder,
+        }),
+      {
+        success: (data) =>
+          data?.completed
+            ? "Last payment, reminder completed"
+            : "Marked paid, next due updated",
+      },
+    );
   }
 
   return {

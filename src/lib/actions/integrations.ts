@@ -2,10 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { absorbDateRange, absorbPlan } from "@/lib/absorb";
 import { actionErrorMessage } from "@/lib/actionErrorMessage";
 import { dateInTz } from "@/lib/dates";
-import { forUser } from "@/lib/db/scope";
 import {
   getAutoSyncRows,
   getIntegration,
@@ -15,20 +13,11 @@ import {
   updateIntegration,
 } from "@/lib/data/integrations";
 import { getArchivedSources, getUserTimezone } from "@/lib/data/userSettings";
-import {
-  deleteLedgerTransactions,
-  existingExternalIds,
-  getLedgerRecordsBetween,
-  postLedgerTransactions,
-} from "@/lib/data/ledgerWrites";
+import { postSynced } from "@/lib/data/ledgerWrites";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { ADAPTERS } from "@/lib/integrations";
 import { decryptSecret, encryptSecret } from "@/lib/integrations/crypto";
-import {
-  freshSynced,
-  syncedDraft,
-  type SyncedDraft,
-} from "@/lib/integrations/syncedDraft";
+import { syncedDraft, type SyncedDraft } from "@/lib/integrations/syncedDraft";
 import { hasStorageScale } from "@/lib/ledger/scale";
 import { resolveTimezone } from "@/lib/preferences.server";
 import {
@@ -41,43 +30,6 @@ import { getUser } from "@/lib/session";
 import type { ApiIntegrationUpdate, IntegrationProvider } from "@/types/db";
 
 import type { ActionResult } from "./transactions";
-
-async function postSynced(
-  userId: string,
-  syncSource: string,
-  drafts: ReadonlyArray<SyncedDraft>,
-): Promise<{ imported: number; absorbed: number }> {
-  return forUser(userId).transaction(async (txScope) => {
-    const taken = await existingExternalIds(
-      txScope,
-      syncSource,
-      drafts.map(({ externalId }) => externalId),
-    );
-    const fresh = freshSynced(drafts, taken);
-    if (fresh.length === 0) return { imported: 0, absorbed: 0 };
-    const absorbable = fresh.filter((draft) => draft.absorbable);
-    const direct = fresh.filter((draft) => !draft.absorbable);
-    await postLedgerTransactions(
-      txScope,
-      direct.map(({ id, draft }) => ({ id, draft })),
-    );
-    if (absorbable.length === 0) {
-      return { imported: fresh.length, absorbed: 0 };
-    }
-    const { start, end } = absorbDateRange(absorbable.map(({ row }) => row));
-    const records = await getLedgerRecordsBetween(txScope, start, end);
-    const plan = absorbPlan(absorbable, records, syncSource);
-    await postLedgerTransactions(txScope, plan.writes);
-    await deleteLedgerTransactions(txScope, plan.absorbedIds);
-    if (plan.feeDrafts.length > 0) {
-      await postLedgerTransactions(
-        txScope,
-        plan.feeDrafts.map((draft) => ({ draft })),
-      );
-    }
-    return { imported: fresh.length, absorbed: plan.absorbedIds.length };
-  });
-}
 
 const DEFAULT_SINCE_DAYS = 30;
 

@@ -10,6 +10,7 @@ import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useLedgerMovements } from "@/hooks/useLedgerMovements";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useToday } from "@/hooks/useSettings";
+import { undoReminderPayment } from "@/lib/actions/reminders";
 import { deleteTransaction } from "@/lib/actions/transactions";
 import { undoMoveWithdrawalToCash } from "@/lib/actions/cash";
 import { setBudgetMonthShift, unmarkTransfer } from "@/lib/actions/transfers";
@@ -94,7 +95,7 @@ export function useTransactionRow(
     tx.kind === "expense";
   const canUndoMoveToCash = isWithdrawal && isTransfer;
   const isSynced = kindOfSource(tx.source) === "api";
-  const canDelete = !isSynced && !isTransfer;
+  const canDelete = !isSynced && !isTransfer && !movement.paymentRevisionId;
   const cross = crossCurrencyFlow(movement);
   const lockAmountFields =
     isSynced || isTransfer || isWithdrawal || isOpening || cross !== null;
@@ -261,6 +262,17 @@ export function useTransactionRow(
     );
   }
 
+  function handleUndoPayment() {
+    const revisionId = movement.paymentRevisionId;
+    if (!revisionId) return;
+    runAfterMenuClose(() =>
+      remove.run(() => undoReminderPayment(movement.id, revisionId), {
+        confirm: `Undo this payment? ${description || sourceLabel} (${amountText}) stays in your account. The bill becomes due again.`,
+        success: "Payment undone. Expense kept.",
+      }),
+    );
+  }
+
   function handleDelete() {
     runAfterMenuClose(() =>
       remove.run(() => deleteTransaction(tx.id), {
@@ -311,6 +323,7 @@ export function useTransactionRow(
     budgetMonthLabel,
     handleUndoTransfer,
     handleUndoMoveToCash,
+    handleUndoPayment,
     handleDelete,
     handleShiftBudgetMonth,
     stepApi,

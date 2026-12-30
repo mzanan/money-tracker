@@ -23,6 +23,7 @@ import { getScaleOf } from "@/lib/data/cryptoAssets";
 import { reminderLink } from "@/lib/data/debtReminders";
 import {
   advanceReminder,
+  attachPayment,
   insertReminder,
   updateReminderById,
 } from "@/lib/data/reminders";
@@ -156,12 +157,12 @@ export async function createTransaction(
               installments_paid: 1,
               source,
             })
-          : (reminderPayment?.id ?? null);
-        return postLedgerTransaction(txScope, {
+          : null;
+        const saved = await postLedgerTransaction(txScope, {
           occurredOn,
           occurredAt: occurredAtOrNow(parsed.data.occurredAt),
           note: parsed.data.note?.trim() || null,
-          comment: advanced?.label ?? null,
+          comment: null,
           tags: normalizeTags(parsed.data.tags),
           recurringId,
           isFixed: null,
@@ -169,6 +170,8 @@ export async function createTransaction(
           lines,
           externalRefs: [],
         });
+        if (advanced) await attachPayment(txScope, saved, advanced.previous);
+        return saved;
       },
     );
     if (firstEntry && !replayed) await trackActivation(user.id);

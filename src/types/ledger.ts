@@ -18,6 +18,8 @@ export interface MovementExternalRef {
 }
 
 export interface Movement {
+  paymentRevisionId?: string;
+  undoneReminderIds?: string[];
   id: string;
   occurredOn: string;
   occurredAt: string;

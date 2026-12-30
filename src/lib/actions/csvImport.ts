@@ -16,7 +16,8 @@ import {
   uniqueCsvDrafts,
   type CsvDraft,
 } from "@/lib/csv/ledgerDraft";
-import { getLastEntryDate, staleCsvTransactionIds } from "@/lib/data/sources";
+import { prepareCsvReplacement } from "@/lib/data/csvPayments";
+import { getLastEntryDate } from "@/lib/data/sources";
 import {
   deleteLedgerTransactions,
   existingExternalIds,
@@ -98,10 +99,10 @@ export async function importCsvRows(
     else errors += 1;
   }
 
-  if (input.replace && drafts.length === 0) {
+  if (input.replace && errors > 0) {
     return {
       ok: false,
-      error: `All ${errors} rows failed validation. Nothing was imported, existing data was left untouched.`,
+      error: `Invalid rows: ${errors}. Nothing was replaced.`,
     };
   }
 
@@ -126,57 +127,41 @@ export async function importCsvRows(
     }
   }
 
-  let imported = 0;
+  let imported: number;
   try {
     const unique = uniqueCsvDrafts(drafts);
-    for (let i = 0; i < unique.length; i += BATCH_SIZE) {
-      const batch = unique.slice(i, i + BATCH_SIZE);
-      try {
-        imported += await forUser(user.id).transaction(async (txScope) => {
-          const taken = await existingExternalIds(
-            txScope,
-            source,
-            batch.flatMap(({ externalIds }) => externalIds),
-          );
-          if (!input.reviewedSheet)
-            await matchCsvDebtPayments(txScope, source, batch, taken);
-          await postLedgerTransactions(
-            txScope,
-            batch.flatMap((item) =>
-              postableCsvDrafts(item, taken).map((draft) => ({ draft })),
-            ),
-          );
-          return batch.filter(({ externalIds }) => !taken.has(externalIds[0]))
-            .length;
-        });
-      } catch (error) {
-        return {
-          ok: false,
-          error: `Batch starting at row ${i + 1} failed: ${actionErrorMessage(
-            error,
-            "unknown error",
-          )} (${imported} rows already imported, existing data untouched)`,
-        };
+    imported = await forUser(user.id).transaction(async (tx) => {
+      const stale = input.replace
+        ? await prepareCsvReplacement(tx, source, drafts)
+        : [];
+      let count = 0;
+      for (let i = 0; i < unique.length; i += BATCH_SIZE) {
+        const batch = unique.slice(i, i + BATCH_SIZE);
+        const taken = await existingExternalIds(
+          tx,
+          source,
+          batch.flatMap(({ externalIds }) => externalIds),
+        );
+        if (!input.reviewedSheet)
+          await matchCsvDebtPayments(tx, source, batch, taken);
+        await postLedgerTransactions(
+          tx,
+          batch.flatMap((item) =>
+            postableCsvDrafts(item, taken).map((draft) => ({ draft })),
+          ),
+        );
+        count += batch.filter(
+          ({ externalIds }) => !taken.has(externalIds[0]),
+        ).length;
       }
-    }
-
-    if (input.replace) {
-      try {
-        const keep = new Set(drafts.flatMap(({ externalIds }) => externalIds));
-        await forUser(user.id).transaction(async (txScope) => {
-          const staleIds = await staleCsvTransactionIds(txScope, source, keep);
-          await deleteLedgerTransactions(txScope, staleIds);
-        });
-      } catch (error) {
-        return {
-          ok: false,
-          error: `Import succeeded (${imported} rows) but removing old rows failed, nothing was removed: ${actionErrorMessage(
-            error,
-            "unknown error",
-          )}. Re-run replace to finish cleanup.`,
-        };
-      }
-    }
+      await deleteLedgerTransactions(tx, stale);
+      return count;
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error: actionErrorMessage(error, "Import failed. No changes were saved."),
+    };
   } finally {
     if (input.replace && lockToken) {
       await releaseCsvImportLock(user.id, source, lockToken);

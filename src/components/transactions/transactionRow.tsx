@@ -3,6 +3,7 @@
 import {
   BanknoteIcon,
   BellIcon,
+  Undo2Icon,
   BellPlusIcon,
   CalendarArrowDownIcon,
   CheckIcon,
@@ -91,6 +92,7 @@ export function TransactionRow({
     budgetMonthLabel,
     handleUndoTransfer,
     handleUndoMoveToCash,
+    handleUndoPayment,
     handleDelete,
     handleShiftBudgetMonth,
     stepApi,
@@ -339,6 +341,12 @@ export function TransactionRow({
               <DropdownMenuItem onSelect={openEditReminder}>
                 <BellIcon />
                 Edit reminder
+              </DropdownMenuItem>
+            )}
+            {movement.paymentRevisionId && (
+              <DropdownMenuItem onSelect={handleUndoPayment}>
+                <Undo2Icon />
+                Undo payment
               </DropdownMenuItem>
             )}
             {canDelete && <DropdownMenuSeparator />}

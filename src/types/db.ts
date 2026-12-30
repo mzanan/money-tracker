@@ -81,7 +81,14 @@ export type LedgerEntryInsert = typeof ledger_entries.$inferInsert;
 export type LedgerEntryRole = LedgerEntry["role"];
 export type LedgerRevision = typeof ledger_revisions.$inferSelect;
 
+export type PaymentState = Pick<
+  RecurringPayment,
+  "installments_paid" | "last_paid_on" | "next_due_on" | "active"
+> & { scheduled_day?: number | null };
+
 export interface LedgerRevisionSnapshot {
+  payment?: { reminderId: string; before: PaymentState; after: PaymentState };
+  undoPayment?: string;
   transaction: LedgerTransaction;
   entries: LedgerEntry[];
 }

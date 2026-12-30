@@ -1,6 +1,9 @@
 import { ActionError } from "@/lib/actionError";
 import { and, between, eq, inArray, like, min, sql, sum } from "drizzle-orm";
 
+import { absorbDateRange, absorbPlan } from "@/lib/absorb";
+import { freshSynced, type SyncedDraft } from "@/lib/integrations/syncedDraft";
+import { protectPayments } from "./paymentHistory";
 import { chunk } from "@/lib/arrays";
 import { accountLabelsIn } from "@/lib/data/accounts";
 import { revisionFields, standardEntries } from "@/lib/db/ledgerEntries";
@@ -122,9 +125,10 @@ function transactionRow(draft: LedgerDraft) {
   };
 }
 
-async function snapshotRevision(
+export async function snapshotRevision(
   scope: UserScope,
   transactionId: string,
+  event?: Pick<LedgerRevisionSnapshot, "payment" | "undoPayment">,
 ): Promise<LedgerRevisionSnapshot | null> {
   const [transaction] = await scope
     .selectFrom(ledger_transactions, eq(ledger_transactions.id, transactionId))
@@ -135,7 +139,7 @@ async function snapshotRevision(
     .from(ledger_entries, eq(ledger_entries.transaction_id, transactionId));
   await scope.insert(ledger_revisions, {
     transaction_id: transactionId,
-    snapshot: { transaction, entries },
+    snapshot: { transaction, entries, ...event },
   });
   return { transaction, entries };
 }
@@ -254,6 +258,7 @@ async function replaceTransaction(
   draft: LedgerDraft,
   expected?: LedgerDraft,
   debtEntryId?: string,
+  operation: "edit" | "absorb" = "edit",
 ) {
   await protectDebtEntries(
     scope,
@@ -262,6 +267,14 @@ async function replaceTransaction(
   );
   const snapshot = await snapshotRevision(scope, transactionId);
   if (!snapshot) throw new LedgerPostingError("Transaction not found");
+  if (
+    snapshot.transaction.recurring_id &&
+    (draft.recurringId !== snapshot.transaction.recurring_id ||
+      (operation === "edit" &&
+        (draft.occurredOn !== snapshot.transaction.occurred_on ||
+          !(await sameEntries(scope, snapshot.entries, draft.lines)))))
+  )
+    await protectPayments(scope, [transactionId]);
   if (
     expected &&
     (!sameHeader(snapshot.transaction, expected) ||
@@ -350,6 +363,40 @@ export async function postLedgerTransactions(
   }));
   await scope.atomic((txScope) => insertTransactions(txScope, writes));
   return writes.map(({ id }) => id);
+}
+
+export async function postSynced(
+  userId: string,
+  source: string,
+  drafts: ReadonlyArray<SyncedDraft>,
+) {
+  return forUser(userId).transaction(async (tx) => {
+    const taken = await existingExternalIds(
+      tx,
+      source,
+      drafts.map((d) => d.externalId),
+    );
+    const fresh = freshSynced(drafts, taken);
+    const candidates = fresh.filter((d) => d.absorbable);
+    const direct = fresh.filter((d) => !d.absorbable);
+    await postLedgerTransactions(tx, direct);
+    if (!candidates.length) return { imported: fresh.length, absorbed: 0 };
+
+    const { start, end } = absorbDateRange(candidates.map((d) => d.row));
+    const records = await getLedgerRecordsBetween(tx, start, end);
+    const plan = absorbPlan(candidates, records, source);
+    await postLedgerTransactions(tx, plan.writes);
+    for (const { id, draft, expected } of plan.replacements) {
+      const error = postingError(draft);
+      if (error) throw new LedgerPostingError(error);
+      await replaceTransaction(tx, id, draft, expected, undefined, "absorb");
+    }
+    await postLedgerTransactions(
+      tx,
+      plan.feeDrafts.map((draft) => ({ draft })),
+    );
+    return { imported: fresh.length, absorbed: plan.replacements.length };
+  });
 }
 
 export async function existingExternalIds(
@@ -525,6 +572,7 @@ export async function deleteLedgerTransactions(
     let deleted = 0;
     for (const ids of chunk([...transactionIds], READ_CHUNK)) {
       await protectDebtEntries(txScope, ids);
+      await protectPayments(txScope, ids);
       await txScope.delete(
         ledger_entries,
         inArray(ledger_entries.transaction_id, ids),

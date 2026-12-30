@@ -1,13 +1,19 @@
+import { dayOfMonth, monthBounds } from "@/lib/dates";
 import { ActionError } from "@/lib/actionError";
 import { guardReminder, reminderLink } from "./debtReminders";
-import { asc, eq } from "drizzle-orm";
+import { flowCandidateOf, isReminderExpense } from "@/lib/ledger/candidates";
+import { getLedgerRecords, snapshotRevision } from "./ledgerWrites";
+import { paymentHistory, paymentState } from "./paymentHistory";
+import { MANUAL_SOURCE } from "@/lib/constants/sources";
+import { EXTERNAL_ID_PREFIX } from "@/lib/externalIds";
+import { and, asc, eq } from "drizzle-orm";
 
 import { forUser, type UserScope } from "@/lib/db/scope";
-import { getLedgerRecords } from "./ledgerWrites";
-import { flowCandidateOf, isReminderExpense } from "@/lib/ledger/candidates";
 import {
   debt_reminders,
+  ledger_revisions,
   ledger_transactions,
+  ledger_external_ids,
   recurring_payments,
 } from "@/lib/db/schema";
 import { REMINDER_BELL_DAYS } from "@/lib/constants/reminders";
@@ -175,5 +181,94 @@ export async function advanceReminder(
     installments_paid: paid,
     active: !completed,
   });
-  return { completed, label: row.label };
+  return { completed, label: row.label, previous: row };
+}
+
+export async function attachPayment(
+  tx: UserScope,
+  transactionId: string,
+  previous: RecurringPayment,
+) {
+  const current = await getReminderIn(tx, previous.id);
+  if (!current) throw new ActionError("Reminder not found");
+  const prior = await snapshotRevision(tx, transactionId, {
+    payment: {
+      reminderId: previous.id,
+      before: paymentState(previous),
+      after: paymentState(current),
+    },
+  });
+  if (!prior || prior.transaction.recurring_id !== null)
+    throw new ActionError("Choose an unlinked expense.");
+  await tx.update(
+    ledger_transactions,
+    {
+      recurring_id: previous.id,
+      comment: prior.transaction.comment || previous.label,
+    },
+    eq(ledger_transactions.id, transactionId),
+  );
+}
+
+export async function reversePayment(
+  scope: UserScope,
+  transactionId: string,
+  revisionId: string,
+) {
+  await scope.atomic(async (tx) => {
+    const { active } = await paymentHistory(tx, [transactionId]);
+    if (!revisionId || active.get(transactionId) !== revisionId)
+      throw new ActionError("Payment changed. Reload and try again.");
+    const [revision] = await tx.selectFrom(
+      ledger_revisions,
+      eq(ledger_revisions.id, revisionId),
+    );
+    const event = revision?.snapshot.payment;
+    if (!event) throw new ActionError("Payment history unavailable.");
+    const row = await getReminderIn(tx, event.reminderId);
+    if (!row) throw new ActionError("Reminder not found");
+    const state = paymentState(row);
+    const due = event.before.next_due_on;
+    if (
+      state.next_due_on === due &&
+      state.scheduled_day === dayOfMonth(due) &&
+      event.before.scheduled_day &&
+      event.before.scheduled_day > state.scheduled_day &&
+      due === monthBounds(due.slice(0, 7))[1]
+    )
+      state.scheduled_day = event.before.scheduled_day;
+    if (row.installments_paid > event.after.installments_paid)
+      throw new ActionError("Undo the most recent payment first.");
+    if (
+      (Object.keys(event.after) as (keyof typeof state)[]).some(
+        (key) =>
+          state[key] !== event.after[key] &&
+          !(
+            (key === "next_due_on" || key === "last_paid_on") &&
+            state[key] === event.before[key]
+          ),
+      )
+    )
+      throw new ActionError(
+        "The reminder schedule changed. Check it before undoing this payment.",
+      );
+    await updateReminderById(tx, row.id, event.before);
+    await snapshotRevision(tx, transactionId, { undoPayment: revisionId });
+    await tx.delete(
+      ledger_external_ids,
+      and(
+        eq(ledger_external_ids.transaction_id, transactionId),
+        eq(ledger_external_ids.origin, MANUAL_SOURCE),
+        eq(
+          ledger_external_ids.external_id,
+          `${EXTERNAL_ID_PREFIX.reminder}${row.id}:${event.after.last_paid_on}`,
+        ),
+      ),
+    );
+    await tx.update(
+      ledger_transactions,
+      { recurring_id: null, comment: revision.snapshot.transaction.comment },
+      eq(ledger_transactions.id, transactionId),
+    );
+  });
 }

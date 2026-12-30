@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/schema";
 import { standardEntries as entry } from "@/lib/db/ledgerEntries";
 import type { UserScope } from "@/lib/db/scope";
+import { withPaymentHistory } from "./paymentHistory";
 import { buildMovements } from "@/lib/ledger/movements";
 import {
   ratesByDateFor,
@@ -95,7 +96,7 @@ export async function readWindow(
     currencies,
     options.allowEarliestFallback,
   );
-  return { movements, ratesByDate };
+  return { movements: await withPaymentHistory(scope, movements), ratesByDate };
 }
 
 export function sourceTransactions(scope: UserScope, source: string) {

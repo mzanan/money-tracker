@@ -84,16 +84,27 @@ export function findAbsorbMatches(
 ): AbsorbMatch[] {
   const pool = [...candidates];
   const matches: AbsorbMatch[] = [];
-  for (const row of synced) {
-    const found = candidatesFor(row, pool);
-    if (found.length !== 1) continue;
-    const match = found[0];
-    pool.splice(pool.indexOf(match), 1);
-    matches.push({
-      syncedId: row.id,
-      absorbedId: match.id,
-      patch: absorbPatch(row, match),
-    });
+  const unmatched = new Set(synced);
+  for (const level of ["same day", "same amount", "tolerance"]) {
+    for (const row of unmatched) {
+      const found = candidatesFor(row, pool).filter((candidate) => {
+        if (level === "tolerance") return true;
+        if (candidate.amount_original !== row.amount_original) return false;
+        return (
+          level === "same amount" || candidate.occurred_on === row.occurred_on
+        );
+      });
+      if (found.length !== 1) continue;
+      const match = found[0];
+      unmatched.delete(row);
+      pool.splice(pool.indexOf(match), 1);
+      matches.push({
+        syncedId: row.id,
+        absorbedId: match.id,
+        patch: absorbPatch(row, match),
+      });
+    }
+    if (!pool.length || !unmatched.size) break;
   }
   return matches;
 }
@@ -171,7 +182,11 @@ export function absorbPool(
 
 export interface AbsorbPlan {
   writes: Array<{ id: string; draft: LedgerDraft }>;
-  absorbedIds: string[];
+  replacements: Array<{
+    id: string;
+    draft: LedgerDraft;
+    expected: LedgerDraft;
+  }>;
   feeDrafts: LedgerDraft[];
 }
 
@@ -188,22 +203,33 @@ export function absorbPlan(
       syncSource,
     ),
   );
-  const patches = new Map(
-    matches.map((match) => [match.syncedId, match.patch]),
-  );
-  const absorbed = matches.flatMap((match) => {
-    const record = byId.get(match.absorbedId);
-    return record ? [record] : [];
-  });
-  return {
-    writes: synced.map(({ id, draft }) => {
-      const patch = patches.get(id);
-      return { id, draft: patch ? withAbsorbPatch(draft, patch) : draft };
-    }),
-    absorbedIds: absorbed.map(({ movement }) => movement.id),
-    feeDrafts: absorbed.flatMap(({ draft }) => {
-      const fees = feeOnlyDraft(draft, manualFeeNote(draft.note));
-      return fees ? [fees] : [];
-    }),
-  };
+  const bySynced = new Map(matches.map((match) => [match.syncedId, match]));
+  const plan: AbsorbPlan = { writes: [], replacements: [], feeDrafts: [] };
+  for (const { id, draft } of synced) {
+    const match = bySynced.get(id);
+    const previous = match && byId.get(match.absorbedId);
+    if (!match || !previous) {
+      plan.writes.push({ id, draft });
+      continue;
+    }
+    plan.replacements.push({
+      id: match.absorbedId,
+      draft: {
+        ...withAbsorbPatch(draft, match.patch),
+        externalRefs: [
+          ...draft.externalRefs,
+          ...previous.draft.externalRefs.filter((ref) =>
+            ref.externalId.startsWith(EXTERNAL_ID_PREFIX.reminder),
+          ),
+        ],
+      },
+      expected: previous.draft,
+    });
+    const fees = feeOnlyDraft(
+      previous.draft,
+      manualFeeNote(previous.draft.note),
+    );
+    if (fees) plan.feeDrafts.push(fees);
+  }
+  return plan;
 }

@@ -16,7 +16,6 @@ import {
   withoutArchived,
 } from "@/lib/constants/sources";
 import { debtPaymentRef } from "@/lib/data/debtImports";
-import { getLedgerRecords } from "@/lib/data/ledgerWrites";
 import { forUser, type UserScope } from "@/lib/db/scope";
 import {
   accounts,
@@ -28,7 +27,6 @@ import {
 } from "@/lib/db/schema";
 import { EXTERNAL_ID_PREFIX, isCsvExternalId } from "@/lib/externalIds";
 import { isSyncable } from "@/lib/integrations";
-import { sourcesOf } from "@/lib/ledger/movements";
 import { getArchivedSources } from "@/lib/data/userSettings";
 import { suggestedAccountCurrencies } from "@/lib/accountCurrencies";
 
@@ -41,7 +39,10 @@ async function ledgerSourceCounts(
   const rows = await scope
     .select({
       source: ledger_accounts.key,
-      count: sql<number>`count(distinct ${ledger_entries.transaction_id})`.mapWith(Number),
+      count:
+        sql<number>`count(distinct ${ledger_entries.transaction_id})`.mapWith(
+          Number,
+        ),
     })
     .from(ledger_entries, assetAccounts)
     .innerJoin(
@@ -128,15 +129,12 @@ export async function getSourceTransactionIds(
   return [...new Set([...rows, ...pending].map((row) => row.id))];
 }
 
-export async function staleCsvTransactionIds(
-  scope: UserScope,
-  source: string,
-  keep: ReadonlySet<string>,
-): Promise<string[]> {
+export async function csvTransactionRefs(scope: UserScope, source: string) {
   const refs = await scope
     .select({
       transaction_id: ledger_external_ids.transaction_id,
       external_id: ledger_external_ids.external_id,
+      reminder: ledger_transactions.recurring_id,
     })
     .from(
       ledger_external_ids,
@@ -149,29 +147,15 @@ export async function staleCsvTransactionIds(
             .from(ledger_external_ids, debtPaymentRef),
         ),
       ),
+    )
+    .innerJoin(
+      ledger_transactions,
+      and(
+        scope.owns(ledger_transactions),
+        eq(ledger_transactions.id, ledger_external_ids.transaction_id),
+      ),
     );
-  const csvRefs = refs.filter((ref) => isCsvExternalId(ref.external_id));
-  const kept = new Set(
-    csvRefs
-      .filter((ref) => keep.has(ref.external_id))
-      .map((ref) => ref.transaction_id),
-  );
-  const candidates = [
-    ...new Set(
-      csvRefs
-        .filter((ref) => !kept.has(ref.transaction_id))
-        .map((ref) => ref.transaction_id),
-    ),
-  ];
-  if (candidates.length === 0) return [];
-  const records = await getLedgerRecords(scope, candidates);
-  return candidates.filter((id) => {
-    const movement = records.get(id)?.movement;
-    return (
-      movement !== undefined &&
-      sourcesOf(movement).every((key) => key === source)
-    );
-  });
+  return refs.filter((ref) => isCsvExternalId(ref.external_id));
 }
 
 export interface ImportedSource {

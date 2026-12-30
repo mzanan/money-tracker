@@ -14,6 +14,8 @@ import {
   reminderPaymentError,
   stopReminderById,
   advanceReminder,
+  attachPayment,
+  reversePayment,
   insertReminder,
   updateReminderById,
 } from "@/lib/data/reminders";
@@ -28,7 +30,12 @@ import {
   postLedgerTransaction,
 } from "@/lib/data/ledgerWrites";
 import { getScaleOf } from "@/lib/data/cryptoAssets";
-import { canStartReminder, isLinkableExpense } from "@/lib/ledger/candidates";
+import { paymentDifference } from "@/lib/paymentReview";
+import {
+  canStartReminder,
+  flowCandidateOf,
+  isLinkableExpense,
+} from "@/lib/ledger/candidates";
 import { reminderExpenseDraft } from "@/lib/ledger/reminderDraft";
 import type { RecurringPayment } from "@/types/db";
 import type { FlowCandidate } from "@/types/ledger";
@@ -288,7 +295,13 @@ export async function getReminderPayOptions(
 export async function markReminderPaid(
   id: string,
   paidOn?: string,
-  options?: { linkTransactionId?: string; skipExpense?: boolean },
+  options?: {
+    linkTransactionId?: string;
+    skipExpense?: boolean;
+    expected?: Pick<RecurringPayment, "updated_at" | "installments_paid">;
+    candidate?: ReminderPaymentCandidate;
+    confirmed?: boolean;
+  },
 ): Promise<
   ActionResult<{ expenseAdded: boolean; linked: boolean; completed: boolean }>
 > {
@@ -299,51 +312,79 @@ export async function markReminderPaid(
   const reminder = await getReminder(scope.userId, id);
   if (!reminder) return { ok: false, error: "Reminder not found" };
 
+  const expected = options?.expected;
+  if (
+    expected &&
+    (expected.updated_at !== reminder.updated_at ||
+      expected.installments_paid !== reminder.installments_paid)
+  )
+    return {
+      ok: false,
+      error: "This reminder has changed. Reopen it before paying.",
+    };
   const settings = await getUserTimezone(scope.userId);
 
-  let day = paidOn;
-  if (!day || !isValidCalendarDate(day)) {
-    day = await userToday(settings?.timezone);
-  }
+  const day =
+    paidOn && isValidCalendarDate(paidOn)
+      ? paidOn
+      : await userToday(settings?.timezone);
 
   try {
     const linkId = options?.linkTransactionId;
-
+    if (linkId !== undefined && (!linkId || options?.skipExpense))
+      throw new ActionError("Choose an unlinked expense.");
     let completed = false;
+    let expenseAdded = false;
     const expenseDraft =
       linkId || options?.skipExpense
         ? null
         : reminderExpenseDraft(reminder, day, await getScaleOf());
-
-    let expenseAdded = false;
-    await scope.transaction(async (txScope) => {
-      const draft = linkId ? await unlinkedExpense(txScope, linkId) : null;
-      ({ completed } = await advanceReminder(
-        txScope,
-        reminder,
-        draft?.occurredOn ?? day,
-      ));
-      if (draft && linkId) {
-        await postLedgerTransaction(
-          txScope,
-          {
-            ...draft,
-            comment: draft.comment || reminder.label,
-            recurringId: reminder.id,
-          },
-          { replaceId: linkId, expected: draft },
-        );
+    await scope.transaction(async (tx) => {
+      let transactionId = linkId;
+      let paymentDay = day;
+      if (linkId) {
+        const record = await getLedgerRecord(tx, linkId);
+        const candidate = record && flowCandidateOf(record.movement);
+        if (!candidate || !isLinkableExpense(candidate))
+          throw new ActionError("Choose an unlinked expense.");
+        const reviewed = options?.candidate;
+        if (
+          !expected ||
+          (reviewed &&
+            (reviewed.id !== candidate.id ||
+              reviewed.amount !== candidate.amount ||
+              reviewed.currency !== candidate.currency ||
+              reviewed.occurredOn !== candidate.occurredOn ||
+              reviewed.source !== candidate.source ||
+              reviewed.note !== candidate.note))
+        )
+          throw new ActionError("This payment changed. Review it again.");
+        if (
+          paymentDifference(reminder, day, candidate) &&
+          (!reviewed || options?.confirmed !== true)
+        )
+          throw new ActionError(
+            "Confirm the different amount, currency or payment date first.",
+          );
+        paymentDay = candidate.occurredOn;
       }
+      const advanced = await advanceReminder(tx, reminder, paymentDay);
+      completed = advanced.completed;
       if (expenseDraft) {
         const [ref] = expenseDraft.externalRefs;
-        const taken = await existingExternalIds(txScope, ref.origin, [
+        const taken = await existingExternalIds(tx, ref.origin, [
           ref.externalId,
         ]);
-        if (taken.size === 0) {
-          await postLedgerTransaction(txScope, expenseDraft);
-          expenseAdded = true;
-        }
+        if (taken.size)
+          throw new ActionError("This payment is already recorded.");
+        transactionId = await postLedgerTransaction(tx, {
+          ...expenseDraft,
+          recurringId: null,
+        });
+        expenseAdded = true;
       }
+      if (transactionId)
+        await attachPayment(tx, transactionId, advanced.previous);
     });
     revalidatePath("/", "layout");
     return {
@@ -387,6 +428,26 @@ export async function deleteReminder(id: string): Promise<ActionResult> {
     return {
       ok: false,
       error: actionErrorMessage(error, "Delete failed"),
+    };
+  }
+}
+
+export async function undoReminderPayment(
+  transactionId: string,
+  revisionId: string,
+): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not authenticated" };
+  if (!transactionId || !revisionId)
+    return { ok: false, error: "Missing payment" };
+  try {
+    await reversePayment(forUser(user.id), transactionId, revisionId);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: actionErrorMessage(error, "Could not undo payment"),
     };
   }
 }
