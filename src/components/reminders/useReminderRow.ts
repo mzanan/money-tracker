@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { daysBetween, reminderMetaSegments } from "@/lib/reminders";
+import { daysBetween } from "@/lib/reminders";
 import { useDrawerStep } from "@/components/transactions/drawerStepContext";
 
 import { useDeleteReminder } from "./useDeleteReminder";
@@ -22,15 +22,12 @@ export function useReminderRow(reminder: RecurringPayment, today: string) {
         ? "text-warning"
         : "text-muted-foreground";
 
-  const metaSegments = reminderMetaSegments(reminder);
-
   return {
     editOpen,
     setEditOpen,
     pending,
     diff,
     tone,
-    metaSegments,
     handleDelete,
     stepApi,
   };

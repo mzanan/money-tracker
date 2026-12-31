@@ -146,6 +146,7 @@ export function DashboardPanel({
         </DrawerHeader>
         <div
           ref={contentRef}
+          data-slot="dashboard-panel-scroll"
           className={cn(
             "grid min-w-0 content-start gap-5 overflow-y-auto px-4",
             steps.length > 0 && "pt-4",

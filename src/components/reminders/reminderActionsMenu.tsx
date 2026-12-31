@@ -28,9 +28,9 @@ export function ReminderActionsMenu({
         render={
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon"
             disabled={disabled}
-            className="text-muted-foreground hover:text-foreground -mr-1 transition-opacity data-popup-open:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+            className="text-muted-foreground hover:text-foreground size-11"
             aria-label="More actions"
           >
             <MoreVerticalIcon />

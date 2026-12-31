@@ -106,14 +106,15 @@ export function PayCandidatesPanel({
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="icon"
+          className="size-11"
           aria-label="Back to calendar"
           onClick={onBack}
         >
           <ChevronLeftIcon />
         </Button>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
+          <p className="text-sm font-semibold wrap-anywhere">
             Mark {reminder.label} paid
           </p>
           {reminder.amount != null && (

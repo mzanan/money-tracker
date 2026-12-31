@@ -3,11 +3,10 @@
 import { CheckIcon } from "lucide-react";
 
 import { IconCircle } from "@/components/ui/iconCircle";
-import { useMoney } from "@/hooks/useMoney";
 import { formatDateShort } from "@/lib/dates";
-import { reminderMetaSegments } from "@/lib/reminders";
 
 import { ReminderActionsMenu } from "./reminderActionsMenu";
+import { ReminderDetails } from "./reminderDetails";
 import { useDeleteReminder } from "./useDeleteReminder";
 
 import type { RecurringPayment } from "@/types/db";
@@ -17,8 +16,6 @@ export function CompletedReminderRow({
 }: {
   reminder: RecurringPayment;
 }) {
-  const metaSegments = reminderMetaSegments(reminder);
-  const money = useMoney();
   const { handleDelete, pending } = useDeleteReminder(reminder);
 
   return (
@@ -27,33 +24,13 @@ export function CompletedReminderRow({
         <CheckIcon className="size-4" />
       </IconCircle>
 
-      <div className="min-w-0 flex-1 opacity-70">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-semibold">
-            {reminder.label}
+      <ReminderDetails reminder={reminder} className="opacity-70">
+        {reminder.last_paid_on && (
+          <span className="text-muted-foreground text-caption shrink-0 font-medium tabular-nums">
+            Paid {formatDateShort(reminder.last_paid_on)}
           </span>
-          {reminder.amount != null && (
-            <span className="shrink-0 text-sm font-semibold tabular-nums">
-              {money(reminder.amount, { currency: reminder.currency ?? "USD" })}
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 flex items-baseline justify-between gap-3">
-          <span className="text-muted-foreground text-meta truncate">
-            {metaSegments.join(" · ")}
-          </span>
-          {reminder.last_paid_on && (
-            <span className="text-muted-foreground text-caption shrink-0 font-medium tabular-nums">
-              Paid {formatDateShort(reminder.last_paid_on)}
-            </span>
-          )}
-        </div>
-        {reminder.note && (
-          <p className="text-muted-foreground/90 text-meta mt-1 truncate italic">
-            {reminder.note}
-          </p>
         )}
-      </div>
+      </ReminderDetails>
       <ReminderActionsMenu onDelete={handleDelete} disabled={pending} />
     </li>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { formatYm, monthBounds, parseYmd } from "@/lib/dates";
 
@@ -39,6 +39,17 @@ export function useCalendarPanel({
   const [reminderScope, setReminderScope] = useState<ReminderScope>("month");
   const visibleYearMonth = formatYm(visibleMonth);
   const payFlow = usePayFlow(today);
+  const paymentRef = useRef<HTMLDivElement>(null);
+  const paying = Boolean(payFlow.activeReminder);
+  const payingDebt = Boolean(payFlow.payOptions?.debtPayment);
+
+  useLayoutEffect(() => {
+    if (!paying) return;
+    const viewport = paymentRef.current?.closest(
+      '[data-slot="dashboard-panel-scroll"]',
+    );
+    viewport?.scrollTo({ top: 0, behavior: "instant" });
+  }, [paying, payFlow.step, payingDebt]);
 
   useEffect(() => {
     if (!open) payFlow.close();
@@ -114,15 +125,35 @@ export function useCalendarPanel({
     setShownDay(selectedDayGroup);
   }
 
-  const shownReminders = useMemo(() => {
-    if (reminderScope === "done") return completedReminders;
-    const sorted = [...reminders].sort((a, b) =>
-      a.next_due_on.localeCompare(b.next_due_on),
-    );
-    if (reminderScope === "all") return sorted;
+  const { dayReminders, shownReminders, allShownAbove } = useMemo(() => {
+    const dayReminders = reminders.filter((r) => r.next_due_on === selectedDay);
+    if (reminderScope === "done")
+      return {
+        dayReminders,
+        shownReminders: completedReminders,
+        allShownAbove: false,
+      };
     const [start, end] = monthBounds(visibleYearMonth);
-    return sorted.filter((r) => r.next_due_on >= start && r.next_due_on <= end);
-  }, [reminders, completedReminders, reminderScope, visibleYearMonth]);
+    const due = reminders.filter(
+      (r) =>
+        reminderScope === "all" ||
+        (r.next_due_on >= start && r.next_due_on <= end),
+    );
+    const shownReminders = due
+      .filter((r) => r.next_due_on !== selectedDay)
+      .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
+    return {
+      dayReminders,
+      shownReminders,
+      allShownAbove: due.length > 0 && !shownReminders.length,
+    };
+  }, [
+    reminders,
+    completedReminders,
+    reminderScope,
+    visibleYearMonth,
+    selectedDay,
+  ]);
 
   return {
     defaultMonth,
@@ -133,11 +164,14 @@ export function useCalendarPanel({
     setReminderScope,
     visibleYearMonth,
     payFlow,
+    paymentRef,
     shownDay,
     dayLedger,
     activityDates,
-    selectedDayGroup,
+    shownDate: selectedDay ?? shownDay?.date,
     selectedDayCurrency,
+    dayReminders,
+    allShownAbove,
     shownReminders,
   };
 }
