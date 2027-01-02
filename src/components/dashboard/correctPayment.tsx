@@ -43,6 +43,7 @@ function useCorrection({ debt, payment, back }: Props) {
         recordDebtPayment({
           ...correction,
           replacesEntryId: payment.id,
+          expectedBalance: debt.balance,
           debtId: debt.id,
           principal,
           currency: debt.currency,

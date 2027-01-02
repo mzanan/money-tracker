@@ -31,6 +31,7 @@ export const debtPaymentSchema = z.strictObject({
   debtId: uuid,
   linkVersion: uuid.optional(),
   replacesEntryId: uuid.optional(),
+  expectedBalance: z.number().nullable().optional(),
   currency,
   principal: z.number().positive(),
   source: z.string().max(32).transform(normalizeSource).pipe(z.string()),

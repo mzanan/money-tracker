@@ -449,8 +449,12 @@ it("corrects principal in place, reopens the installment and keeps one revision 
     ...original,
     ...history.correction,
     replacesEntryId: history.id,
+    expectedBalance: debt.balance,
     principal: 40,
   };
+  await expect(
+    payDebt(scope, { ...update, expectedBalance: 950 }),
+  ).rejects.toThrow("Balance changed");
   expect(await payDebt(scope, update)).toBe(transactionId);
   expect(await payDebt(scope, update)).toBe(transactionId);
   expect(await debtBalances(scope)).toMatchObject([

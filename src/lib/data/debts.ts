@@ -274,6 +274,12 @@ export async function payDebt(scope: UserScope, input: DebtPayment) {
       );
       if (entries.length !== 2 || !prior || prior.amount <= 0)
         throw new ActionError("Payment changed, reload and retry");
+      if (
+        input.expectedBalance !== undefined &&
+        input.expectedBalance !==
+          (balance === null ? null : fromMinor(balance, scaleOf(currency)))
+      )
+        throw new ActionError("Balance changed, reload and retry");
       previous = prior.amount;
       previousAssetId = entries.find((line) => line.amount < 0)?.account_id;
       draft.lines[1].debtDueOn = prior.debt_due_on;
