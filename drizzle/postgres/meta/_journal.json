@@ -43,6 +43,13 @@
       "when": 1798523049724,
       "tag": "0005_manual_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798600065181,
+      "tag": "0006_reminder_scheduled_day",
+      "breakpoints": true
     }
   ]
 }

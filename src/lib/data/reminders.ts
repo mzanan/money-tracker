@@ -19,7 +19,9 @@ import {
 import { REMINDER_BELL_DAYS } from "@/lib/constants/reminders";
 import { getUserSettings } from "@/lib/data/userSettings";
 import {
-  computeNextDue,
+  editedScheduledDay,
+  nextSchedule,
+  scheduledDay,
   dueSoon,
   hasPendingInstallments,
 } from "@/lib/reminders";
@@ -94,7 +96,12 @@ export async function insertReminder(
   values: Omit<RecurringPaymentInsert, "user_id">,
 ): Promise<string> {
   const [inserted] = await scope
-    .insert(recurring_payments, values)
+    .insert(recurring_payments, {
+      ...values,
+      scheduled_day:
+        values.scheduled_day ??
+        scheduledDay(values.next_due_on, values.frequency),
+    })
     .returning({ id: recurring_payments.id });
   return inserted.id;
 }
@@ -103,9 +110,34 @@ export async function updateReminderById(
   scope: UserScope,
   id: string,
   values: Partial<Omit<RecurringPaymentInsert, "user_id">>,
+  expectedUpdatedAt?: string,
 ): Promise<void> {
   await scope.atomic(async (tx) => {
     await guardReminder(tx, id);
+    if (expectedUpdatedAt !== undefined) {
+      const current = await getReminderIn(tx, id);
+      if (!current || current.updated_at !== expectedUpdatedAt)
+        throw new ActionError(
+          "This reminder has changed. Reopen it before editing.",
+        );
+      if (
+        values.scheduled_day === undefined &&
+        values.next_due_on &&
+        values.frequency &&
+        (current.next_due_on !== values.next_due_on ||
+          current.frequency !== values.frequency)
+      ) {
+        values = {
+          ...values,
+          scheduled_day: editedScheduledDay(
+            current,
+            values.next_due_on,
+            values.frequency,
+            values.interval_months ?? null,
+          ),
+        };
+      }
+    }
     await tx.update(recurring_payments, values, eq(recurring_payments.id, id));
   });
 }
@@ -177,7 +209,7 @@ export async function advanceReminder(
     row.installments_total != null && paid >= row.installments_total;
   await updateReminderById(tx, row.id, {
     last_paid_on: day,
-    next_due_on: computeNextDue(day, row.frequency, row.interval_months),
+    ...nextSchedule(row),
     installments_paid: paid,
     active: !completed,
   });
@@ -252,7 +284,10 @@ export async function reversePayment(
       throw new ActionError(
         "The reminder schedule changed. Check it before undoing this payment.",
       );
-    await updateReminderById(tx, row.id, event.before);
+    await updateReminderById(tx, row.id, {
+      ...event.before,
+      scheduled_day: event.before.scheduled_day ?? null,
+    });
     await snapshotRevision(tx, transactionId, { undoPayment: revisionId });
     await tx.delete(
       ledger_external_ids,

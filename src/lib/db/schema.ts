@@ -341,6 +341,7 @@ export const recurring_payments = pgTable(
     installments_paid: integer("installments_paid").notNull().default(0),
     last_paid_on: date("last_paid_on", { mode: "string" }),
     next_due_on: date("next_due_on", { mode: "string" }).notNull(),
+    scheduled_day: integer("scheduled_day"),
     source: text("source"),
     note: text("note"),
     active: boolean("active").notNull().default(true),
@@ -353,6 +354,10 @@ export const recurring_payments = pgTable(
       .$onUpdate(() => new Date().toISOString()),
   },
   (t) => [
+    check(
+      "recurring_payments_scheduled_day",
+      sql`${t.scheduled_day} between 1 and 31`,
+    ),
     check("recurring_payments_amount_positive", sql`${t.amount} > 0`),
     unique("recurring_payments_owner_uniq").on(t.user_id, t.id),
   ],

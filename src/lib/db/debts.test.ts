@@ -1313,3 +1313,56 @@ it("posts a normal calendar expense and advances once, even with a stale second 
     session.id = "debt-owner";
   }
 });
+
+it("keeps the 31st for a linked debt after a partial payment and a short month", async () => {
+  const scope = await tenant();
+  session.id = scope.userId;
+  try {
+    const nextDue = { on: "2026-01-31", amount: 100 };
+    const debtId = await openDebt(
+      scope,
+      opening({ nextDue, openedOn: "2025-12-20" }),
+    );
+    const reminderId = await insertReminder(scope, {
+      label: "Computer store",
+      currency: "USD",
+      frequency: "MONTHLY",
+      amount: 100,
+      next_due_on: nextDue.on,
+    });
+    expect(
+      (
+        await linkDebtReminder({
+          debtId,
+          reminderId,
+          currency: "USD",
+          confirmed: true,
+          ...nextDue,
+        })
+      ).ok,
+    ).toBe(true);
+    for (const [principal, occurredOn, on, amount] of [
+      [40, "2026-01-20", "2026-01-31", 60],
+      [60, "2026-02-03", "2026-02-28", 100],
+      [100, "2026-02-26", "2026-03-31", 100],
+    ] as const) {
+      const [debt] = await debtBalances(scope);
+      const result = await recordDebtPayment({
+        ...payment(debtId, principal),
+        occurredOn,
+        linkVersion: debt.linkVersion,
+      });
+      expect(result).toMatchObject({ ok: true });
+      expect(await getReminder(scope.userId, reminderId)).toMatchObject({
+        next_due_on: on,
+        amount,
+      });
+      expect((await debtBalances(scope))[0].nextDue).toMatchObject({
+        on,
+        amount,
+      });
+    }
+  } finally {
+    session.id = "debt-owner";
+  }
+});

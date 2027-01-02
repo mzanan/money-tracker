@@ -114,6 +114,16 @@ export function ReminderForm({
           </div>
 
           <div className="grid gap-2">
+            <Label htmlFor="reminder-due">Next due</Label>
+            <Input
+              id="reminder-due"
+              type="date"
+              value={nextDueOn}
+              onChange={(e) => setNextDueOn(e.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-2">
             <Label htmlFor="reminder-note">Note (optional)</Label>
             <Textarea
               id="reminder-note"
@@ -169,33 +179,23 @@ export function ReminderForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="reminder-lastpaid">Last paid (optional)</Label>
-              <Input
-                id="reminder-lastpaid"
-                type="date"
-                value={lastPaidOn}
-                onChange={(e) => {
-                  setLastPaidOn(e.target.value);
-                  recalcFrom(e.target.value, frequency, intervalMonths);
-                }}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="reminder-due">Next due</Label>
-              <Input
-                id="reminder-due"
-                type="date"
-                value={nextDueOn}
-                onChange={(e) => setNextDueOn(e.target.value)}
-              />
-            </div>
+          <div className="grid gap-2">
+            <Label htmlFor="reminder-lastpaid">Last paid (optional)</Label>
+            <Input
+              id="reminder-lastpaid"
+              type="date"
+              value={lastPaidOn}
+              onChange={(e) => {
+                setLastPaidOn(e.target.value);
+                recalcFrom(e.target.value, frequency, intervalMonths);
+              }}
+            />
           </div>
           <button
             type="button"
             onClick={recalc}
-            className="text-primary justify-self-start text-xs hover:underline"
+            disabled={!lastPaidOn}
+            className="text-primary justify-self-start text-xs hover:underline disabled:opacity-50"
           >
             Recalculate next due from last paid
           </button>

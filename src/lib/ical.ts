@@ -1,3 +1,4 @@
+import { scheduledDay } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 import { formatMoney, toPlainDigits } from "@/lib/currency";
 
@@ -34,16 +35,27 @@ function escapeText(value: string): string {
 }
 
 function rrule(reminder: RecurringPayment): string | null {
+  const day =
+    reminder.scheduled_day ??
+    scheduledDay(reminder.next_due_on, reminder.frequency);
+  const monthDay =
+    !day || day <= 28
+      ? ""
+      : day === 31
+        ? ";BYMONTHDAY=-1"
+        : `;BYMONTHDAY=${day},-1;BYSETPOS=1`;
   switch (reminder.frequency) {
     case "WEEKLY":
       return "FREQ=WEEKLY";
     case "MONTHLY":
-      return "FREQ=MONTHLY";
+      return "FREQ=MONTHLY" + monthDay;
     case "YEARLY":
-      return "FREQ=YEARLY";
+      return monthDay
+        ? `FREQ=YEARLY;BYMONTH=${Number(reminder.next_due_on.slice(5, 7))}${monthDay}`
+        : "FREQ=YEARLY";
     case "CUSTOM_MONTHS": {
       const n = reminder.interval_months ?? 1;
-      return `FREQ=MONTHLY;INTERVAL=${Math.max(1, n)}`;
+      return `FREQ=MONTHLY;INTERVAL=${Math.max(1, n)}${monthDay}`;
     }
     default:
       return null;

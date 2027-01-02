@@ -1,6 +1,5 @@
 import { flowCandidateOf, isReminderExpense } from "@/lib/ledger/candidates";
 import { spentFlow } from "@/lib/ledger/movements";
-import { computeNextDue } from "@/lib/reminders";
 
 import type { RecurringPayment } from "@/types/db";
 import type { Movement } from "@/types/ledger";
@@ -104,32 +103,25 @@ export function matchesReminder(
   );
 }
 
+export function matchesPendingReminder(
+  movement: Movement,
+  reminder: RecurringPayment,
+) {
+  if (movement.recurringId === reminder.id && reminder.installments_paid > 0)
+    return false;
+  return matchesReminder(movement, reminder);
+}
+
 export function excludePaidReminders(
   reminders: RecurringPayment[],
   monthMovements: Movement[],
 ): RecurringPayment[] {
-  return reminders.filter((reminder) => {
-    const matchingTxs = monthMovements.filter((movement) =>
-      matchesReminder(movement, reminder),
-    );
-    if (matchingTxs.length === 0) return true;
-
-    if (reminder.last_paid_on == null) {
-      return !matchingTxs.some((tx) => tx.occurredOn >= reminder.next_due_on);
-    }
-
-    const expectedNextDue = computeNextDue(
-      reminder.last_paid_on,
-      reminder.frequency,
-      reminder.interval_months,
-    );
-    const nextDueIsTrustworthy = expectedNextDue === reminder.next_due_on;
-
-    if (nextDueIsTrustworthy) {
-      return !matchingTxs.some((tx) => tx.occurredOn >= reminder.next_due_on);
-    }
-    return !matchingTxs.some(
-      (tx) => tx.occurredOn >= (reminder.last_paid_on as string),
-    );
-  });
+  return reminders.filter(
+    (reminder) =>
+      !monthMovements.some(
+        (movement) =>
+          movement.occurredOn >= reminder.next_due_on &&
+          matchesPendingReminder(movement, reminder),
+      ),
+  );
 }

@@ -54,6 +54,9 @@ export function useReminderForm({
   const { run, pending } = useServerAction();
 
   const isEdit = Boolean(reminder);
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(
+    reminder?.updated_at ?? "",
+  );
   const base: ReminderSeed = reminder
     ? {
         label: reminder.label,
@@ -86,14 +89,25 @@ export function useReminderForm({
     base.installmentsTotal != null ? String(base.installmentsTotal) : "",
   );
   const [lastPaidOn, setLastPaidOn] = useState(base.lastPaidOn ?? "");
-  const [nextDueOn, setNextDueOn] = useState(base.nextDueOn ?? "");
+  const [nextDueOn, setDue] = useState(base.nextDueOn ?? "");
+  const autoDue =
+    !isEdit && (!base.nextDueOn || Boolean(base.linkTransactionId));
+  const [fromLastPaid, setFromLastPaid] = useState(autoDue);
+  function setNextDueOn(value: string) {
+    setFromLastPaid(false);
+    setDue(value);
+  }
   const [note, setNote] = useState(base.note ?? "");
 
   function recalc() {
-    const from = lastPaidOn || nextDueOn;
-    if (!from) return;
-    setNextDueOn(
-      computeNextDue(from, frequency, parseIntervalMonths(intervalMonths)),
+    if (!lastPaidOn) return;
+    setFromLastPaid(true);
+    setDue(
+      computeNextDue(
+        lastPaidOn,
+        frequency,
+        parseIntervalMonths(intervalMonths),
+      ),
     );
   }
 
@@ -102,8 +116,8 @@ export function useReminderForm({
     nextFrequency: RecurringFrequency,
     nextInterval: string,
   ) {
-    if (!nextLastPaid) return;
-    setNextDueOn(
+    if (!fromLastPaid || !nextLastPaid) return;
+    setDue(
       computeNextDue(
         nextLastPaid,
         nextFrequency,
@@ -123,6 +137,7 @@ export function useReminderForm({
   }
 
   function reset() {
+    setExpectedUpdatedAt(reminder?.updated_at ?? "");
     setLabel(base.label ?? "");
     setAmount(baseAmount);
     setCurrency(baseCurrency);
@@ -134,7 +149,8 @@ export function useReminderForm({
       base.installmentsTotal != null ? String(base.installmentsTotal) : "",
     );
     setLastPaidOn(base.lastPaidOn ?? "");
-    setNextDueOn(base.nextDueOn ?? "");
+    setDue(base.nextDueOn ?? "");
+    setFromLastPaid(autoDue);
     setNote(base.note ?? "");
   }
 
@@ -162,6 +178,7 @@ export function useReminderForm({
           ? Math.floor(Number(installments))
           : null,
       lastPaidOn: lastPaidOn || null,
+      fromLastPaid: fromLastPaid && Boolean(lastPaidOn),
       nextDueOn,
       source: base.source ?? null,
       note: note.trim() || null,
@@ -170,7 +187,7 @@ export function useReminderForm({
     run<unknown>(
       () =>
         reminder
-          ? updateReminder({ ...payload, id: reminder.id })
+          ? updateReminder({ ...payload, id: reminder.id, expectedUpdatedAt })
           : createReminder({
               ...payload,
               linkTransactionId: base.linkTransactionId ?? null,

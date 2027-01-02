@@ -1,5 +1,13 @@
-import { addMonths, addWeeks, addYears, format, parseISO } from "date-fns";
+import {
+  addMonths,
+  addWeeks,
+  addYears,
+  format,
+  parseISO,
+  getDaysInMonth,
+} from "date-fns";
 
+import { dayOfMonth } from "@/lib/dates";
 import type { RecurringFrequency, RecurringPayment } from "@/types/db";
 
 export const FREQUENCY_OPTIONS: {
@@ -85,10 +93,54 @@ export function renamedReminderLabel(
   return next.slice(0, REMINDER_LABEL_MAX);
 }
 
+export function scheduledDay(due: string, frequency: RecurringFrequency) {
+  return frequency === "WEEKLY" ? null : dayOfMonth(due);
+}
+
+export function editedScheduledDay(
+  current: RecurringPayment,
+  due: string,
+  frequency: RecurringFrequency,
+  interval: number | null,
+) {
+  const day = scheduledDay(due, frequency);
+  const agreed = current.scheduled_day;
+  if (
+    day &&
+    agreed &&
+    day < agreed &&
+    current.installments_paid > 0 &&
+    current.frequency === frequency &&
+    current.interval_months === interval &&
+    day === getDaysInMonth(parseISO(due)) &&
+    computeNextDue(due, frequency, interval, agreed) === current.next_due_on
+  )
+    return agreed;
+  return day;
+}
+
+export function nextSchedule(
+  row: Pick<
+    RecurringPayment,
+    "next_due_on" | "frequency" | "interval_months" | "scheduled_day"
+  >,
+) {
+  const { next_due_on, frequency, interval_months } = row;
+  const day =
+    frequency === "WEEKLY"
+      ? null
+      : (row.scheduled_day ?? scheduledDay(next_due_on, frequency));
+  return {
+    scheduled_day: day,
+    next_due_on: computeNextDue(next_due_on, frequency, interval_months, day),
+  };
+}
+
 export function computeNextDue(
   fromIso: string,
   frequency: RecurringFrequency,
   intervalMonths?: number | null,
+  day?: number | null,
 ): string {
   const date = parseISO(fromIso);
   let next: Date;
@@ -107,6 +159,8 @@ export function computeNextDue(
       next = addMonths(date, 1);
       break;
   }
+  if (day && frequency !== "WEEKLY")
+    next.setDate(Math.min(day, getDaysInMonth(next)));
   return format(next, "yyyy-MM-dd");
 }
 

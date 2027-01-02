@@ -396,6 +396,7 @@ export function TransactionRow({
       )}
       {reminderEdit.mounted && linkedReminder.reminder && (
         <ReminderForm
+          key={`reminder-edit-${reminderEdit.key}`}
           open={reminderEdit.open}
           onOpenChange={reminderEdit.setOpen}
           title="Edit reminder"

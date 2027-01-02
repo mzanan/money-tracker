@@ -41,7 +41,11 @@ import type { RecurringPayment } from "@/types/db";
 import type { FlowCandidate } from "@/types/ledger";
 import { userToday } from "@/lib/preferences.server";
 import { getRates } from "@/lib/rates";
-import { normalizeInterval } from "@/lib/reminders";
+import {
+  computeNextDue,
+  scheduledDay,
+  normalizeInterval,
+} from "@/lib/reminders";
 import {
   createReminderSchema,
   updateReminderSchema,
@@ -55,6 +59,14 @@ import type { ActionResult } from "./transactions";
 
 const LINKED_ELSEWHERE_ERROR =
   "This transaction is already linked to another reminder";
+
+function calculatedDay(input: CreateReminderInput) {
+  const { frequency, lastPaidOn, nextDueOn, intervalMonths } = input;
+  if (!input.fromLastPaid || !lastPaidOn) return undefined;
+  if (computeNextDue(lastPaidOn, frequency, intervalMonths) !== nextDueOn)
+    throw new ActionError("Recheck the next due date");
+  return scheduledDay(lastPaidOn, frequency);
+}
 
 function reminderAmountError(
   amount: number | null | undefined,
@@ -110,6 +122,7 @@ export async function createReminder(
         active: !linkId || d.installmentsTotal !== 1,
         last_paid_on: d.lastPaidOn ?? null,
         next_due_on: d.nextDueOn,
+        scheduled_day: calculatedDay(d),
         source: d.source?.trim() || null,
         note: d.note?.trim() || null,
       });
@@ -166,17 +179,23 @@ export async function updateReminder(
   const scope = forUser(user.id);
   const d = parsed.data;
   try {
-    await updateReminderById(scope, d.id, {
-      label: d.label,
-      amount: d.amount ?? null,
-      currency: d.currency?.trim() || null,
-      frequency: d.frequency,
-      interval_months: normalizeInterval(d.frequency, d.intervalMonths),
-      installments_total: d.installmentsTotal ?? null,
-      last_paid_on: d.lastPaidOn ?? null,
-      next_due_on: d.nextDueOn,
-      note: d.note?.trim() || null,
-    });
+    await updateReminderById(
+      scope,
+      d.id,
+      {
+        label: d.label,
+        amount: d.amount ?? null,
+        currency: d.currency?.trim() || null,
+        frequency: d.frequency,
+        interval_months: normalizeInterval(d.frequency, d.intervalMonths),
+        installments_total: d.installmentsTotal ?? null,
+        last_paid_on: d.lastPaidOn ?? null,
+        next_due_on: d.nextDueOn,
+        scheduled_day: calculatedDay(d),
+        note: d.note?.trim() || null,
+      },
+      d.expectedUpdatedAt,
+    );
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (error) {

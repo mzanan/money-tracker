@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/schema";
 import type { UserScope } from "@/lib/db/scope";
 import { fromMinor } from "@/lib/ledger/amounts";
-import { computeNextDue, hasPendingInstallments } from "@/lib/reminders";
+import { nextSchedule, hasPendingInstallments } from "@/lib/reminders";
 import type { DebtReminder, UnlinkReminder } from "@/lib/schemas/debt";
 
 export async function debtLinks(scope: UserScope, debtId?: string) {
@@ -104,7 +104,7 @@ export async function applyLinkedPayment(
     const done =
       remaining === 0 ||
       (row.installments_total !== null && paid >= row.installments_total);
-    const next = computeNextDue(due.on, row.frequency, row.interval_months);
+    const schedule = nextSchedule(row);
     const minor = Math.min(
       link.installment_minor,
       remaining ?? link.installment_minor,
@@ -115,7 +115,7 @@ export async function applyLinkedPayment(
         active: !done,
         installments_paid: paid,
         last_paid_on: day,
-        next_due_on: next,
+        ...schedule,
         amount: fromMinor(done ? due.scheduled : minor, scale),
       },
       where,
@@ -126,7 +126,7 @@ export async function applyLinkedPayment(
     }
     await tx.insert(dues, {
       account_id: link.account_id,
-      due_on: next,
+      due_on: schedule.next_due_on,
       amount_minor: minor,
       origin: "manual",
     });

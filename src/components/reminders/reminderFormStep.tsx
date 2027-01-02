@@ -99,6 +99,16 @@ export function ReminderFormStep({
       </div>
 
       <div className="grid gap-2">
+        <Label htmlFor="reminder-step-due">Next due</Label>
+        <Input
+          id="reminder-step-due"
+          type="date"
+          value={nextDueOn}
+          onChange={(e) => setNextDueOn(e.target.value)}
+        />
+      </div>
+
+      <div className="grid gap-2">
         <Label htmlFor="reminder-step-note">Note (optional)</Label>
         <Textarea
           id="reminder-step-note"
@@ -156,33 +166,23 @@ export function ReminderFormStep({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="grid gap-2">
-          <Label htmlFor="reminder-step-lastpaid">Last paid (optional)</Label>
-          <Input
-            id="reminder-step-lastpaid"
-            type="date"
-            value={lastPaidOn}
-            onChange={(e) => {
-              setLastPaidOn(e.target.value);
-              recalcFrom(e.target.value, frequency, intervalMonths);
-            }}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="reminder-step-due">Next due</Label>
-          <Input
-            id="reminder-step-due"
-            type="date"
-            value={nextDueOn}
-            onChange={(e) => setNextDueOn(e.target.value)}
-          />
-        </div>
+      <div className="grid gap-2">
+        <Label htmlFor="reminder-step-lastpaid">Last paid (optional)</Label>
+        <Input
+          id="reminder-step-lastpaid"
+          type="date"
+          value={lastPaidOn}
+          onChange={(e) => {
+            setLastPaidOn(e.target.value);
+            recalcFrom(e.target.value, frequency, intervalMonths);
+          }}
+        />
       </div>
       <button
         type="button"
         onClick={recalc}
-        className="text-primary justify-self-start text-xs hover:underline"
+        disabled={!lastPaidOn}
+        className="text-primary justify-self-start text-xs hover:underline disabled:opacity-50"
       >
         Recalculate next due from last paid
       </button>

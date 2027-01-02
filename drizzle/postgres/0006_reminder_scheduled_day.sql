@@ -1,0 +1,2 @@
+ALTER TABLE "recurring_payments" ADD COLUMN "scheduled_day" integer;--> statement-breakpoint
+ALTER TABLE "recurring_payments" ADD CONSTRAINT "recurring_payments_scheduled_day" CHECK ("recurring_payments"."scheduled_day" between 1 and 31);

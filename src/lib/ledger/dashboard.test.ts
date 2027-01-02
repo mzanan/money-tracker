@@ -1,3 +1,4 @@
+import { excludePaidReminders } from "@/lib/fixedExpenses";
 import { emergencyFund } from "./emergencyFund";
 import { describe, expect, it } from "vitest";
 
@@ -884,4 +885,19 @@ it("subtracts reserves before rounding foreign balances for display", () => {
   expect(result.total).toBeCloseTo(0.004, 8);
   expect(result.payments.left).toBe(-0.01);
   expect(result.payments.firstShortIndex).toBe(0);
+});
+
+it("keeps the next unpaid occurrence visible when the previous one was paid very late", () => {
+  const payment = { ...entry("expense", 425), recurringId: rent.id };
+  const bill = {
+    ...rent,
+    installments_paid: 1,
+    scheduled_day: 1,
+    last_paid_on: today,
+    next_due_on: "2026-12-01",
+  };
+  expect(
+    balance([entry("equity", 1000), payment], [bill]).payments.pending,
+  ).toMatchObject([{ id: rent.id }]);
+  expect(excludePaidReminders([bill], [payment])).toEqual([bill]);
 });

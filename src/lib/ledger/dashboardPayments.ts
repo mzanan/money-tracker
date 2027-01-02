@@ -7,7 +7,7 @@ import {
 
 import { roundForDisplay, roundToScale } from "@/lib/currency";
 import { monthBounds } from "@/lib/dates";
-import { matchesReminder } from "@/lib/fixedExpenses";
+import { matchesPendingReminder } from "@/lib/fixedExpenses";
 import { computeNextDue, hasPendingInstallments } from "@/lib/reminders";
 import type { RecurringPayment } from "@/types/db";
 import type { Movement, RatesByDate } from "@/types/ledger";
@@ -108,7 +108,7 @@ function unpaidFilter(history: Movement[], today: string) {
         used.has(row.id)
       )
         continue;
-      if (!matchesReminder(row, reminder)) continue;
+      if (!matchesPendingReminder(row, reminder)) continue;
       if (row.recurringId === reminder.id) {
         payment = row;
         break;

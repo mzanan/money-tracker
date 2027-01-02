@@ -29,6 +29,7 @@ import {
 } from "@/lib/data/reminders";
 import {
   computeNextDue,
+  scheduledDay,
   normalizeInterval,
   renamedReminderLabel,
 } from "@/lib/reminders";
@@ -149,6 +150,7 @@ export async function createTransaction(
                 repeat.intervalMonths,
               ),
               last_paid_on: occurredOn,
+              scheduled_day: scheduledDay(occurredOn, repeat.frequency),
               next_due_on: computeNextDue(
                 occurredOn,
                 repeat.frequency,

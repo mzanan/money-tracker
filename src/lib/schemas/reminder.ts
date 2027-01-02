@@ -9,6 +9,7 @@ const reminderFields = {
   frequency: z.enum(["WEEKLY", "MONTHLY", "YEARLY", "CUSTOM_MONTHS"]),
   intervalMonths: z.number().int().min(1).max(120).nullable().optional(),
   installmentsTotal: z.number().int().min(1).max(600).nullable().optional(),
+  fromLastPaid: z.boolean().optional(),
   lastPaidOn: z.iso.date().nullable().optional(),
   nextDueOn: z.iso.date("Invalid date (yyyy-MM-dd)"),
   source: z.string().trim().max(40).nullable().optional(),
@@ -47,7 +48,11 @@ export const createReminderSchema = z
 export type CreateReminderInput = z.infer<typeof createReminderSchema>;
 
 export const updateReminderSchema = z
-  .object({ ...reminderFields, id: z.string().uuid("Invalid id") })
+  .object({
+    ...reminderFields,
+    id: z.string().uuid("Invalid id"),
+    expectedUpdatedAt: z.string().min(1),
+  })
   .refine(customMonthsCheck, customMonthsError);
 
 export type UpdateReminderInput = z.infer<typeof updateReminderSchema>;
