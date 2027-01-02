@@ -294,7 +294,7 @@ async function replaceTransaction(
   }
   await scope.update(
     ledger_transactions,
-    transactionRow(draft),
+    debtEntryId ? { occurred_on: draft.occurredOn } : transactionRow(draft),
     eq(ledger_transactions.id, transactionId),
   );
   await writeEntries(scope, [

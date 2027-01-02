@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useDrawerStep } from "@/components/transactions/drawerStepContext";
+import { CorrectPayment } from "./correctPayment";
 import { StripedRows } from "@/components/ui/stripedRows";
 import { TextAction } from "@/components/ui/textAction";
 import { useHideAmounts } from "@/hooks/useHideAmounts";
@@ -77,6 +79,8 @@ export function DebtProgress({
 
 export function PaymentHistory({ debt }: { debt: DashboardDebt }) {
   const money = useMoney();
+  const step = useDrawerStep();
+  const { hideAmounts } = useHideAmounts();
   const [all, setAll] = useState(false);
   const { history, currency } = debt;
   const limit = 3;
@@ -89,14 +93,39 @@ export function PaymentHistory({ debt }: { debt: DashboardDebt }) {
       <h4 className="font-semibold">Payment history</h4>
       <StripedRows>
         {(all ? history : history.slice(0, limit)).map((payment) => (
-          <li key={payment.id} className="py-2">
+          <li key={payment.id} className="grid gap-1 py-2">
             <SummaryRow
               label={formatDateShort(payment.on)}
               value={money(payment.amount, { currency, precise: true })}
             />
+            {payment.correction && !debt.reminderId && !hideAmounts && step && (
+              <TextAction
+                className="text-primary justify-self-end"
+                aria-label={`Correct payment on ${formatDateShort(payment.on)}`}
+                onClick={() =>
+                  step.push({
+                    key: payment.id,
+                    content: (
+                      <CorrectPayment
+                        debt={debt}
+                        payment={payment}
+                        back={step.pop}
+                      />
+                    ),
+                  })
+                }
+              >
+                Correct amount
+              </TextAction>
+            )}
           </li>
         ))}
       </StripedRows>
+      {debt.reminderId && (
+        <p className="text-muted-foreground text-sm">
+          Payment amounts are locked while this debt is linked to a reminder.
+        </p>
+      )}
       {history.length > limit && (
         <TextAction
           className="text-primary"

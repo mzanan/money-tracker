@@ -1,3 +1,4 @@
+import { DrawerStepContext } from "@/components/transactions/drawerStepContext";
 import { matchingReminders } from "@/lib/ledger/dashboardDebts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -117,4 +118,32 @@ it("keeps a separate-payment decision specific to the debt and reminder", () => 
   ]);
   expect(rows.get("other")?.every((row) => !row.separate)).toBe(true);
   expect(rows.has("linked")).toBe(false);
+});
+
+it("allows corrections on settled or active debts only with an unlinked, identifiable payment", () => {
+  function showHistory(balance: number, reminderId?: string) {
+    const history = [
+      {
+        id: "first",
+        amount: 40,
+        on: today,
+        correction: { source: "manual", requestId: "payment" },
+      },
+      { id: "second", amount: 20, on: today },
+    ];
+    return renderToStaticMarkup(
+      createElement(
+        DrawerStepContext.Provider,
+        { value: { push: vi.fn(), pop: vi.fn(), registerBack: vi.fn() } },
+        createElement(PaymentHistory, {
+          debt: { ...loan, balance, history, reminderId },
+        }),
+      ),
+    );
+  }
+  for (const amount of [0, 940]) {
+    expect(showHistory(amount).match(/Correct amount/g)).toHaveLength(1);
+    expect(showHistory(amount, "linked")).not.toContain("Correct amount");
+    expect(showHistory(amount, "linked")).toContain("locked");
+  }
 });

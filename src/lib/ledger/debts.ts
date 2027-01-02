@@ -88,7 +88,13 @@ export function debtSummary(
   },
   dues: readonly DebtDue[],
   scaleOf: ScaleOf,
-  entries: readonly { id: string; on: string; minor: number }[],
+  entries: readonly {
+    id: string;
+    on: string;
+    minor: number;
+    source?: string | null;
+    paymentRef?: string | null;
+  }[],
 ) {
   const { id, creditor, currency, known } = row;
   const scale = scaleOf(currency);
@@ -106,10 +112,18 @@ export function debtSummary(
   const starting = known
     ? fromMinor(Number(BigInt(row.paid) - BigInt(row.net)), scale)
     : null;
-  const history = entries.map(({ id, on, minor }) => ({
+  const history = entries.map(({ id, on, minor, source, paymentRef }) => ({
     id,
     on,
     amount: fromMinor(minor, scale),
+    ...(source && paymentRef?.startsWith("payment:")
+      ? {
+          correction: {
+            source,
+            requestId: paymentRef.slice("payment:".length),
+          },
+        }
+      : {}),
   }));
   return { id, creditor, currency, balance, nextDue, starting, paid, history };
 }

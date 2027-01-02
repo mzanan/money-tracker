@@ -1,4 +1,6 @@
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { debtPaymentRef } from "./debtImports";
+import { and, desc, eq, gt, lt, ne, sql } from "drizzle-orm";
 
 import { applyLinkedPayment, confirmLink, debtLinks } from "./debtReminders";
 import type { DebtReminder } from "@/lib/schemas/debt";
@@ -75,18 +77,34 @@ export async function debtBalances(scope: UserScope) {
   const scaleOf = await getScaleOf();
   const rows = await debtRows(scope);
   const dates = Map.groupBy(await dueRows(scope), (item) => item.account_id);
+  const debit = alias(entry, "debit");
   const payments = await scope
     .select({
       accountId: entry.account_id,
       id: entry.id,
       on: entry.occurred_on,
       minor: entry.amount,
+      paymentRef: sql<string | null>`case when count(*) = 1 then min(${refs.external_id}) end`,
+      source: sql<string | null>`min(${account.key})`,
     })
     .from(debt)
     .innerJoin(
       entry,
       and(eq(entry.account_id, debt.account_id), gt(entry.amount, 0)),
     )
+    .leftJoin(
+      refs,
+      and(eq(refs.transaction_id, entry.transaction_id), debtPaymentRef),
+    )
+    .leftJoin(
+      debit,
+      and(eq(debit.transaction_id, entry.transaction_id), ne(debit.id, entry.id)),
+    )
+    .leftJoin(
+      account,
+      and(eq(account.id, debit.account_id), lt(debit.amount, 0), eq(account.kind, "asset")),
+    )
+    .groupBy(entry.id, entry.account_id, entry.occurred_on, entry.amount)
     .orderBy(desc(entry.occurred_on), desc(entry.id));
   const history = Map.groupBy(payments, (item) => item.accountId);
   const links = new Map(
@@ -254,7 +272,7 @@ export async function payDebt(scope: UserScope, input: DebtPayment) {
         (entry) =>
           entry.id === input.replacesEntryId && entry.account_id === debtId,
       );
-      if (!prior || prior.amount <= 0)
+      if (entries.length !== 2 || !prior || prior.amount <= 0)
         throw new ActionError("Payment changed, reload and retry");
       previous = prior.amount;
       previousAssetId = entries.find((line) => line.amount < 0)?.account_id;

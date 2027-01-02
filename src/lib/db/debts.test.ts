@@ -426,12 +426,37 @@ it("corrects principal in place, reopens the installment and keeps one revision 
   const original = payment(id, 100);
   const transactionId = await payDebt(scope, original);
   const entry = await paymentEntry(scope, transactionId);
-  const update = { ...original, replacesEntryId: entry.id, principal: 40 };
+  const paymentTime = async () => {
+    const [row] = await scope.selectFrom(
+      ledger_transactions,
+      eq(ledger_transactions.id, transactionId),
+    );
+    return row.occurred_at;
+  };
+  const originalTime = await paymentTime();
+  const [debt] = await debtBalances(scope);
+  const [history] = debt.history;
+  expect(history).toMatchObject({
+    id: entry.id,
+    amount: 100,
+    on: day,
+    correction: {
+      requestId: original.requestId,
+      source: original.source,
+    },
+  });
+  const update = {
+    ...original,
+    ...history.correction,
+    replacesEntryId: history.id,
+    principal: 40,
+  };
   expect(await payDebt(scope, update)).toBe(transactionId);
   expect(await payDebt(scope, update)).toBe(transactionId);
   expect(await debtBalances(scope)).toMatchObject([
     { balance: 960, nextDue: { ...due, amount: 60 } },
   ]);
+  expect(await paymentTime()).toBe(originalTime);
   const rows = await getLedgerRecordsBetween(scope, day, day);
   const movements = rows.map((r) => r.movement);
   expect(movements).toHaveLength(2);
