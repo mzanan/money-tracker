@@ -1,7 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ChangeEvent } from "react";
-import { amountCaret, readFieldEdit } from "@/lib/numberEdit";
+import {
+  amountCaret,
+  appendedSeparator,
+  readFieldEdit,
+} from "@/lib/numberEdit";
 import { useNumberFormat } from "./useNumberFormat";
 
 export function useNumberEdit(value: string, literal = false) {
@@ -55,7 +59,9 @@ export function useNumberEdit(value: string, literal = false) {
     const field = event.target;
     const text = field.value;
     const cursor = field.selectionStart ?? text.length;
-    const { data, inputType = "" } = event.nativeEvent as InputEvent;
+    const { data: inserted, inputType = "" } = event.nativeEvent as InputEvent;
+    const data =
+      inserted || appendedSeparator(inputType, display, text, cursor);
     const range = selection.current;
     selection.current = null;
     const bulk =

@@ -1,3 +1,16 @@
+export function appendedSeparator(
+  inputType: string,
+  display: string,
+  text: string,
+  cursor: number,
+) {
+  if (inputType !== "insertText" || cursor !== text.length || !display)
+    return null;
+  if (text === display + ".") return ".";
+  if (text === display + ",") return ",";
+  return null;
+}
+
 export function amountOffset(text: string, position: number, decimal: string) {
   let offset = 0;
   for (const char of text.slice(0, position)) {

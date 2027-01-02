@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { pastedAmount, typedAmount, resolveAmountEdit } from "./amountEntry";
 import { flowDraftOf } from "./flowDraft";
-import { amountCaret, amountOffset, readFieldEdit } from "./numberEdit";
+import {
+  amountCaret,
+  amountOffset,
+  appendedSeparator,
+  readFieldEdit,
+} from "./numberEdit";
 import { createNumberDisplay } from "./numberFormat";
 
 describe("reopening a saved amount", () => {
@@ -158,4 +163,37 @@ describe("editing next to group separators", () => {
       }
     },
   );
+});
+
+describe("keyboards that omit input data", () => {
+  it.each([".", ","])(
+    "accepts an appended %s while entering cents",
+    (separator) => {
+      const text = "4" + separator;
+      const data = appendedSeparator("insertText", "4", text, 2);
+      const edit = readFieldEdit({
+        value: "4",
+        display: "4",
+        decimal: ".",
+        text,
+        cursor: 2,
+        data,
+        selection: null,
+        inputType: "insertText",
+      });
+      const input = { ...edit!, bulk: !data };
+      expect(resolveAmountEdit(input, 2).value).toBe("4.");
+      expect(resolveAmountEdit(input, 0).value).toBeNull();
+    },
+  );
+
+  it.each([
+    ["insertFromPaste", "4", "4.", 2],
+    ["insertFromDrop", "4", "4,", 2],
+    ["insertText", "4", "4.123", 5],
+    ["insertText", "4", "5,", 2],
+    ["insertText", "4", "4.", 1],
+  ] as const)("leaves %s of %s to %s alone", (type, before, after, cursor) => {
+    expect(appendedSeparator(type, before, after, cursor)).toBeNull();
+  });
 });
