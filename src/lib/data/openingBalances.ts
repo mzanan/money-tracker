@@ -1,7 +1,7 @@
 import { and, eq, like } from "drizzle-orm";
 
 import { getScaleOf } from "@/lib/data/cryptoAssets";
-import { forUser } from "@/lib/db/scope";
+import { forUser, type UserScope } from "@/lib/db/scope";
 import {
   ledger_accounts,
   ledger_entries,
@@ -16,7 +16,12 @@ import {
 export async function getOpeningBalances(
   userId: string,
 ): Promise<OpeningBalances> {
-  const scope = forUser(userId);
+  return readOpeningBalances(forUser(userId));
+}
+
+export async function readOpeningBalances(
+  scope: UserScope,
+): Promise<OpeningBalances> {
   const [rows, scaleOf] = await Promise.all([
     scope
       .select({

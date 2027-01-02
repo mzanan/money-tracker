@@ -106,6 +106,13 @@ export function currencyOptions(
   return Array.from(new Set([...settingsCurrencies, ...declared]));
 }
 
+export function accountCurrencyOptions(
+  allowed: string[] | undefined,
+  available: ReadonlyArray<string>,
+) {
+  return acceptedCurrencies(allowed, currencyOptions(available, allowed ?? []));
+}
+
 export function preferredAccountCurrency(
   allowed: string[] | undefined,
   available: ReadonlyArray<string>,

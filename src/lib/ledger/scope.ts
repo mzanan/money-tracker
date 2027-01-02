@@ -35,6 +35,7 @@ export interface TotalsBreakdown {
   income: number;
   expense: number;
   net: number;
+  unratedExpenses?: string[];
 }
 
 export function isAllScope(scope: MovementScope): boolean {
@@ -89,6 +90,7 @@ export function periodTotals(
 ): TotalsBreakdown {
   let income = 0;
   let expense = 0;
+  const unratedExpenses = new Set<string>();
   for (const movement of movements) {
     for (const line of countedLines(movement, scope)) {
       const flow = flowValue(line, scope);
@@ -97,12 +99,24 @@ export function periodTotals(
         displayCurrency,
         ratesByDate,
       );
-      if (value === null) continue;
+      if (value === null) {
+        if (flow.kind === "expense" && flow.amount !== 0) {
+          const rates = ratesByDate[line.occurredOn];
+          if (!rates?.[line.currency]) unratedExpenses.add(line.currency);
+          if (!rates?.[displayCurrency]) unratedExpenses.add(displayCurrency);
+        }
+        continue;
+      }
       if (flow.kind === "income") income += value;
       else expense += value;
     }
   }
-  return { income, expense, net: income - expense };
+  return {
+    income,
+    expense,
+    net: income - expense,
+    ...(unratedExpenses.size ? { unratedExpenses: [...unratedExpenses] } : {}),
+  };
 }
 
 const UNRATED_MIN_AMOUNT = 1e-9;
