@@ -388,3 +388,9 @@ describe("Inline transfer fees", () => {
     ).toBeNull();
   });
 });
+
+it("shows the net credit and only counts fees on both sides as spending", () => {
+  const transfer = posted(date, 1.25, 0.75);
+  expect(moveBreakdown(transfer)?.received.amount).toBe(98);
+  expect(periodTotals([transfer], "all", "USD", {}).expense).toBe(2);
+});

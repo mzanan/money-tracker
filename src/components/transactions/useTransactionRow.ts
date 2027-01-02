@@ -49,7 +49,7 @@ import {
   transferLabel,
 } from "@/lib/transactionDisplay";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { transferChange } from "@/lib/moneyMove";
+import { moveBreakdown, transferChange } from "@/lib/moneyMove";
 import { canMatchMovement } from "@/lib/ledger/matching";
 import { useSelection } from "@/hooks/useSelection";
 
@@ -143,12 +143,15 @@ export function useTransactionRow(
     useSelection();
   const isSelected = selectedTxs.some((t) => t.id === tx.id);
 
-  const shown = movementAmount(
+  const move = isAllScope(scope) && isTransfer ? moveBreakdown(movement) : null;
+  const netTarget = move?.fees.length ? transferEnds(movement)?.to : undefined;
+  const raw = movementAmount(
     movement,
-    scope,
+    netTarget ?? scope,
     settings.base_currency,
     ratesByDate,
   );
+  const shown = netTarget ? { ...raw, kind: "transfer" as const } : raw;
   const inDisplay = amountInCurrency(
     shown,
     settings.base_currency,
