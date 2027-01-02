@@ -49,6 +49,7 @@ import {
   transferLabel,
 } from "@/lib/transactionDisplay";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
+import { canMatchMovement } from "@/lib/ledger/matching";
 import { useSelection } from "@/hooks/useSelection";
 
 import { useLinkedReminder } from "@/components/reminders/useLinkedReminder";
@@ -229,7 +230,8 @@ export function useTransactionRow(
   }
 
   function toggleSelected() {
-    if (!isOpening) toggleTxSelected(tx);
+    if (canMatchMovement(movement) && (selectedTxs.length < 2 || isSelected))
+      toggleTxSelected(tx);
   }
 
   function handleUndoTransfer() {
@@ -294,6 +296,7 @@ export function useTransactionRow(
     isSelected,
     avatarSeed,
     description,
+    canMatch: canMatchMovement(movement),
     startMatching: () => {
       setTxSelectMode(true);
       toggleTxSelected(tx);

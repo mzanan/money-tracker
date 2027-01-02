@@ -1,10 +1,11 @@
 "use client";
 
-import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { Loader2Icon } from "lucide-react";
 
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { transactionLabel } from "@/lib/transactions";
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { kindSign } from "@/lib/currency";
 
 import { Button } from "@/components/ui/button";
@@ -19,12 +20,12 @@ import {
 import { TappableRow } from "@/components/ui/tappableRow";
 
 import { MarkPairTransferDialog } from "./markPairTransferDialog";
-import { TransferBadge } from "./transferBadge";
 import { useMergeBar } from "./useMergeBar";
 
 export function MergeBar() {
-  const { money } = useNumberFormat();
   const accountLabels = useAccountLabels();
+  const { mask } = useHideAmounts();
+  const { money } = useNumberFormat();
   const {
     txSelectMode,
     selectedTxs,
@@ -47,14 +48,16 @@ export function MergeBar() {
 
   return (
     <>
-      <div className="bg-background/95 border-border fixed inset-x-0 bottom-0 z-40 border-t px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3">
-          <p className="text-muted-foreground text-sm">
-            {canResolve
-              ? "2 selected"
-              : `${selectedTxs.length} selected, pick 2`}
+      <div className="bg-background border-border fixed inset-x-0 bottom-0 z-40 border-t px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur">
+        <div className="mx-auto flex w-full max-w-xl flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-muted-foreground text-sm">
+            {second && !canResolve && !canMarkTransfer
+              ? "For a transfer, select transactions in different accounts."
+              : first
+                ? `${selectedTxs.length} of 2 selected`
+                : "Select two entries"}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -62,22 +65,26 @@ export function MergeBar() {
             >
               Cancel
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!canMarkTransfer || pending}
-              onClick={() => setMarkingTransfer(true)}
-            >
-              Mark as transfer
-            </Button>
-            <Button
-              size="sm"
-              disabled={!canResolve || pending}
-              onClick={() => setChoosing(true)}
-            >
-              {pending && <Loader2Icon className="animate-spin" />}
-              Resolve duplicate
-            </Button>
+            {canMarkTransfer && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pending}
+                onClick={() => setMarkingTransfer(true)}
+              >
+                Mark as transfer
+              </Button>
+            )}
+            {canResolve && (
+              <Button
+                size="sm"
+                disabled={pending}
+                onClick={() => setChoosing(true)}
+              >
+                {pending && <Loader2Icon className="animate-spin" />}
+                Resolve duplicate
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -86,9 +93,8 @@ export function MergeBar() {
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>Which one do you keep?</DrawerTitle>
-            <DrawerDescription className="sr-only">
-              Keep one transaction; the other is removed and its details are
-              preserved.
+            <DrawerDescription className="text-muted-foreground">
+              Choose which amount to keep. The other entry will be deleted.
             </DrawerDescription>
           </DrawerHeader>
           <DrawerBody className="gap-2 pb-8">
@@ -99,6 +105,7 @@ export function MergeBar() {
               ].map(([keepTx, removeTx]) => (
                 <TappableRow
                   key={keepTx.id}
+                  disabled={pending}
                   type="button"
                   bordered
                   justify="between"
@@ -109,16 +116,16 @@ export function MergeBar() {
                       <span className="block truncate text-sm font-medium">
                         {transactionLabel(keepTx, accountLabels)}
                       </span>
-                      {keepTx.isTransfer && <TransferBadge />}
                     </span>
                     <span className="text-muted-foreground block text-xs">
-                      {keepTx.occurredOn} · keeps this amount, the other one is
-                      deleted and its details are preserved
+                      {keepTx.occurredOn}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums">
-                    {kindSign(keepTx.kind)}
-                    {money(keepTx.amount, keepTx.currency)}
+                    {mask(
+                      kindSign(keepTx.kind) +
+                        money(keepTx.amount, keepTx.currency),
+                    )}
                   </span>
                 </TappableRow>
               ))}
@@ -129,7 +136,7 @@ export function MergeBar() {
                 setTxSelectMode(false);
               }}
             >
-              Keep both, it&apos;s a repeated expense
+              Keep both transactions
             </Button>
           </DrawerBody>
         </DrawerContent>
