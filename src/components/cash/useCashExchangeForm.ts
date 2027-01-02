@@ -6,12 +6,14 @@ import { toast } from "sonner";
 import { useManualSubmission } from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
+import { accountCurrencyOptions } from "@/lib/accountCurrencies";
 import { recordCashExchange } from "@/lib/actions/cash";
 import { parseAmountInput } from "@/lib/currency";
 import { todayInTz } from "@/lib/dates";
 
 export function useCashExchangeForm(onDone?: () => void) {
   const settings = useSettings();
+  const currencies = accountCurrencyOptions(undefined, settings.currencies);
   const timezone = useTimezone();
   const { run, pending } = useServerAction();
   const prepareSubmission = useManualSubmission();
@@ -19,9 +21,7 @@ export function useCashExchangeForm(onDone?: () => void) {
   const [outAmount, setOutAmount] = useState("");
   const [outCurrency, setOutCurrency] = useState(settings.currencies[0]);
   const [inAmount, setInAmount] = useState("");
-  const [inCurrency, setInCurrency] = useState(
-    settings.currencies[1] ?? settings.currencies[0],
-  );
+  const [inCurrency, setInCurrency] = useState(currencies[1]);
   const [date, setDate] = useState(() => todayInTz(timezone));
 
   function handleSubmit(event: FormEvent) {
@@ -55,7 +55,7 @@ export function useCashExchangeForm(onDone?: () => void) {
   }
 
   return {
-    currencies: settings.currencies,
+    currencies,
     outAmount,
     setOutAmount,
     outCurrency,

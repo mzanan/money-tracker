@@ -80,6 +80,15 @@ describe("Moving money on Home", () => {
       "deposit",
     ]);
   });
+  it("keeps payment currencies available with a single display preference", () => {
+    for (const allowed of [undefined, []]) {
+      const options = accountCurrencyOptions(allowed, ["USD"]);
+      expect(options[0]).toBe("USD");
+      expect(options).toContain("VND");
+      expect(new Set(options).size).toBe(options.length);
+    }
+    expect(accountCurrencyOptions(["EUR"], ["USD"])).toEqual(["EUR"]);
+  });
   it("retains actual currency codes on both sides or invalidates the amounts", () => {
     const multi = ["USD", "VND"];
     const vnd = accountCurrencyOptions(["VND"], ["USD"]);

@@ -152,6 +152,9 @@ export function AccountCards({
           source={opening}
           label={labelOf(opening)}
           declared={accountCurrencies[opening] ?? []}
+          preferredCurrency={
+            cards.find((card) => card.source === opening)?.currency
+          }
           openings={openings[opening]}
           onOpenChange={(open) => {
             if (!open) setOpening(null);

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
-import { acceptedCurrencies, currencyOptions } from "@/lib/accountCurrencies";
+import { accountCurrencyOptions } from "@/lib/accountCurrencies";
 import { setOpeningBalance } from "@/lib/actions/openingBalance";
 import { parseAmountInput } from "@/lib/currency";
 import { openingFields, type OpeningBalance } from "@/lib/openingBalance";
@@ -13,22 +13,24 @@ import { openingFields, type OpeningBalance } from "@/lib/openingBalance";
 export function useOpeningBalanceForm({
   source,
   declared,
+  preferredCurrency,
   openings,
   onDone,
 }: {
   source: string;
   declared: string[];
+  preferredCurrency?: string;
   openings: Record<string, OpeningBalance> | undefined;
   onDone: () => void;
 }) {
   const settings = useSettings();
   const { run, pending } = useServerAction();
-  const currencies = acceptedCurrencies(
-    declared,
-    currencyOptions(settings.currencies, declared),
-  );
+  const currencies = accountCurrencyOptions(declared, settings.currencies);
   const [currency, setCurrency] = useState(
-    currencies.find((code) => openings?.[code]) ?? currencies[0] ?? "",
+    currencies.find((code) => openings?.[code]) ??
+      currencies.find((code) => code === preferredCurrency) ??
+      currencies[0] ??
+      "",
   );
   const [amount, setAmount] = useState(
     () => openingFields(openings, currency).amount,

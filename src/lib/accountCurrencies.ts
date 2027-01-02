@@ -1,4 +1,7 @@
-import { isSupportedCurrency } from "@/lib/constants/currencies";
+import {
+  CURRENCY_CODES,
+  isSupportedCurrency,
+} from "@/lib/constants/currencies";
 import { kindOfSource } from "@/lib/constants/sources";
 
 export type AccountCurrencies = Record<string, string[]>;
@@ -110,7 +113,8 @@ export function accountCurrencyOptions(
   allowed: string[] | undefined,
   available: ReadonlyArray<string>,
 ) {
-  return acceptedCurrencies(allowed, currencyOptions(available, allowed ?? []));
+  if (!allowed?.length) return currencyOptions(available, CURRENCY_CODES);
+  return acceptedCurrencies(allowed, currencyOptions(available, allowed));
 }
 
 export function preferredAccountCurrency(
