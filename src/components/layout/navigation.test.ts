@@ -23,7 +23,7 @@ for (const Nav of [Sidebar, BottomNav]) {
     const html = renderToStaticMarkup(
       Nav === BottomNav
         ? createElement(BottomNav, { onAction: vi.fn() })
-        : createElement(Sidebar, { bell: { rows: [], today: "2026-12-28" } }),
+        : createElement(Sidebar),
     );
     expect(html).not.toContain('href="/home"');
     return [...html.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map(

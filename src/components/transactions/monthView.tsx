@@ -52,7 +52,7 @@ export function MonthView({
     return (
       <Surface
         padding="none"
-        className="text-muted-foreground py-16 text-center text-sm"
+        className="text-muted-foreground py-16 text-center text-sm lg:grid lg:place-items-center"
       >
         {emptyLabel}
       </Surface>

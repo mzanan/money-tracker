@@ -19,8 +19,8 @@ export function DashboardSkeleton() {
       <AccountCardsSkeleton />
       <div className={cn(HOME_COLUMNS, "mt-3 lg:mt-8")}>
         <div className={cn(HOME_SIDE, "grid min-w-0 gap-5")}>
-          <BalanceHeroSkeleton />
           <QuickActionsSkeleton className="max-lg:hidden" />
+          <BalanceHeroSkeleton />
         </div>
         <div className={HOME_LIST_COLUMN}>
           <div className={HOME_LIST_HEADER}>

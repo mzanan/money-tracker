@@ -4,21 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOutIcon } from "lucide-react";
 
-import { ASSISTANT_ENABLED } from "@/lib/featureFlags";
 import { isActivePath } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-import { AssistantWidget } from "@/components/assistant/assistantWidget";
 import { Button } from "@/components/ui/button";
 
-import { BaseCurrencyPicker } from "./baseCurrencyPicker";
 import { Brand } from "./brand";
-import { ReminderBell, type BellProps } from "./reminderBell";
 import { NAV_ITEMS } from "./navItems";
-import { ThemeToggle } from "./themeToggle";
 import { useSignOut } from "./useSignOut";
 
-export function Sidebar({ bell }: { bell: BellProps }) {
+export function Sidebar() {
   const pathname = usePathname();
   const handleSignOut = useSignOut();
 
@@ -50,24 +45,16 @@ export function Sidebar({ bell }: { bell: BellProps }) {
         })}
       </nav>
 
-      <div className="mt-auto grid gap-4 px-1">
-        <BaseCurrencyPicker labeled />
-        <div className="border-sidebar-border flex items-center justify-between gap-1 border-t pt-4">
-          <div className="flex items-center gap-0.5">
-            {ASSISTANT_ENABLED && <AssistantWidget />}
-            <ReminderBell {...bell} />
-            <ThemeToggle />
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSignOut}
-            className="text-muted-foreground"
-          >
-            <LogOutIcon />
-            Sign out
-          </Button>
-        </div>
+      <div className="border-sidebar-border mt-auto border-t pt-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleSignOut}
+          className="text-muted-foreground"
+        >
+          <LogOutIcon />
+          Sign out
+        </Button>
       </div>
     </aside>
   );

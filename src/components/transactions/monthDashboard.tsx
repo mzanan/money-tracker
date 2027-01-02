@@ -122,9 +122,15 @@ export function MonthDashboard({
         <aside
           className={cn(
             HOME_SIDE,
-            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-10 lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto",
+            "grid min-w-0 scrollbar-none gap-5 *:min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+1rem)] lg:max-h-[calc(100svh-var(--spacing-header)-2rem)] lg:overflow-y-auto",
           )}
         >
+          <QuickActions
+            canAdd={addSources.length > 0}
+            onAdd={openAdd}
+            importSources={importSources}
+            className="max-lg:hidden"
+          />
           <BalanceHero
             yearMonth={visibleYearMonth}
             movements={c.sourceFilteredMonth}
@@ -141,12 +147,6 @@ export function MonthDashboard({
             view={view}
             onViewChange={setView}
             daySpend={daySpend}
-          />
-          <QuickActions
-            canAdd={addSources.length > 0}
-            onAdd={openAdd}
-            importSources={importSources}
-            className="max-lg:hidden"
           />
           <TransitBanner
             movements={inTransit}
@@ -171,7 +171,9 @@ export function MonthDashboard({
               />
             </div>
           </div>
-          <div className={HOME_LIST_BODY}>
+          <div
+            className={cn(HOME_LIST_BODY, "lg:grid lg:self-stretch lg:pb-1")}
+          >
             <MonthView
               reorderable
               movements={feedMovements}

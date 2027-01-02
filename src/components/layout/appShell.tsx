@@ -67,10 +67,10 @@ export async function AppShell({
               <DayTotalsInAccountProvider initial={dayTotalsInAccount}>
                 <ConfirmProvider>
                   <AnalyticsIdentify userId={user.id} />
-                  <Sidebar bell={bell} />
+                  <Sidebar />
                   <div className="lg:pl-sidebar bg-app-glow flex w-full flex-1 flex-col">
                     <Header bell={bell} />
-                    <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
+                    <main className="motion-safe:animate-enter mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-[calc(var(--spacing-bottom-nav)+2.25rem)] lg:max-w-6xl lg:px-10 lg:pt-4 lg:pb-12">
                       {children}
                     </main>
                   </div>

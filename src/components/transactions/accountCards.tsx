@@ -84,7 +84,7 @@ export function AccountCards({
             ref={contentRef}
             role="tablist"
             aria-label="Accounts"
-            className="flex w-max min-w-full gap-3 max-lg:after:w-[max(0px,calc(100cqw_-_var(--spacing-account-card)_-_2.75rem))] max-lg:after:shrink-0 max-lg:after:content-['']"
+            className="flex w-max min-w-full gap-3 max-lg:after:w-[max(0px,calc(100cqw_-_var(--spacing-account-card)_-_2.75rem))] max-lg:after:shrink-0 max-lg:after:content-[''] lg:[&>*]:grow"
           >
             {cards.map((card) => (
               <AccountCard
