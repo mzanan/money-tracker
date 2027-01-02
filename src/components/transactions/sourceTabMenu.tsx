@@ -16,6 +16,7 @@ import { useSourceTabMenu } from "./useSourceTabMenu";
 export function SourceTabMenu({
   source,
   label,
+  onOpening,
   cashActions,
   reimport = false,
 }: {
@@ -23,8 +24,10 @@ export function SourceTabMenu({
   label: string;
   cashActions?: { onWithdraw?: () => void; onExchange: () => void };
   reimport?: boolean;
+  onOpening?: () => void;
 }) {
   const {
+    runAfterMenuClose,
     isDefault,
     makeDefault,
     clearDefault,
@@ -59,6 +62,11 @@ export function SourceTabMenu({
         {openExchange && (
           <DropdownMenuItem onSelect={openExchange}>
             Exchange cash
+          </DropdownMenuItem>
+        )}
+        {onOpening && (
+          <DropdownMenuItem onSelect={() => runAfterMenuClose(onOpening)}>
+            Set balance
           </DropdownMenuItem>
         )}
         {kindOfSource(source) !== "api" &&

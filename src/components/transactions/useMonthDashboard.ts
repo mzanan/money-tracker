@@ -87,6 +87,7 @@ export function useMonthDashboard({
     places,
   });
 
+  const [balanceHint, setBalanceHint] = useState<string | null>(null);
   const [view, setView] = useState<HeroView>("monthly");
   const daySpend = useDaySpend({
     yearMonth: visibleYearMonth,
@@ -195,6 +196,19 @@ export function useMonthDashboard({
     : `${resolveSourceLabel(c.selectedSource, accountLabels)} movements`;
 
   return {
+    ledger,
+    balanceHint,
+    setBalanceHint,
+    afterEntry: (source?: string) => {
+      if (
+        source &&
+        !ledger.openings[source] &&
+        !ledger.csvSources.includes(source) &&
+        !ledger.balances.some((b) => b.kind === "asset" && b.hasFlow)
+      )
+        setBalanceHint(source);
+      c.closePanel();
+    },
     defaultPaymentSource: settings.default_source ?? "all",
     baseCurrency: settings.base_currency,
     visibleYearMonth,

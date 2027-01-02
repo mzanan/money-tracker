@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { OpeningBalanceDialog } from "@/components/settings/openingBalanceDialog";
+import { canTakeOpening } from "@/lib/openingBalance";
 import { CashActionDrawer } from "@/components/cash/cashActionDrawer";
 import { cn } from "@/lib/utils";
 
@@ -10,12 +13,16 @@ import { TabStripArrow } from "./tabStripArrow";
 import { useAccountCards } from "./useAccountCards";
 
 export function AccountCards({
+  balanceHint,
+  dismissHint,
   sources,
   csvSources,
   withdrawalSources,
   selected,
   onChange,
 }: {
+  balanceHint: string | null;
+  dismissHint: () => void;
   sources: string[];
   csvSources: string[];
   withdrawalSources: string[];
@@ -25,6 +32,11 @@ export function AccountCards({
 }) {
   const {
     cards,
+    opening,
+    setOpening,
+    labelOf,
+    accountCurrencies,
+    openings,
     scrollerRef,
     contentRef,
     scroll,
@@ -40,6 +52,29 @@ export function AccountCards({
 
   return (
     <div>
+      {balanceHint &&
+        !openings[balanceHint] &&
+        cards.some((card) => card.source === balanceHint) && (
+          <div className="bg-primary/10 rounded-card mb-2 p-3 text-sm wrap-anywhere">
+            <p>
+              How much was in {labelOf(balanceHint)} before this expense? Your
+              opening balance doesn’t count as income.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setOpening(balanceHint);
+                  dismissHint();
+                }}
+              >
+                Set balance
+              </Button>
+              <Button variant="ghost" onClick={dismissHint}>
+                Not now
+              </Button>
+            </div>
+          </div>
+        )}
       <div className="@container relative -mx-4 sm:-mx-1.5">
         <div
           ref={scrollerRef}
@@ -59,6 +94,11 @@ export function AccountCards({
                 menu={
                   card.source === "all" ? null : (
                     <SourceTabMenu
+                      onOpening={
+                        canTakeOpening(card.source)
+                          ? () => setOpening(card.source)
+                          : undefined
+                      }
                       source={card.source}
                       label={card.label}
                       cashActions={
@@ -105,6 +145,19 @@ export function AccountCards({
         )}
         <AddAccountCard onAdded={onChange} />
       </div>
+      {opening && (
+        <OpeningBalanceDialog
+          open
+          key={opening}
+          source={opening}
+          label={labelOf(opening)}
+          declared={accountCurrencies[opening] ?? []}
+          openings={openings[opening]}
+          onOpenChange={(open) => {
+            if (!open) setOpening(null);
+          }}
+        />
+      )}
       <CashActionDrawer
         open={cash.open}
         action={cash.shownAction}

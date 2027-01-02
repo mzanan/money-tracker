@@ -77,6 +77,10 @@ export function MonthDashboard({
     shownPanel,
     inTransit,
     panelTitle,
+    ledger,
+    balanceHint,
+    setBalanceHint,
+    afterEntry,
     defaultPaymentSource,
     addSources,
     addType,
@@ -106,6 +110,8 @@ export function MonthDashboard({
         onOpen={() => c.openPanel("calendar")}
       />
       <AccountCards
+        balanceHint={balanceHint}
+        dismissHint={() => setBalanceHint(null)}
         sources={sources}
         csvSources={csvSources}
         withdrawalSources={withdrawalSources}
@@ -242,12 +248,13 @@ export function MonthDashboard({
             <TransitPanel movements={inTransit} />
           ) : shownPanel === "add" ? (
             <AddEntryPanel
+              ledger={ledger}
               key={addType}
               initialEntryType={addType}
               addSources={addSources}
               selectedSource={defaultPaymentSource}
               recentTags={recentTags ?? []}
-              onAdded={c.closePanel}
+              onAdded={afterEntry}
             />
           ) : (
             <BudgetPanel />

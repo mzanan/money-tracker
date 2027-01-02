@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useCashActionDrawer } from "@/components/cash/useCashActionDrawer";
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
@@ -35,6 +35,7 @@ export function useAccountCards({
   onChange: (source: string) => void;
   withdrawalSources: string[];
 }) {
+  const [opening, setOpening] = useState<string | null>(null);
   const { ledger } = useMonthly();
   const settings = useSettings();
   const ratesByDate = useRatesByDate();
@@ -113,6 +114,11 @@ export function useAccountCards({
 
   return {
     cards,
+    opening,
+    setOpening,
+    labelOf,
+    accountCurrencies,
+    openings: ledger.openings,
     scrollerRef,
     contentRef,
     scroll,

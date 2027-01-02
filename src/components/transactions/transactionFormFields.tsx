@@ -1,12 +1,12 @@
 "use client";
 
 import { AccountSelect } from "./accountSelect";
-import { AmountInput } from "@/components/ui/amountInput";
+import { HeroAmountField } from "./heroAmountField";
 import {
   AmountCurrencyField,
   AmountField,
 } from "@/components/ui/amountCurrencyField";
-import { CurrencySelect } from "@/components/ui/currencySelect";
+import { EntryAccountPicker } from "./entryAccountPicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SwitchRow } from "@/components/ui/switchRow";
@@ -79,30 +79,18 @@ export function TransactionFormFields({
   } = form;
 
   return (
-    <div className="grid gap-4">
-      <div className="flex items-center gap-2">
-        <KindToggle kind={kind} onChange={setKind} disabled={locked} />
-        <div className="grid flex-1 gap-1.5">
-          <Label htmlFor="tx-form-amount">Amount</Label>
-          <div className="flex items-center gap-1.5">
-            <AmountInput
-              data-entry-amount=""
-              id="tx-form-amount"
-              value={amount}
-              onChange={setAmount}
-              currency={currency}
-              disabled={locked}
-            />
-            <CurrencySelect
-              value={currency}
-              onValueChange={setCurrency}
-              currencies={currencies}
-              className="w-24"
-              disabled={locked}
-            />
-          </div>
-        </div>
-      </div>
+    <div className="grid min-w-0 gap-4 *:min-w-0">
+      <KindToggle kind={kind} onChange={setKind} disabled={locked} />
+      <HeroAmountField
+        label={kind === "income" ? "Amount received" : "Amount spent"}
+        id="tx-form-amount"
+        value={amount}
+        onChange={setAmount}
+        currency={currency}
+        currencies={currencies}
+        onCurrencyChange={setCurrency}
+        disabled={locked}
+      />
       {locked && (
         <p className="text-muted-foreground -mt-2 text-xs">
           Amount, currency and kind aren&apos;t editable here (synced, transfer
@@ -111,15 +99,12 @@ export function TransactionFormFields({
       )}
 
       {(!txId || accountEditable) && (
-        <div className="grid gap-1.5">
-          <Label htmlFor="tx-form-source">Account</Label>
-          <AccountSelect
-            id="tx-form-source"
-            sources={sourceOptions}
-            value={source}
-            onValueChange={setSource}
-          />
-        </div>
+        <EntryAccountPicker
+          label={kind === "income" ? "Received in" : "Paid from"}
+          sources={sourceOptions}
+          value={source}
+          onValueChange={setSource}
+        />
       )}
 
       <div className="grid gap-1.5">

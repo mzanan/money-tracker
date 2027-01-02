@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useAccountCurrencies } from "@/hooks/useAccountCurrencies";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import { preferredAccountCurrency } from "@/lib/accountCurrencies";
+import { accountCurrencyOptions } from "@/lib/accountCurrencies";
 import { creditTransfer } from "@/lib/actions/transferCredit";
 import { parseAmountInput } from "@/lib/currency";
 import type { PendingTransfer } from "@/lib/ledger/movements";
@@ -25,12 +25,13 @@ export function useCreditTransfer({
   const settings = useSettings();
   const accountCurrencies = useAccountCurrencies();
   const { run, pending } = useServerAction();
-  const defaultCurrency =
-    preferredAccountCurrency(
-      accountCurrencies[transfer.to],
-      settings.currencies,
-      transfer.currency,
-    ) ?? transfer.currency;
+  const currencies = accountCurrencyOptions(
+    accountCurrencies[transfer.to],
+    creditCurrencies(transfer.currency, settings.currencies),
+  );
+  const defaultCurrency = currencies.includes(transfer.currency)
+    ? transfer.currency
+    : currencies[0];
   const today = useToday();
   const [creditedOn, setCreditedOn] = useState(
     clampCreditDate(today, transfer.sentOn),
@@ -54,7 +55,8 @@ export function useCreditTransfer({
   function setReceivedCurrency(next: string) {
     setReceivedCurrencyState(next);
     setReceivedTouched(false);
-    setReceivedAmountState(creditReceivedDefault(transfer, next, feeAmount));
+    setFeeState("");
+    setReceivedAmountState(creditReceivedDefault(transfer, next, 0));
   }
 
   function setFee(next: string) {
@@ -69,8 +71,6 @@ export function useCreditTransfer({
       );
     }
   }
-
-  const currencies = creditCurrencies(transfer.currency, settings.currencies);
 
   function submit() {
     if (amount === null || amount <= 0) return;

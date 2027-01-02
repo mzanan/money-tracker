@@ -68,6 +68,7 @@ function PageNavigation() {
         {data ? (
           <AccountMetadataProvider value={data.accountMetadata}>
             <AddEntryPanel
+              ledger={data}
               initialEntryType="expense"
               selectedSource={settings.default_source ?? "all"}
               recentTags={data.recentTags ?? []}

@@ -31,11 +31,14 @@ export function useSourceTabMenu(
 
   function archive() {
     runAfterMenuClose(() =>
-      run(() => setSourceArchived(source, true), { success: "Account archived" }),
+      run(() => setSourceArchived(source, true), {
+        success: "Account archived",
+      }),
     );
   }
 
   return {
+    runAfterMenuClose,
     isDefault,
     makeDefault: () => setDefault(source),
     clearDefault: () => setDefault("all"),

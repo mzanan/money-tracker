@@ -328,8 +328,9 @@
   background-origin: content-box;
 }
 @utility bg-entry-amount {
-  color: oklch(0.99 0 0);
-  background-image: linear-gradient(115deg, oklch(0.36 0.14 285), oklch(0.53 0.21 285));
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
 }
 
 @utility account-card-brand {
