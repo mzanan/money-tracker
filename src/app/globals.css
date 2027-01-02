@@ -7,6 +7,7 @@
 @theme {
   --container-hero-nav: 19.5rem;
   --spacing-header: 3.5rem;
+  --text-welcome: clamp(2rem, min(10vw, 6svh), 3.5rem);
   --spacing-bottom-nav: 4.75rem;
   --spacing-sidebar: 15rem;
   --spacing-account-card: min(82vw, 21rem);
@@ -477,13 +478,21 @@ body[data-scroll-locked] {
   padding-right: 0 !important;
 }
 @keyframes welcome-currency-in {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes welcome-currency-out {
-  from { transform: translateY(0); }
-  to { transform: translateY(-100%); }
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -498,7 +507,11 @@ body[data-scroll-locked] {
 
 .money-scene {
   height: clamp(7rem, 26svh, 18rem);
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%);
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--primary) 26%, transparent),
+    transparent 70%
+  );
 }
 .money-scene > svg {
   height: 100%;

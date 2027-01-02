@@ -26,7 +26,9 @@ const twMerge = extendTailwindMerge<"account-card-tone" | "surface">({
       ease: ["soft"],
     },
     classGroups: {
-      "font-size": [{ text: ["micro", "caption", "meta", "eyebrow"] }],
+      "font-size": [
+        { text: ["micro", "caption", "meta", "eyebrow", "welcome"] },
+      ],
       bottom: [{ bottom: ["fab", "consent"] }],
       "ring-color": [{ ring: ["income", "expense"] }],
       surface: [{ surface: ["card"] }],
