@@ -3,6 +3,7 @@ import { SettingsSectionSkeleton } from "@/components/settings/settingsSectionSk
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SETTINGS_PAGE,
+  SETTINGS_SIDEBAR,
   SETTINGS_SECTIONS,
 } from "@/lib/constants/settingsLayout";
 
@@ -18,7 +19,7 @@ export default function Loading() {
   return (
     <div className={SETTINGS_PAGE}>
       <Skeleton className="h-8 w-36 lg:col-span-2 lg:h-9" />
-      <div className="lg:sticky lg:top-8 lg:self-start">
+      <div className={SETTINGS_SIDEBAR}>
         <SettingsNavSkeleton />
       </div>
       <div className={SETTINGS_SECTIONS}>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings } from "@/hooks/useSettings";
+import { currencyOptions } from "@/lib/accountCurrencies";
 import { updateSettings } from "@/lib/actions/settings";
 
 export function useSettingsForm() {
@@ -15,6 +16,13 @@ export function useSettingsForm() {
   const [selected, setSelected] = useState<string[]>(settings.currencies);
   const [base, setBase] = useState(settings.base_currency);
   const [tz, setTz] = useState(settings.timezone ?? "");
+
+  const [savedBase, setSavedBase] = useState(settings.base_currency);
+  if (savedBase !== settings.base_currency) {
+    setSavedBase(settings.base_currency);
+    setSelected(currencyOptions(selected, [settings.base_currency]));
+    setBase(settings.base_currency);
+  }
 
   function toggleCurrency(code: string) {
     const isRemoving = selected.includes(code);

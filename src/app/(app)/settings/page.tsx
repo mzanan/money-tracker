@@ -17,6 +17,7 @@ import { Heading } from "@/components/ui/heading";
 import { ON_HOLD_HINT } from "@/lib/accountPurpose";
 import {
   SETTINGS_PAGE,
+  SETTINGS_SIDEBAR,
   SETTINGS_SECTIONS,
 } from "@/lib/constants/settingsLayout";
 import { getRecentSheetImports } from "@/lib/data/sheetImports";
@@ -43,7 +44,7 @@ export default async function SettingsPage({
       <Heading as="h1" size="page" className="lg:col-span-2">
         Settings
       </Heading>
-      <aside className="lg:sticky lg:top-8 lg:self-start">
+      <aside className={SETTINGS_SIDEBAR}>
         <SettingsNav />
       </aside>
       <div className={SETTINGS_SECTIONS}>
