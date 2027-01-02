@@ -1,5 +1,6 @@
 "use client";
 
+import { kindOfSource } from "@/lib/constants/sources";
 import { EllipsisIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -50,15 +51,6 @@ export function SourceTabMenu({
         }
       />
       <DropdownMenuContent align="end">
-        {isDefault ? (
-          <DropdownMenuItem onSelect={clearDefault}>
-            Remove as default
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onSelect={makeDefault}>
-            Set as default
-          </DropdownMenuItem>
-        )}
         {openWithdraw && (
           <DropdownMenuItem onSelect={openWithdraw}>
             Withdraw cash
@@ -69,11 +61,23 @@ export function SourceTabMenu({
             Exchange cash
           </DropdownMenuItem>
         )}
+        {kindOfSource(source) !== "api" &&
+          (isDefault ? (
+            <DropdownMenuItem onSelect={clearDefault}>
+              Remove as default account
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onSelect={makeDefault}>
+              Set as default account
+            </DropdownMenuItem>
+          ))}
         {reimport && (
           <DropdownMenuItem onSelect={openReimport}>Re-import</DropdownMenuItem>
         )}
         {source !== "all" && (
-          <DropdownMenuItem onSelect={archive}>Archive tab</DropdownMenuItem>
+          <DropdownMenuItem onSelect={archive}>
+            Archive account
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

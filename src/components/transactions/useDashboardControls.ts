@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useRatesByDate } from "@/hooks/useRatesByDate";
-import { useHeldSources } from "@/hooks/useHeldAccounts";
 import { useSettings, useToday } from "@/hooks/useSettings";
-import { homeHiddenSources } from "@/lib/constants/sources";
-import { applyListFilters, filterByAmount, initialSource } from "@/lib/filters";
+import { applyListFilters, filterByAmount } from "@/lib/filters";
 
 import { movedOutMovements } from "@/lib/ledger/carriedOver";
 import { monthMovements, scopedMovements } from "@/lib/ledger/scope";
@@ -39,27 +37,18 @@ export function useDashboardControls({
   lifetimeMovements,
   reminders,
   places,
-  sources,
 }: {
   yearMonth: string;
   lifetimeMovements: Movement[];
   reminders: RecurringPayment[];
   places: Location[];
-  sources: string[];
 }) {
   const settings = useSettings();
-  const heldSources = useHeldSources();
   const ratesByDate = useRatesByDate();
   const today = useToday();
 
   const [panel, setPanel] = useState<PanelMode>("none");
-  const [selectedSource, setSelectedSource] = useState(() =>
-    initialSource(
-      settings.default_source,
-      sources,
-      homeHiddenSources(settings.archived_sources ?? [], heldSources),
-    ),
-  );
+  const [selectedSource, setSelectedSource] = useState("all");
   const [selectedKind, setSelectedKind] = useState<KindFilter>("all");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
@@ -80,8 +69,7 @@ export function useDashboardControls({
     setPanel(mode);
   }
 
-  const openCalendar = useCallback(() => setPanel("calendar"), []);
-  usePanelFromUrl(openCalendar);
+  usePanelFromUrl("calendar", () => setPanel("calendar"));
 
   function closePanel() {
     setPanel("none");

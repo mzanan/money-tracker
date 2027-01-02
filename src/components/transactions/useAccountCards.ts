@@ -97,7 +97,7 @@ export function useAccountCards({
         : formatSignedOrNull(balance.totalInBase, base);
     return {
       source: balance.source,
-      label: isAll ? "All accounts" : labelOf(balance.source),
+      label: isAll ? "Total balance" : labelOf(balance.source),
       tone: isAll ? ALL_ACCOUNTS_CARD_TONE : accountCardTone(index - 1),
       featured: isAll,
       amountsToggle: isAll,

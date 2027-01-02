@@ -23,13 +23,15 @@ export function useSourceTabMenu(
 
   function setDefault(next: string) {
     runAfterMenuClose(() =>
-      run(() => setDefaultSource(next), { success: "Default tab updated" }),
+      run(() => setDefaultSource(next), {
+        success: "Default account updated",
+      }),
     );
   }
 
   function archive() {
     runAfterMenuClose(() =>
-      run(() => setSourceArchived(source, true), { success: "Tab archived" }),
+      run(() => setSourceArchived(source, true), { success: "Account archived" }),
     );
   }
 

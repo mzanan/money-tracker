@@ -134,7 +134,8 @@ export function useTransactionRow(
     ? `Move back to ${formatMonthShort(realMonth)}`
     : "Move to next month";
 
-  const { txSelectMode, selectedTxs, toggleTxSelected } = useSelection();
+  const { txSelectMode, selectedTxs, setTxSelectMode, toggleTxSelected } =
+    useSelection();
   const isSelected = selectedTxs.some((t) => t.id === tx.id);
 
   const shown = movementAmount(
@@ -293,6 +294,10 @@ export function useTransactionRow(
     isSelected,
     avatarSeed,
     description,
+    startMatching: () => {
+      setTxSelectMode(true);
+      toggleTxSelected(tx);
+    },
     canDuplicate,
     canSetReminder,
     canEditReminder,

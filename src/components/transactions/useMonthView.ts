@@ -13,7 +13,6 @@ import {
   MONTH_INITIAL_DAYS,
   MONTH_STEP_DAYS,
 } from "@/lib/constants/pagination";
-import { useSelection } from "@/hooks/useSelection";
 
 import type { MovementScope } from "@/lib/ledger/scope";
 import type { Movement } from "@/types/ledger";
@@ -32,7 +31,6 @@ export function useMonthView(
     () => ({ scope, currency: dayCurrency, ratesByDate }),
     [scope, dayCurrency, ratesByDate],
   );
-  const { txSelectMode, setTxSelectMode } = useSelection();
   const [visibleDays, setVisibleDays] = useState(MONTH_INITIAL_DAYS);
   const [openState, setOpenState] = useState<{
     key: string | undefined;
@@ -103,9 +101,6 @@ export function useMonthView(
     hasMore,
     sentinelRef,
     effectiveOpen,
-    firstDate,
     toggleDay,
-    txSelectMode,
-    setTxSelectMode,
   };
 }

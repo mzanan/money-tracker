@@ -21,7 +21,9 @@ for (const Nav of [Sidebar, BottomNav]) {
   function active(path: string) {
     location.path = path;
     const html = renderToStaticMarkup(
-      createElement(Nav, { bell: { rows: [], today: "2026-12-28" } }),
+      Nav === BottomNav
+        ? createElement(BottomNav, { onAction: vi.fn() })
+        : createElement(Sidebar, { bell: { rows: [], today: "2026-12-28" } }),
     );
     expect(html).not.toContain('href="/home"');
     return [...html.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map(
@@ -50,3 +52,14 @@ for (const Nav of [Sidebar, BottomNav]) {
     expect(active(path)).toEqual([]);
   });
 }
+
+it("keeps one primary entry action and Scan between Dashboard and Settings", () => {
+  location.path = "/";
+  const html = renderToStaticMarkup(
+    createElement(BottomNav, { onAction: vi.fn() }),
+  );
+  expect(html).toMatch(
+    /Dashboard.*aria-label="Add transaction".*Scan.*Settings/,
+  );
+  expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(2);
+});

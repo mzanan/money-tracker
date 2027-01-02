@@ -2,6 +2,7 @@
 
 import type { EntryType } from "@/lib/entryTypes";
 
+import { PanelSettingsLink } from "./panelSettingsLink";
 import { QuickAddForm } from "./quickAddForm";
 import { useAddEntryPanel } from "./useAddEntryPanel";
 
@@ -23,7 +24,13 @@ export function AddEntryPanel({
     selectedSource,
   });
 
-  if (!source) return null;
+  if (!source) {
+    return (
+      <PanelSettingsLink section="accounts">
+        Add or unarchive an account to record a transaction
+      </PanelSettingsLink>
+    );
+  }
 
   return (
     <QuickAddForm

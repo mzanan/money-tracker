@@ -40,16 +40,16 @@ export function AccountCards({
 
   return (
     <div>
-      <div className="relative -mx-4 sm:-mx-1.5">
+      <div className="@container relative -mx-4 sm:-mx-1.5">
         <div
           ref={scrollerRef}
-          className="snap-x snap-mandatory scroll-px-4 scrollbar-none overflow-x-auto overflow-y-hidden px-4 py-2 sm:scroll-px-1.5 sm:px-1.5 sm:max-lg:mask-r-from-85% lg:snap-none"
+          className="snap-x snap-mandatory scroll-px-4 scrollbar-none overflow-x-auto overflow-y-hidden px-4 py-2 sm:scroll-px-1.5 sm:px-1.5 lg:snap-none"
         >
           <div
             ref={contentRef}
             role="tablist"
             aria-label="Accounts"
-            className="flex gap-3"
+            className="flex w-max min-w-full gap-3 max-lg:after:w-[max(0px,calc(100cqw_-_var(--spacing-account-card)_-_2.75rem))] max-lg:after:shrink-0 max-lg:after:content-['']"
           >
             {cards.map((card) => (
               <AccountCard
@@ -57,18 +57,19 @@ export function AccountCards({
                 {...card}
                 onSelect={() => onChange(card.source)}
                 menu={
-                  <SourceTabMenu
-                    source={card.source}
-                    label={card.label}
-                    cashActions={
-                      card.source === "manual" ? cashActions : undefined
-                    }
-                    reimport={csvSources.includes(card.source)}
-                  />
+                  card.source === "all" ? null : (
+                    <SourceTabMenu
+                      source={card.source}
+                      label={card.label}
+                      cashActions={
+                        card.source === "manual" ? cashActions : undefined
+                      }
+                      reimport={csvSources.includes(card.source)}
+                    />
+                  )
                 }
               />
             ))}
-            <AddAccountCard onAdded={onChange} />
           </div>
         </div>
         {!carousel && (
@@ -86,21 +87,24 @@ export function AccountCards({
           </>
         )}
       </div>
-      {carousel && (
-        <div aria-hidden className="mt-2 flex justify-center gap-1.5">
-          {cards.map((card) => (
-            <span
-              key={card.source}
-              className={cn(
-                "h-1.5 rounded-full transition-all duration-500 ease-(--ease-soft)",
-                card.selected
-                  ? "bg-foreground/70 w-5"
-                  : "bg-foreground/20 w-1.5",
-              )}
-            />
-          ))}
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        {carousel && (
+          <div aria-hidden className="flex min-w-0 flex-wrap gap-1">
+            {cards.map((card) => (
+              <span
+                key={card.source}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-500 ease-(--ease-soft)",
+                  card.selected
+                    ? "bg-foreground/70 w-5"
+                    : "bg-foreground/20 w-1.5",
+                )}
+              />
+            ))}
+          </div>
+        )}
+        <AddAccountCard onAdded={onChange} />
+      </div>
       <CashActionDrawer
         open={cash.open}
         action={cash.shownAction}

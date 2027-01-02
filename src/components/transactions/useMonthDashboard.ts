@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useMonthly } from "@/hooks/useMonthly";
 import { useHeldSources } from "@/hooks/useHeldAccounts";
-import { useInView } from "@/hooks/useInView";
+import { usePanelFromUrl } from "./usePanelFromUrl";
 import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useSettings } from "@/hooks/useSettings";
 import { hasBudgetMonthOverride } from "@/lib/ledger/carriedOver";
@@ -85,7 +85,6 @@ export function useMonthDashboard({
     lifetimeMovements: movements,
     reminders,
     places,
-    sources,
   });
 
   const [view, setView] = useState<HeroView>("monthly");
@@ -186,7 +185,9 @@ export function useMonthDashboard({
     setAddType(type);
     c.openPanel("add");
   }
-  const quickActions = useInView<HTMLDivElement>();
+  const [scanOpen, setScanOpen] = useState(false);
+  usePanelFromUrl("add", () => openAdd("expense"));
+  usePanelFromUrl("scan", () => setScanOpen(true));
   const importSources = useMemo(() => tabSourcesFrom(sources), [sources]);
   const accountLabels = useAccountLabels();
   const listTitle = isAllScope(c.selectedSource)
@@ -194,6 +195,7 @@ export function useMonthDashboard({
     : `${resolveSourceLabel(c.selectedSource, accountLabels)} movements`;
 
   return {
+    defaultPaymentSource: settings.default_source ?? "all",
     baseCurrency: settings.base_currency,
     visibleYearMonth,
     inTransit,
@@ -218,8 +220,8 @@ export function useMonthDashboard({
     addSources,
     addType,
     openAdd,
-    quickActionsRef: quickActions.ref,
-    quickActionsVisible: quickActions.inView,
+    scanOpen,
+    setScanOpen,
     importSources,
     listTitle,
   };

@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { AccountCards } from "./accountCards";
-import { AddEntryFab } from "./addEntryFab";
+import { ImportFromImage } from "./importFromImage";
 import { AddEntryPanel } from "./addEntryPanel";
 import { BalanceHero } from "./balanceHero";
 import { BudgetPanel } from "./budgetPanel";
@@ -77,11 +77,12 @@ export function MonthDashboard({
     shownPanel,
     inTransit,
     panelTitle,
+    defaultPaymentSource,
     addSources,
     addType,
     openAdd,
-    quickActionsRef,
-    quickActionsVisible,
+    scanOpen,
+    setScanOpen,
     importSources,
     listTitle,
   } = useMonthDashboard({
@@ -97,8 +98,13 @@ export function MonthDashboard({
     feedMovements,
   );
 
-  return (
-    <div className="mx-auto w-full max-w-xl pb-20 lg:max-w-none lg:pb-0">
+  const home = (
+    <div className="mx-auto w-full max-w-xl lg:max-w-none">
+      <UpcomingBanner
+        reminders={reminders}
+        today={today}
+        onOpen={() => c.openPanel("calendar")}
+      />
       <AccountCards
         sources={sources}
         csvSources={csvSources}
@@ -131,16 +137,10 @@ export function MonthDashboard({
             daySpend={daySpend}
           />
           <QuickActions
-            ref={quickActionsRef}
             canAdd={addSources.length > 0}
             onAdd={openAdd}
             importSources={importSources}
-            className="max-lg:-order-1"
-          />
-          <UpcomingBanner
-            reminders={reminders}
-            today={today}
-            onOpen={() => c.openPanel("calendar")}
+            className="max-lg:hidden"
           />
           <TransitBanner
             movements={inTransit}
@@ -183,7 +183,16 @@ export function MonthDashboard({
           </div>
         </section>
       </div>
+    </div>
+  );
 
+  return (
+    <>
+      {home}
+      <ImportFromImage
+        existingSources={importSources}
+        mobile={{ open: scanOpen, onOpenChange: setScanOpen }}
+      />
       {panelMounted && (
         <DashboardPanel
           title={panelTitle}
@@ -236,7 +245,7 @@ export function MonthDashboard({
               key={addType}
               initialEntryType={addType}
               addSources={addSources}
-              selectedSource={c.selectedSource}
+              selectedSource={defaultPaymentSource}
               recentTags={recentTags ?? []}
               onAdded={c.closePanel}
             />
@@ -245,13 +254,6 @@ export function MonthDashboard({
           )}
         </DashboardPanel>
       )}
-
-      {addSources.length > 0 && (
-        <AddEntryFab
-          hidden={quickActionsVisible}
-          onClick={() => openAdd("expense")}
-        />
-      )}
-    </div>
+    </>
   );
 }

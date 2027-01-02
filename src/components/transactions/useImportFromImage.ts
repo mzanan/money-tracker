@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { toast } from "sonner";
 
+import { useHistoryClose } from "@/hooks/useHistoryClose";
 import { previewCandidatesAction } from "@/lib/actions/screenshotImport";
 import type { DetectedTransaction } from "@/lib/ai/screenshotExtract";
 import {
@@ -39,25 +40,56 @@ async function loadCandidatesFor(
   return map;
 }
 
-export function useImportFromImage() {
+export interface MobileScan {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function useImportFromImage(mobile?: MobileScan) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const modeRef = useRef<ImageImportMode>("screenshot");
+  const modeRef = useRef<ImageImportMode | "gallery">("screenshot");
   const abortRef = useRef<AbortController | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(false);
+  const [galleryFile, setGalleryFile] = useState<File | null>(null);
+  const menuOpen = mobile?.open ?? desktopOpen;
+
+  function setMenuOpen(open: boolean) {
+    if (!open) setGalleryFile(null);
+    if (mobile) mobile.onOpenChange(open);
+    else setDesktopOpen(open);
+  }
   const [payload, setPayload] = useState<ImageImportPayload | null>(null);
   const [extracting, startExtract] = useTransition();
   const [extractingMode, setExtractingMode] =
     useState<ImageImportMode>("screenshot");
 
-  function pickMode(mode: ImageImportMode) {
+  useHistoryClose(
+    Boolean(mobile && (menuOpen || extracting || payload)),
+    () => {
+      if (galleryFile) {
+        setGalleryFile(null);
+        return true;
+      }
+      if (extracting) cancelExtract();
+      setPayload(null);
+      setMenuOpen(false);
+    },
+  );
+
+  function pickMode(mode: ImageImportMode | "gallery") {
+    if (galleryFile && mode !== "gallery") {
+      extractFile(galleryFile, mode);
+      return;
+    }
     modeRef.current = mode;
-    setMenuOpen(false);
     const input = fileInputRef.current;
     if (!input) return;
     if (mode === "receipt") {
       input.setAttribute("capture", "environment");
+      if (mobile) input.accept = "image/*";
     } else {
       input.removeAttribute("capture");
+      input.accept = "image/png,image/jpeg,image/webp";
     }
     input.click();
   }
@@ -84,6 +116,12 @@ export function useImportFromImage() {
     event.target.value = "";
     if (!file) return;
     const mode = modeRef.current;
+    if (mode === "gallery") setGalleryFile(file);
+    else extractFile(file, mode);
+  }
+
+  function extractFile(file: File, mode: ImageImportMode) {
+    setMenuOpen(false);
     setExtractingMode(mode);
 
     const controller = new AbortController();
@@ -122,6 +160,7 @@ export function useImportFromImage() {
   }
 
   return {
+    galleryFile,
     fileInputRef,
     menuOpen,
     setMenuOpen,

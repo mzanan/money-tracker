@@ -22,6 +22,7 @@ import { ENTRY_AMOUNT_LABELS, type EntryType } from "@/lib/entryTypes";
 import { EntryTypeTabs } from "./entryTypeTabs";
 import { HeroAmountField } from "./heroAmountField";
 import { DateField } from "@/components/ui/dateField";
+import { withdrawalAvailableFor } from "@/lib/constants/sources";
 import { TransferCreditFields } from "./transferCreditFields";
 import { TransferFeeSection } from "./transferFeeSection";
 import { useQuickAddForm } from "./useQuickAddForm";
@@ -116,11 +117,18 @@ export function QuickAddForm({
     initialEntryType,
   });
 
+  const withdrawalSources = accountOptions.filter(withdrawalAvailableFor);
+  const canSwitchToBank =
+    onSourceChange &&
+    withdrawalSources.length > 0 &&
+    !withdrawalAvailableFor(source);
   const accountPicker =
     accountOptions.length > 1 && onSourceChange ? (
       <AccountSelect
         id={`${formId}-account`}
-        sources={accountOptions}
+        sources={
+          entryType === "withdrawal" ? withdrawalSources : accountOptions
+        }
         value={source}
         onValueChange={onSourceChange}
         variant="filled"
@@ -142,8 +150,12 @@ export function QuickAddForm({
     >
       <EntryTypeTabs
         value={entryType}
-        options={entryTypes}
-        onChange={setEntryType}
+        options={canSwitchToBank ? [...entryTypes, "withdrawal"] : entryTypes}
+        onChange={(next) => {
+          if (next === "withdrawal" && canSwitchToBank)
+            onSourceChange(withdrawalSources[0]);
+          setEntryType(next);
+        }}
       />
 
       <div className="grid gap-3">

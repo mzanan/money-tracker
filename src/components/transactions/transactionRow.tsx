@@ -62,6 +62,7 @@ export function TransactionRow({
     isSelected,
     avatarSeed,
     description,
+    startMatching,
     canDuplicate,
     canSetReminder,
     canEditReminder,
@@ -300,6 +301,13 @@ export function TransactionRow({
               <PencilLineIcon />
               Edit
             </DropdownMenuItem>
+            {canDuplicate && !stepApi && (
+              <DropdownMenuItem
+                onSelect={() => runAfterMenuClose(startMatching)}
+              >
+                Match another transaction
+              </DropdownMenuItem>
+            )}
             {canDuplicate && (
               <DropdownMenuItem onSelect={openDuplicate}>
                 <CopyIcon />

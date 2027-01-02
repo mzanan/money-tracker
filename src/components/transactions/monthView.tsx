@@ -1,8 +1,7 @@
 "use client";
 
-import { Loader2Icon, ListChecksIcon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/emptyState";
 import { Surface } from "@/components/ui/surface";
 
@@ -40,10 +39,7 @@ export function MonthView({
     hasMore,
     sentinelRef,
     effectiveOpen,
-    firstDate,
     toggleDay,
-    txSelectMode,
-    setTxSelectMode,
   } = useMonthView(
     movements,
     scope,
@@ -65,23 +61,6 @@ export function MonthView({
 
   return (
     <Surface padding="list">
-      <div className="flex justify-end px-3 pt-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={txSelectMode}
-          onClick={() => {
-            if (!txSelectMode && effectiveOpen.length === 0 && firstDate) {
-              toggleDay(firstDate);
-            }
-            setTxSelectMode(!txSelectMode);
-          }}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <ListChecksIcon />
-          {txSelectMode ? "Done" : "Merge duplicates"}
-        </Button>
-      </div>
       {days.length === 0 && (
         <EmptyState className="px-3 py-8 text-center">{emptyLabel}</EmptyState>
       )}

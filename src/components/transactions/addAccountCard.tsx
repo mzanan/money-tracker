@@ -15,26 +15,26 @@ export function AddAccountCard({
   const { edit, pending } = useAddAccount(onAdded);
 
   return (
-    <div className="rounded-account-card border-border flex w-36 shrink-0 snap-start items-center justify-center border border-dashed p-3 lg:w-44">
+    <div className="ml-auto min-w-0 shrink-0">
       {edit.editing ? (
         <Input
           {...edit.inputProps}
           onBlur={edit.cancel}
           placeholder="Account name"
           aria-label="Account name"
-          className="text-sm"
+          className="w-40 text-base"
         />
       ) : (
         <Button
           variant="ghost"
-          size="xl"
+          size="sm"
           aria-label="Add account"
           onClick={() => edit.start("")}
           disabled={pending}
           className="text-muted-foreground"
         >
           {pending ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
-          Account
+          Add account
         </Button>
       )}
     </div>

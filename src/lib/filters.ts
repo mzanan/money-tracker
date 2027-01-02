@@ -1,8 +1,4 @@
-import {
-  cashWithdrawalSources,
-  tabSourcesFrom,
-  withoutArchived,
-} from "@/lib/constants/sources";
+import { cashWithdrawalSources } from "@/lib/constants/sources";
 import { UNTAGGED_LABEL } from "@/lib/constants/tags";
 import { sourcesOf } from "@/lib/ledger/movements";
 import {
@@ -28,20 +24,6 @@ export interface ListFilterOptions {
   scope: MovementScope;
   baseCurrency: string;
   ratesByDate: RatesByDate;
-}
-
-export function initialSource(
-  defaultSource: string | null,
-  sources: string[],
-  archivedSources: ReadonlyArray<string> = [],
-): string {
-  if (!defaultSource || defaultSource === "all") return "all";
-  return withoutArchived(
-    tabSourcesFrom(sources),
-    archivedSources,
-  ).includes(defaultSource)
-    ? defaultSource
-    : "all";
 }
 
 export interface ListFilterChoices {
