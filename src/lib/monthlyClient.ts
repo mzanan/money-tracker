@@ -1,5 +1,7 @@
 import { QueryClient, type QueryFilters } from "@tanstack/react-query";
 
+import { writeExpenseDraft } from "./expenseDraft";
+
 export function createLedgerClient() {
   return new QueryClient({
     defaultOptions: {
@@ -74,9 +76,13 @@ export function connectSession(
     client.clear();
     close();
   }
+  function endSession() {
+    if (session) writeExpenseDraft(session);
+    clear();
+  }
   function expire() {
     if (controller.signal.aborted) return;
-    clear();
+    endSession();
     window.location.replace("/");
   }
   async function verify() {
@@ -103,7 +109,9 @@ export function connectSession(
       if (data === "invalidate") invalidate();
     };
   function restore(event: PageTransitionEvent) {
-    if (event.persisted) expire();
+    if (!event.persisted) return;
+    clear();
+    window.location.replace("/");
   }
   let focusTimer: ReturnType<typeof setTimeout> | undefined;
   function onFocus() {
@@ -117,7 +125,7 @@ export function connectSession(
     document.addEventListener("visibilitychange", visible, { signal });
   window.addEventListener("pageshow", restore, { signal });
   window.addEventListener("ledger-change", announce, { signal });
-  window.addEventListener("ledger-close", clear, { signal });
+  window.addEventListener("ledger-close", endSession, { signal });
   window.addEventListener("ledger-expired", expire, { signal });
   window.addEventListener("focus", onFocus, { signal });
   if (session) channel?.postMessage("verify");

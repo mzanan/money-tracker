@@ -263,3 +263,31 @@ it("reports an offline refresh error and recovers when the connection returns", 
     onlineManager.setOnline(true);
   }
 });
+
+it.each(["ledger-close", "ledger-expired"])(
+  "removes the expense draft on %s",
+  (event) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(null)),
+    );
+    const removeItem = vi.fn();
+    vi.stubGlobal("sessionStorage", { removeItem });
+    const { win } = tab("current");
+    win.dispatchEvent(new Event(event));
+    expect(removeItem).toHaveBeenCalledExactlyOnceWith("mt:expense-draft:v1");
+  },
+);
+
+it("keeps the draft when refreshing a page restored from browser history", () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json(null)),
+  );
+  const removeItem = vi.fn();
+  vi.stubGlobal("sessionStorage", { removeItem });
+  const { win } = tab("current");
+  win.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  expect(removeItem).not.toHaveBeenCalled();
+  expect(win.location.replace).toHaveBeenCalledWith("/");
+});
