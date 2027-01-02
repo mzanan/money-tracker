@@ -1,7 +1,6 @@
 export const SETTINGS_SLUGS = [
   "profile",
   "display",
-  "non-daily",
   "assistant",
   "calendar",
   "privacy",

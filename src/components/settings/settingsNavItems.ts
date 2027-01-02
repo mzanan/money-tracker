@@ -1,6 +1,5 @@
 import {
   CalendarIcon,
-  CalendarOffIcon,
   EyeIcon,
   InfoIcon,
   RefreshCwIcon,
@@ -42,12 +41,6 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsNavGroup> = [
         label: "Display",
         hint: "Number format and daily totals.",
         icon: EyeIcon,
-      },
-      {
-        slug: "non-daily",
-        label: "Non-daily expenses",
-        hint: "Any expense whose merchant matches these names counts as non-daily and is kept out of the daily average.",
-        icon: CalendarOffIcon,
       },
       {
         slug: "assistant",

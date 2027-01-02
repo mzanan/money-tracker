@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SETTINGS_SLUGS,
   activeSectionIndex,
   hashSlug,
   legacySettingsSlug,
@@ -65,6 +66,10 @@ describe("settingsHref", () => {
 });
 
 describe("hashSlug", () => {
+  it("ignores bookmarks for the removed non-daily panel", () => {
+    expect(hashSlug("#non-daily", SETTINGS_SLUGS)).toBeNull();
+  });
+
   it("reads a known section from the hash", () => {
     expect(hashSlug("#integrations", ["profile", "integrations"])).toBe(
       "integrations",
