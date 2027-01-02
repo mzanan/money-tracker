@@ -5,12 +5,14 @@ import { useState } from "react";
 import { useTimezone } from "@/hooks/useSettings";
 import { editedOccurredAt, timeInTz } from "@/lib/dates";
 
-export function useOccurredTime(occurredAt?: string) {
+export function useOccurredTime(occurredAt?: string, restoredTime?: string) {
   const timezone = useTimezone();
   const [initialAt, setInitialAt] = useState(
     () => occurredAt ?? new Date().toISOString(),
   );
-  const [time, setTime] = useState(() => timeInTz(initialAt, timezone));
+  const [time, setTime] = useState(
+    () => restoredTime ?? timeInTz(initialAt, timezone),
+  );
 
   function occurredAtFor(date: string) {
     return editedOccurredAt({ date, time, initialAt, timezone });

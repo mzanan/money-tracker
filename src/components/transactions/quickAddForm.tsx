@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2Icon } from "lucide-react";
 
 import { AmountField } from "@/components/ui/amountCurrencyField";
@@ -28,23 +29,37 @@ interface Props {
   source: string;
   onAdded?: (source?: string) => void;
   autoFocusAmount?: boolean;
-  accountOptions?: string[];
-  onSourceChange?: (source: string) => void;
+  accountOptions: string[];
   entryType: Kind;
-  setEntryType: (value: Kind) => void;
+  switchSuggestion?: (next: Kind) => void;
 }
 
-export function QuickAddForm({
+export function QuickAddForm(props: Props) {
+  const [version, reset] = useState(0);
+  return (
+    <EntryForm key={version} {...props} reset={() => reset(version + 1)} />
+  );
+}
+
+function EntryForm({
   recentTags,
-  source,
+  source: initialSource,
   onAdded,
   autoFocusAmount = false,
-  accountOptions = [],
-  onSourceChange,
+  accountOptions,
   entryType,
-  setEntryType,
-}: Props) {
+  switchSuggestion,
+  reset,
+}: Props & { reset: () => void }) {
   const {
+    source,
+    sourceLabel,
+    recoveryAmount,
+    onSourceChange,
+    restored,
+    discard,
+    retry,
+    unavailable,
     amount,
     setAmount,
     currency,
@@ -81,11 +96,34 @@ export function QuickAddForm({
     pending,
     handleSubmit,
   } = useQuickAddForm({
-    source,
+    initialSource,
+    accountOptions,
+    reset,
     onAdded,
     entryType,
-    setEntryType,
+    switchSuggestion,
   });
+
+  if (retry || unavailable)
+    return (
+      <div className="grid gap-3">
+        <p role="status">
+          {retry ? "Save not confirmed" : "Account or currency unavailable"}
+        </p>
+        <p className="text-muted-foreground break-words">
+          {retry?.note ?? description} · {recoveryAmount} · {sourceLabel} ·{" "}
+          {date}
+        </p>
+        {retry && (
+          <Button disabled={pending} onClick={handleSubmit}>
+            Retry
+          </Button>
+        )}
+        <Button variant="outline" disabled={pending} onClick={discard}>
+          Discard
+        </Button>
+      </div>
+    );
 
   return (
     <form
@@ -93,6 +131,20 @@ export function QuickAddForm({
       onSubmit={handleSubmit}
       className={`${styles.entryForm} grid min-w-0 gap-3 *:min-w-0`}
     >
+      {restored && (
+        <div className="flex items-center justify-between text-sm">
+          <span role="status">Draft restored</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            onClick={discard}
+          >
+            Clear
+          </Button>
+        </div>
+      )}
       <div className="grid gap-3">
         <div className="grid gap-1.5">
           <HeroAmountField
@@ -143,14 +195,12 @@ export function QuickAddForm({
         </div>
       </div>
 
-      {onSourceChange && (
-        <EntryAccountPicker
-          label={entryType === "expense" ? "Paid from" : "Received in"}
-          sources={accountOptions}
-          value={source}
-          onValueChange={onSourceChange}
-        />
-      )}
+      <EntryAccountPicker
+        label={entryType === "expense" ? "Paid from" : "Received in"}
+        sources={accountOptions}
+        value={source}
+        onValueChange={onSourceChange}
+      />
       <details className="grid gap-3">
         <summary className="text-muted-foreground cursor-pointer py-3 text-sm">
           Date, fees & tags

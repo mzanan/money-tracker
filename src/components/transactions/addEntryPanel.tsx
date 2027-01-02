@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSettings } from "@/hooks/useSettings";
 import {
   addableSources,
+  defaultAddSource,
   withdrawalAvailableFor,
 } from "@/lib/constants/sources";
 import type { MonthlyLedger } from "@/lib/data/monthlyLedger";
@@ -13,7 +14,7 @@ import type { EntryType } from "@/lib/entryTypes";
 
 import { PanelSettingsLink } from "./panelSettingsLink";
 import { QuickAddForm } from "./quickAddForm";
-import { useAddEntryPanel } from "./useAddEntryPanel";
+import type { Kind } from "./kindToggle";
 
 export function AddEntryPanel({
   ledger,
@@ -30,11 +31,7 @@ export function AddEntryPanel({
   onAdded: (source?: string) => void;
   initialEntryType: EntryType;
 }) {
-  const { source, setSource } = useAddEntryPanel({
-    addSources,
-    selectedSource,
-  });
-
+  const source = defaultAddSource(selectedSource, addSources);
   const settings = useSettings();
   const targets = addableSources(
     ledger.sources,
@@ -44,6 +41,12 @@ export function AddEntryPanel({
   const [visited, setVisited] = useState<EntryType[]>([initialEntryType]);
   function setType(next: EntryType) {
     if (!visited.includes(next)) setVisited([...visited, next]);
+    selectType(next);
+  }
+  const [firstForm, setFirstForm] = useState<Kind>("expense");
+  function switchSuggestion(next: Kind) {
+    setFirstForm(firstForm === "expense" ? "income" : "expense");
+    setVisited(visited.map((item) => (item === active ? next : item)));
     selectType(next);
   }
   const options: EntryType[] = ["expense", "income"];
@@ -79,21 +82,30 @@ export function AddEntryPanel({
             </div>
           ),
       )}
-      <div
-        className="min-w-0"
-        hidden={active === "transfer" || active === "withdrawal"}
-      >
-        <QuickAddForm
-          recentTags={recentTags}
-          source={source}
-          onAdded={onAdded}
-          autoFocusAmount={active === "expense" || active === "income"}
-          accountOptions={addSources}
-          onSourceChange={setSource}
-          entryType={active === "income" ? "income" : "expense"}
-          setEntryType={setType}
-        />
-      </div>
+      {(["expense", "income"] as const).map(
+        (kind) =>
+          (visited.includes(kind) || active === kind) && (
+            <div
+              className="min-w-0"
+              key={kind === firstForm ? "first" : "second"}
+              hidden={active !== kind}
+            >
+              <QuickAddForm
+                switchSuggestion={
+                  visited.includes(kind === "expense" ? "income" : "expense")
+                    ? undefined
+                    : switchSuggestion
+                }
+                recentTags={recentTags}
+                source={source}
+                onAdded={onAdded}
+                autoFocusAmount={active === kind}
+                accountOptions={addSources}
+                entryType={kind}
+              />
+            </div>
+          ),
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { entryToast } from "@/lib/transactionDisplay";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useMemo, useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
 
 import { resolveSourceLabel } from "@/lib/constants/sources";
@@ -10,10 +10,21 @@ import { useAccountLabels } from "@/hooks/useAccountLabels";
 import { useEntrySuggestionCatalog } from "@/hooks/useEntrySuggestionCatalog";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { useRates } from "@/hooks/useRates";
-import { useManualSubmission } from "@/hooks/useManualSubmission";
+import {
+  newSubmissionId,
+  useManualSubmission,
+} from "@/hooks/useManualSubmission";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useSettings, useTimezone } from "@/hooks/useSettings";
 
+import { useAddEntryPanel, useSaveDraft } from "./useAddEntryPanel";
+import {
+  finishExpenseDraft,
+  expenseRequest,
+  readExpenseDraft,
+  writeExpenseDraft,
+  type ExpenseDraft,
+} from "@/lib/expenseDraft";
 import { createTransaction } from "@/lib/actions/transactions";
 
 import {
@@ -35,20 +46,30 @@ import type { RecurringFrequency } from "@/types/db";
 import type { Kind } from "./kindToggle";
 
 interface QuickAddFormOptions {
-  source: string;
+  initialSource: string;
+  accountOptions: string[];
+  reset: () => void;
   onAdded?: (source?: string) => void;
   entryType: Kind;
-  setEntryType: (value: Kind) => void;
+  switchSuggestion?: (next: Kind) => void;
 }
 
 export function useQuickAddForm({
-  source,
+  initialSource,
+  accountOptions,
+  reset,
   onAdded,
   entryType,
-  setEntryType,
+  switchSuggestion,
 }: QuickAddFormOptions) {
+  const { session, draft, source, onSourceChange } = useAddEntryPanel(
+    initialSource,
+    entryType === "expense",
+  );
+  const saved = draft?.fields;
+  const [retry, setRetry] = useState(draft?.request);
   const settings = useSettings();
-  const { display } = useNumberFormat();
+  const { display, money, formatEdit } = useNumberFormat();
   const timezone = useTimezone();
   const ratesQuery = useRates();
   const { run, pending } = useServerAction();
@@ -65,17 +86,22 @@ export function useQuickAddForm({
   const initialCurrency =
     lastCurrency && choices.includes(lastCurrency) ? lastCurrency : choices[0];
 
-  const [amount, setAmount] = useState("");
-  const [currencyState, selectCurrency] = useState(initialCurrency);
-  const [description, setDescription] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
-  const [fee, setFee] = useState("");
-  const [date, setDate] = useState(() => todayInTz(timezone));
-  const occurredTime = useOccurredTime();
-  const [repeat, setRepeat] = useState(false);
-  const [repeatFrequency, setRepeatFrequency] =
-    useState<RecurringFrequency>("MONTHLY");
-  const [repeatInterval, setRepeatInterval] = useState("6");
+  const [amount, setAmount] = useState(saved?.amount ?? "");
+  const [currencyState, selectCurrency] = useState(
+    saved?.currency ?? initialCurrency,
+  );
+  const [description, setDescription] = useState(saved?.description ?? "");
+  const [tagsInput, setTagsInput] = useState(saved?.tagsInput ?? "");
+  const [fee, setFee] = useState(saved?.fee ?? "");
+  const [date, setDate] = useState(() => saved?.date ?? todayInTz(timezone));
+  const occurredTime = useOccurredTime(undefined, saved?.time);
+  const [repeat, setRepeat] = useState(saved?.repeat ?? false);
+  const [repeatFrequency, setRepeatFrequency] = useState<RecurringFrequency>(
+    saved?.repeatFrequency ?? "MONTHLY",
+  );
+  const [repeatInterval, setRepeatInterval] = useState(
+    saved?.repeatInterval ?? "6",
+  );
   const accountLabels = useAccountLabels();
 
   const currency = choices.includes(currencyState)
@@ -93,7 +119,39 @@ export function useQuickAddForm({
     selectCurrency(next);
   }
 
-  if (currency !== currencyState) {
+  const unavailable =
+    !accountOptions.includes(source) ||
+    Boolean(
+      saved &&
+      source === saved.source &&
+      currencyState === saved.currency &&
+      !choices.includes(saved.currency),
+    );
+  const fields = {
+    source,
+    amount,
+    currency: currencyState,
+    description,
+    tagsInput,
+    fee,
+    date,
+    time: occurredTime.time,
+    repeat,
+    repeatFrequency,
+    repeatInterval,
+  };
+  useSaveDraft(
+    repeatAvailable ? session : "",
+    fields,
+    Boolean(retry) || unavailable || pending,
+  );
+
+  function discard() {
+    if (kind === "expense") writeExpenseDraft(session);
+    reset();
+  }
+
+  if (!unavailable && currency !== currencyState) {
     setCurrency(currency);
     setAmount("");
     setFee("");
@@ -113,7 +171,6 @@ export function useQuickAddForm({
     currencies: choices,
     fill: {
       setDescription,
-      setKind: setEntryType,
       setTags: (tags) => setTagsInput(tagsToInput(tags)),
       setCurrency,
       setAmount,
@@ -133,9 +190,37 @@ export function useQuickAddForm({
     [numericAmount, currency, settings.base_currency, ratesQuery.data],
   );
 
-  function handleSubmit(event: FormEvent) {
+  function send(request: NonNullable<ExpenseDraft["request"]>) {
+    const validated = expenseRequest.safeParse(request);
+    if (!validated.success) {
+      toast.error(validated.error.issues[0].message);
+      return;
+    }
+    if (!writeExpenseDraft(session, { savedAt: Date.now(), fields, request })) {
+      toast.error("Can't save safely. Free up browser storage and try again.");
+      return;
+    }
+    run(() => createTransaction(request), {
+      success: display(entryToast(request)),
+      onError: () => setRetry(request),
+      onSuccess: () => {
+        finishExpenseDraft(session, request.submissionId);
+        setLastCurrency(request.currency);
+        reset();
+        onAdded?.(request.source);
+      },
+    });
+  }
+
+  function handleSubmit(event: SyntheticEvent) {
     event.preventDefault();
     if (pending) return;
+    if (retry) return send(retry);
+    if (unavailable) return;
+    if (!date) {
+      toast.error("Choose a date.");
+      return;
+    }
     const parsed = parseAndRoundAmount(amount, currency);
     if (!parsed.ok) {
       toast.error(parsed.error);
@@ -160,41 +245,29 @@ export function useQuickAddForm({
         })
       : undefined;
 
+    const details = {
+      amount: rounded,
+      currency,
+      tags,
+      note: description.trim() || null,
+      occurredOn: date,
+      occurredAt: occurredTime.occurredAtFor(date),
+      source,
+      fee: roundedFee,
+      repeat: repeatInput,
+    };
+    if (kind === "expense")
+      return send({ ...details, kind, submissionId: newSubmissionId() });
     run(
       prepareSubmission((submissionId) =>
-        createTransaction({
-          submissionId,
-          kind,
-          amount: rounded,
-          currency,
-          tags,
-          note: description.trim() || null,
-          occurredOn: date,
-          occurredAt: occurredTime.occurredAtFor(date),
-          source,
-          fee: roundedFee,
-          repeat: repeatInput,
-        }),
+        createTransaction({ ...details, kind, submissionId }),
       ),
       {
-        success: display(
-          entryToast({
-            kind,
-            amount: rounded,
-            fee: roundedFee,
-            currency,
-            repeat: repeatInput,
-          }),
-        ),
+        success: display(entryToast({ ...details, kind })),
         onSuccess: () => {
-          setAmount("");
-          setDescription("");
-          setTagsInput("");
-          setFee("");
-          setRepeat(false);
           setLastCurrency(currency);
-          occurredTime.reset();
-          onAdded?.(kind === "expense" ? source : undefined);
+          reset();
+          onAdded?.();
         },
       },
     );
@@ -208,6 +281,12 @@ export function useQuickAddForm({
       numericAmount !== null);
 
   return {
+    source,
+    onSourceChange,
+    restored: Boolean(saved),
+    discard,
+    retry,
+    unavailable,
     amount,
     setAmount,
     currency,
@@ -220,8 +299,25 @@ export function useQuickAddForm({
     baseCurrency: settings.base_currency,
     description,
     setDescription,
+    recoveryAmount: retry
+      ? money(retry.amount, retry.currency, { precise: true })
+      : [formatEdit(amount), currencyState].join(" "),
     suggestions,
-    applySuggestion,
+    applySuggestion(item: Parameters<typeof applySuggestion>[0]) {
+      if (item.kind !== kind) {
+        if (
+          !switchSuggestion ||
+          saved ||
+          (kind === "income" && readExpenseDraft(session))
+        ) {
+          toast.error("Open the other tab to keep both entries separate.");
+          return;
+        }
+        if (kind === "expense") writeExpenseDraft(session);
+        switchSuggestion(item.kind);
+      }
+      applySuggestion(item);
+    },
     descriptionHandlers,
     tagsId,
     formId,

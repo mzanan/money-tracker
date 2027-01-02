@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import type { ActionResult } from "@/lib/actions/transactions";
 
-function newSubmissionId() {
+export function newSubmissionId() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
