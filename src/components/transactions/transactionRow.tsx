@@ -67,7 +67,7 @@ export function TransactionRow({
     canDuplicate,
     canSetReminder,
     canEditReminder,
-    canUndoTransfer,
+    undoLabel,
     getDetailMovement,
     handleRowClick,
     amountText,
@@ -324,13 +324,13 @@ export function TransactionRow({
             {canUndoMoveToCash && (
               <DropdownMenuItem onSelect={handleUndoMoveToCash}>
                 <WalletIcon />
-                Undo move to Cash
+                Count withdrawal as spending
               </DropdownMenuItem>
             )}
-            {canUndoTransfer && (
+            {undoLabel && (
               <DropdownMenuItem onSelect={handleUndoTransfer}>
                 <BanknoteIcon />
-                Undo transfer
+                {undoLabel}
               </DropdownMenuItem>
             )}
             {canShiftMonth && (

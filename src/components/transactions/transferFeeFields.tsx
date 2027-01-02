@@ -30,6 +30,7 @@ export function TransferFeeFields({
   destinationCurrency,
   idPrefix,
   originOnly = false,
+  allowExtraCharge = false,
 }: {
   fees: FeeDraft[];
   onChange: (fees: FeeDraft[]) => void;
@@ -37,6 +38,7 @@ export function TransferFeeFields({
   destinationCurrency: string;
   idPrefix: string;
   originOnly?: boolean;
+  allowExtraCharge?: boolean;
 }) {
   function update(index: number, patch: Partial<FeeDraft>) {
     onChange(fees.map((fee, i) => (i === index ? { ...fee, ...patch } : fee)));
@@ -95,7 +97,7 @@ export function TransferFeeFields({
           </div>
         );
       })}
-      {!originOnly && fees.length < MAX_TRANSFER_FEES && (
+      {(!originOnly || allowExtraCharge) && fees.length < MAX_TRANSFER_FEES && (
         <Button
           type="button"
           variant="ghost"
@@ -104,7 +106,11 @@ export function TransferFeeFields({
           onClick={() =>
             onChange([
               ...fees,
-              { id: crypto.randomUUID(), amount: "", payer: "destination" },
+              {
+                id: crypto.randomUUID(),
+                amount: "",
+                payer: originOnly ? "origin" : "destination",
+              },
             ])
           }
         >

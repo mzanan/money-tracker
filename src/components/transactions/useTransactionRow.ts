@@ -49,6 +49,7 @@ import {
   transferLabel,
 } from "@/lib/transactionDisplay";
 import { useRatesByDate } from "@/hooks/useRatesByDate";
+import { transferChange } from "@/lib/moneyMove";
 import { canMatchMovement } from "@/lib/ledger/matching";
 import { useSelection } from "@/hooks/useSelection";
 
@@ -104,7 +105,10 @@ export function useTransactionRow(
   const canDuplicate = isFlowRow;
   const canSetReminder = canStartReminder(movement);
   const canEditReminder = isFlowRow && movement.recurringId != null;
-  const canUndoTransfer = isTransfer && !canUndoMoveToCash;
+  const change =
+    isTransfer && !canUndoMoveToCash
+      ? transferChange(movement, accountLabels)
+      : null;
   const canMarkTransfer =
     isFlowRow && !isTransfer && !isWithdrawal && !canUndoMoveToCash;
   const badge = rowBadgeKind({
@@ -235,12 +239,13 @@ export function useTransactionRow(
   }
 
   function handleUndoTransfer() {
+    if (!change) return;
     runAfterMenuClose(() =>
       transfer.run(() => unmarkTransfer(tx.id), {
         confirm: tx.budgetMonth
-          ? `Undo this transfer? Its rows keep ${formatMonthShort(tx.budgetMonth)} as budget month and can be moved back individually.`
-          : "Undo this transfer?",
-        success: "Transfer undone",
+          ? `${change.confirm} The budget month stays ${formatMonthShort(tx.budgetMonth)}.`
+          : change.confirm,
+        success: change.success,
       }),
     );
   }
@@ -304,7 +309,7 @@ export function useTransactionRow(
     canDuplicate,
     canSetReminder,
     canEditReminder,
-    canUndoTransfer,
+    undoLabel: change?.label,
     getDetailMovement,
     handleRowClick,
     amountText,

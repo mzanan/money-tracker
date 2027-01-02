@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelection } from "@/hooks/useSelection";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
@@ -25,6 +26,8 @@ import { ErrorFallback } from "./errorFallback";
 
 export function MobileNavigation() {
   const pathname = usePathname();
+  const { txSelectMode } = useSelection();
+  if (txSelectMode) return null;
   if (isActivePath(pathname, "/") || pathname.startsWith("/month/")) {
     return (
       <BottomNav

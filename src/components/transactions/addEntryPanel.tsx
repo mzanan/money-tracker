@@ -40,7 +40,12 @@ export function AddEntryPanel({
     ledger.sources,
     settings.archived_sources ?? [],
   );
-  const [type, setType] = useState(initialEntryType);
+  const [type, selectType] = useState(initialEntryType);
+  const [visited, setVisited] = useState<EntryType[]>([initialEntryType]);
+  function setType(next: EntryType) {
+    if (!visited.includes(next)) setVisited([...visited, next]);
+    selectType(next);
+  }
   const options: EntryType[] = ["expense", "income"];
   if (targets.length > 1) options.push("transfer");
   if (addSources.some(withdrawalAvailableFor) && targets.includes("manual"))
@@ -58,28 +63,37 @@ export function AddEntryPanel({
   return (
     <div className="grid min-w-0 gap-3">
       <EntryTypeTabs value={active} options={options} onChange={setType} />
-      {active === "withdrawal" || active === "transfer" ? (
-        <MoveMoneyForm
-          key={active}
-          kind={active}
-          ledger={ledger}
-          sources={addSources}
-          transferTargets={targets}
-          selected={selectedSource}
-          onAdded={onAdded}
-        />
-      ) : (
+      {(["transfer", "withdrawal"] as const).map(
+        (kind) =>
+          visited.includes(kind) &&
+          options.includes(kind) && (
+            <div className="min-w-0" key={kind} hidden={active !== kind}>
+              <MoveMoneyForm
+                kind={kind}
+                ledger={ledger}
+                sources={addSources}
+                transferTargets={targets}
+                selected={selectedSource}
+                onAdded={onAdded}
+              />
+            </div>
+          ),
+      )}
+      <div
+        className="min-w-0"
+        hidden={active === "transfer" || active === "withdrawal"}
+      >
         <QuickAddForm
           recentTags={recentTags}
           source={source}
           onAdded={onAdded}
-          autoFocusAmount
+          autoFocusAmount={active === "expense" || active === "income"}
           accountOptions={addSources}
           onSourceChange={setSource}
-          entryType={active}
+          entryType={active === "income" ? "income" : "expense"}
           setEntryType={setType}
         />
-      )}
+      </div>
     </div>
   );
 }

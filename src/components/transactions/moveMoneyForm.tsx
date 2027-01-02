@@ -280,7 +280,7 @@ export function MoveMoneyForm(props: MoveProps) {
             disabled={!m.canToggleFees}
             onClick={m.toggleFees}
           >
-            {m.automatic ? "Enter fee instead" : "Enter amount received"}
+            {m.automatic ? "Enter ATM fees" : "Enter amount received"}
           </Button>
         )}
       </div>
@@ -291,6 +291,7 @@ export function MoveMoneyForm(props: MoveProps) {
           onChange={m.setFees}
           sourceCurrency={m.currency}
           destinationCurrency={m.target}
+          allowExtraCharge
           originOnly
         />
       )}

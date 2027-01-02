@@ -104,7 +104,10 @@ export function useMoneyMove({
         })
       : null;
   const totalInput = converted
-    ? toInputDigits(converted + (entries[0]?.amount ?? 0), currency)
+    ? toInputDigits(
+        converted + entries.reduce((sum, fee) => sum + fee.amount, 0),
+        currency,
+      )
     : sent;
   const quote = quoteMove({
     sent: totalInput,

@@ -66,7 +66,7 @@ export function useQuickAddForm({
     lastCurrency && choices.includes(lastCurrency) ? lastCurrency : choices[0];
 
   const [amount, setAmount] = useState("");
-  const [currencyState, setCurrency] = useState(initialCurrency);
+  const [currencyState, selectCurrency] = useState(initialCurrency);
   const [description, setDescription] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [fee, setFee] = useState("");
@@ -87,6 +87,11 @@ export function useQuickAddForm({
   const sourceLabel = resolveSourceLabel(source, accountLabels);
   const repeatAvailable = entryType === "expense";
   const repeatActive = repeat && repeatAvailable;
+
+  function setCurrency(next: string) {
+    if (next !== currencyState) setFee("");
+    selectCurrency(next);
+  }
 
   if (currency !== currencyState) {
     setCurrency(currency);
@@ -130,6 +135,7 @@ export function useQuickAddForm({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     const parsed = parseAndRoundAmount(amount, currency);
     if (!parsed.ok) {
       toast.error(parsed.error);
