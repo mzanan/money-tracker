@@ -4,12 +4,45 @@ import { DashboardPanel } from "@/components/transactions/dashboardPanel";
 import { PaymentTable } from "@/components/reminders/paymentTable";
 import { DrawerCloseButton } from "@/components/ui/drawer";
 import { Spinner } from "@/components/ui/spinner";
-import { BellIcon } from "lucide-react";
+import { useDrawerStep } from "@/components/transactions/drawerStepContext";
+import { ReminderFormStep } from "@/components/reminders/reminderFormStep";
+import { BellIcon, PlusIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { useReminderBell, type BellProps } from "./useReminderBell";
+
+function NewReminder() {
+  const step = useDrawerStep();
+  if (!step) return null;
+  return (
+    <div className="grid gap-2">
+      <Button
+        variant="secondary"
+        className="min-h-11"
+        onClick={() =>
+          step.push({
+            key: "new-reminder",
+            content: (
+              <ReminderFormStep
+                title="New recurring reminder"
+                onBack={step.pop}
+              />
+            ),
+          })
+        }
+      >
+        <PlusIcon />
+        New recurring reminder
+      </Button>
+      <p className="text-muted-foreground text-sm">
+        Set a due date without recording an expense. See all reminders in Home →
+        Calendar → All.
+      </p>
+    </div>
+  );
+}
 
 export type { BellProps } from "./useReminderBell";
 
@@ -45,6 +78,7 @@ export function ReminderBell(props: BellProps) {
       </Button>
       <DashboardPanel open={open} onClose={close} title="Payment reminders">
         <DrawerCloseButton className="inline-flex" />
+        <NewReminder />
         {isFetching ? (
           <Spinner aria-label="Checking payments" />
         ) : isError ? (

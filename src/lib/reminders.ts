@@ -181,3 +181,19 @@ export function reminderMetaSegments(reminder: RecurringPayment): string[] {
   }
   return segments;
 }
+
+export function dueSummary(
+  rows: readonly { next_due_on: string }[],
+  today: string,
+) {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const days = daysBetween(today, row.next_due_on);
+    const label =
+      days < 0 ? "overdue" : dueLabel(row.next_due_on, today).toLowerCase();
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return Array.from(counts, ([label, count]) => count + " " + label).join(
+    " · ",
+  );
+}
