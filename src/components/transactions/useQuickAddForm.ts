@@ -21,7 +21,11 @@ import {
   parseAmountInput,
   parseAndRoundAmount,
 } from "@/lib/currency";
-import { accountCurrencyOptions } from "@/lib/accountCurrencies";
+import { CURRENCY_CODES } from "@/lib/constants/currencies";
+import {
+  accountCurrencyOptions,
+  currencyOptions,
+} from "@/lib/accountCurrencies";
 import { todayInTz } from "@/lib/dates";
 import { useEntrySuggestions } from "./useEntrySuggestions";
 import { useOccurredTime } from "./useOccurredTime";
@@ -61,7 +65,10 @@ export function useQuickAddForm({
 
   const accountCurrencies = useAccountCurrencies();
   const declared = accountCurrencies[source];
-  const choices = accountCurrencyOptions(declared, settings.currencies);
+  const choices = accountCurrencyOptions(
+    declared,
+    currencyOptions(settings.currencies, CURRENCY_CODES),
+  );
   const initialCurrency =
     lastCurrency && choices.includes(lastCurrency) ? lastCurrency : choices[0];
 

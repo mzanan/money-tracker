@@ -4,49 +4,29 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { useDeviceTimezone } from "@/hooks/useDeviceTimezone";
+import { DEFAULT_BASE_CURRENCY } from "@/lib/constants/currencies";
 import { saveOnboarding } from "@/lib/actions/settings";
 import { safeAction } from "@/lib/safeAction";
 
-export type Step = 1 | 2;
-
-export function useOnboardingForm() {
+export function useOnboardingForm({
+  initialBase = DEFAULT_BASE_CURRENCY,
+  currencies = [],
+  timezone = null,
+}: {
+  initialBase?: string;
+  currencies?: string[];
+  timezone?: string | null;
+}) {
   const router = useRouter();
-
-  const [step, setStep] = useState<Step>(1);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [base, setBase] = useState<string>("");
-  const [tz, setTz] = useState("");
+  const [base, setBase] = useState(initialBase);
   const [loading, setLoading] = useState(false);
-
-  const deviceTz = useDeviceTimezone();
-
-  function toggle(code: string) {
-    const isRemoving = selected.includes(code);
-    const next = isRemoving
-      ? selected.filter((current) => current !== code)
-      : [...selected, code];
-    setSelected(next);
-    if (next.length === 1) setBase(next[0]);
-    else if (isRemoving && code === base) setBase(next[0] ?? "");
-  }
-
-  function goNext() {
-    if (selected.length === 0) {
-      toast.error("Pick at least one currency");
-      return;
-    }
-    if (!base) setBase(selected[0]);
-    setStep(2);
-  }
-
   async function handleSubmit() {
     setLoading(true);
     const result = await safeAction(() =>
       saveOnboarding({
-        currencies: selected,
+        currencies: Array.from(new Set([...currencies, base])),
         baseCurrency: base,
-        timezone: tz.trim() || null,
+        timezone: timezone,
       }),
     );
     if (!result.ok) {
@@ -54,26 +34,10 @@ export function useOnboardingForm() {
       toast.error(result.error);
       return;
     }
-    toast.success("All set! Time to track.");
+
     router.replace("/");
     router.refresh();
   }
 
-  const canSubmit = selected.length >= 1 && selected.includes(base);
-
-  return {
-    step,
-    setStep,
-    selected,
-    base,
-    setBase,
-    tz,
-    setTz,
-    loading,
-    deviceTz,
-    toggle,
-    goNext,
-    handleSubmit,
-    canSubmit,
-  };
+  return { base, setBase, loading, handleSubmit };
 }

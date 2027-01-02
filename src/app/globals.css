@@ -476,3 +476,44 @@ body[data-scroll-locked] {
   margin-right: 0 !important;
   padding-right: 0 !important;
 }
+@keyframes welcome-currency-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes welcome-currency-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-currency-in {
+    animation: welcome-currency-in 400ms ease-in-out both;
+  }
+
+  .welcome-currency-out {
+    animation: welcome-currency-out 400ms ease-in-out both;
+  }
+}
+
+.money-scene {
+  height: clamp(7rem, 26svh, 18rem);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%);
+}
+.money-scene > svg {
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  position: absolute;
+  margin: 0;
+}
+@media (width >= 64rem) {
+  .money-scene {
+    height: 22rem;
+  }
+}
+@media (width < 64rem) and (height < 44rem) {
+  .money-scene {
+    height: 6rem;
+  }
+}

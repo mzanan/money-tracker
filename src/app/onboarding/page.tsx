@@ -13,5 +13,11 @@ export default async function OnboardingPage() {
     redirect("/");
   }
 
-  return <OnboardingForm />;
+  return (
+    <OnboardingForm
+      initialBase={settings?.base_currency}
+      currencies={settings?.currencies}
+      timezone={settings?.timezone}
+    />
+  );
 }
