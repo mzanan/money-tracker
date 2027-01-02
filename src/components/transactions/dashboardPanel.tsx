@@ -41,6 +41,8 @@ export function DashboardPanel({
   stable?: boolean;
   children: ReactNode;
 }) {
+  const isEntry = panelKey === "add";
+  const fixedHeight = isEntry ? "46.5rem" : stable ? "min(80dvh,40rem)" : null;
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
@@ -99,7 +101,7 @@ export function DashboardPanel({
   }, [panelKey, open, setStepsSynced]);
 
   useEffect(() => {
-    if (!open || stable) return;
+    if (!open || fixedHeight) return;
     const content = contentRef.current;
     const header = headerRef.current;
     if (!content) return;
@@ -111,9 +113,7 @@ export function DashboardPanel({
     observer.observe(content);
     if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, [open, stable]);
-
-  const isEntry = panelKey === "add";
+  }, [open, fixedHeight]);
 
   return (
     <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
@@ -124,11 +124,9 @@ export function DashboardPanel({
           true
         }
         style={
-          stable || drawerHeight
+          fixedHeight || drawerHeight
             ? ({
-                "--drawer-height": stable
-                  ? "min(80dvh,40rem)"
-                  : `${drawerHeight}px`,
+                "--drawer-height": fixedHeight ?? `${drawerHeight}px`,
               } as React.CSSProperties)
             : undefined
         }
